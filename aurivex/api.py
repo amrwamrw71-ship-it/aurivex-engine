@@ -1,0 +1,797 @@
+"""HTTP API + static web app. Run with:  python -m aurivex serve"""
+from __future__ import annotations
+
+import json
+import logging
+import threading
+from contextlib import asynccontextmanager
+
+import pandas as pd
+from fastapi import Depends, FastAPI, HTTPException, Request, Response
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field
+
+from . import __version__, auth, calendar, clock, config, db, engine, ledger, notify, paper, risk, settings, watch
+from .config import INSTRUMENT_MAP, INSTRUMENTS
+from .quant.metrics import summarize
+from .strategies import STRATEGIES
+
+log = logging.getLogger("aurivex.api")
+COOKIE = "aurivex_session"
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    from . import cloudhost
+    if cloudhost.enabled():
+        cloudhost.restore()  # Render's disk is empty on every start: bring the state back first
+    db.init()
+    clock.sync()
+    if config.__dict__.get("RUN_ENGINE", True):
+        engine.start_background()
+        from . import notify, pricewatch, tunnel
+        pricewatch.start()
+        notify.start_poller()
+        if cloudhost.enabled():
+            cloudhost.start()
+        else:
+            import os
+            tunnel.start(int(os.environ.get("AURIVEX_PORT", "8800")))
+            from . import cloudsync
+            cloudsync.start()
+    yield
+    engine.stop_background()
+    from . import tunnel as _t
+    _t.stop()
+    if cloudhost.enabled():
+        cloudhost.shutdown()
+
+
+app = FastAPI(title="Aurivex", version=__version__, lifespan=lifespan, docs_url=None, redoc_url=None)
+
+
+@app.middleware("http")
+async def security_headers(request: Request, call_next):
+    resp = await call_next(request)
+    resp.headers["X-Content-Type-Options"] = "nosniff"
+    resp.headers["X-Frame-Options"] = "DENY"
+    resp.headers["Referrer-Policy"] = "same-origin"
+    return resp
+
+
+def client_host(request: Request) -> str:
+    if request.headers.get("cf-connecting-ip") or request.headers.get("cf-ray"):
+        return "remote:" + request.headers.get("cf-connecting-ip", "?")
+    return request.client.host if request.client else ""
+
+
+def current_user(request: Request) -> dict:
+    u = auth.user_for(request.cookies.get(COOKIE))
+    if not u:
+        raise HTTPException(401, "يجب تسجيل الدخول")
+    return u
+
+
+def clean(o):
+    """JSON-safe: NaN/inf -> None, numpy -> python."""
+    if isinstance(o, dict):
+        return {k: clean(v) for k, v in o.items()}
+    if isinstance(o, (list, tuple)):
+        return [clean(v) for v in o]
+    if isinstance(o, float):
+        return None if (o != o or o in (float("inf"), float("-inf"))) else o
+    if hasattr(o, "item"):
+        return clean(o.item())
+    return o
+
+
+# ------------------------------------------------------------------ auth
+class LoginIn(BaseModel):
+    username: str
+    password: str
+
+
+@app.post("/api/login")
+def login(body: LoginIn, request: Request, response: Response):
+    token = auth.login(body.username, body.password, client_host(request))
+    if not token:
+        raise HTTPException(401, "اسم المستخدم أو كلمة المرور غير صحيحة")
+    response.set_cookie(COOKIE, token, httponly=True, samesite="strict", max_age=auth.SESSION_DAYS * 86400)
+    return {"ok": True}
+
+
+@app.post("/api/logout")
+def logout(request: Request, response: Response):
+    tok = request.cookies.get(COOKIE)
+    if tok:
+        auth.logout(tok)
+    response.delete_cookie(COOKIE)
+    return {"ok": True}
+
+
+class SetupIn(BaseModel):
+    username: str = Field(..., pattern=r"^[A-Za-z0-9_.-]{3,30}$")
+    display: str | None = Field(None, max_length=40)
+    password: str = Field(..., min_length=8, max_length=200)
+
+
+LOCAL_HOSTS = {"127.0.0.1", "::1", "localhost", "testclient"}
+
+
+@app.post("/api/setup")
+def setup(body: SetupIn, request: Request, response: Response):
+    """First-run account creation. Only works while there are NO users, and only from this computer."""
+    if auth.has_users():
+        raise HTTPException(403, "الحساب الأول موجود مسبقاً. سجّل الدخول.")
+    host = client_host(request)
+    if host not in LOCAL_HOSTS:
+        raise HTTPException(403, "إنشاء الحساب الأول مسموح من هذا الجهاز فقط.")
+    auth.create_user(body.username, body.password, body.display or body.username)
+    token = auth.login(body.username, body.password, host)
+    response.set_cookie(COOKIE, token, httponly=True, samesite="strict", max_age=auth.SESSION_DAYS * 86400)
+    return {"ok": True}
+
+
+MAX_USERS = 5
+
+
+@app.get("/api/users")
+def users_list(u=Depends(current_user)):
+    return db.q("SELECT id, username, display, created_at FROM users ORDER BY id")
+
+
+@app.post("/api/users")
+def users_add(body: SetupIn, u=Depends(current_user)):
+    if db.q1("SELECT COUNT(*) n FROM users")["n"] >= MAX_USERS:
+        raise HTTPException(400, "وصلت للحد الأقصى من الحسابات")
+    if db.q1("SELECT id FROM users WHERE username=?", (body.username.lower(),)):
+        raise HTTPException(400, "اسم المستخدم مستخدم مسبقاً")
+    auth.create_user(body.username, body.password, body.display or body.username)
+    return {"ok": True}
+
+
+class PasswordIn(BaseModel):
+    current: str
+    new: str = Field(..., min_length=8, max_length=200)
+
+
+@app.post("/api/password")
+def change_password(body: PasswordIn, request: Request, u=Depends(current_user)):
+    if not auth.login(u["username"], body.current, client_host(request)):
+        raise HTTPException(400, "كلمة المرور الحالية غير صحيحة")
+    auth.set_password(u["username"], body.new)
+    return {"ok": True}
+
+
+# Desktop mode: the launcher makes a fresh random secret on every start, gives it to this server
+# (environment) and to the app window it opens. The server listens on 127.0.0.1 only.
+class DesktopIn(BaseModel):
+    token: str = Field(..., min_length=20, max_length=200)
+
+
+@app.post("/api/desktop-login")
+def desktop_login(body: DesktopIn, request: Request, response: Response):
+    import hmac
+    import os
+    host = client_host(request)
+    expected = os.environ.get("AURIVEX_DESKTOP_TOKEN", "")
+    if not expected or host not in LOCAL_HOSTS or not hmac.compare_digest(body.token, expected):
+        raise HTTPException(403, "دخول سطح المكتب غير متاح")
+    uid = auth.ensure_local_owner(os.environ.get("AURIVEX_OWNER_NAME") or None)
+    token = auth.session_for_user(uid)
+    response.set_cookie(COOKIE, token, httponly=True, samesite="strict", max_age=auth.SESSION_DAYS * 86400)
+    return {"ok": True}
+
+
+class ProfileIn(BaseModel):
+    display: str = Field(..., min_length=1, max_length=40)
+
+
+@app.post("/api/profile")
+def profile(body: ProfileIn, u=Depends(current_user)):
+    with db.tx() as c:
+        c.execute("UPDATE users SET display=? WHERE id=?", (body.display.strip(), u["id"]))
+    return {"ok": True}
+
+
+@app.get("/api/me")
+def me(u=Depends(current_user)):
+    return u
+
+
+@app.get("/api/status")
+def status():
+    import os
+    from . import cloudhost
+    return {"version": __version__, "has_users": auth.has_users(), "clock_offset": round(clock.offset(), 1),
+            "cloud": cloudhost.enabled(), "standby": cloudhost.standby() if cloudhost.enabled() else False,
+            "desktop": bool(os.environ.get("AURIVEX_DESKTOP_TOKEN"))}
+
+
+# --------------------------------------------------------------- overview
+def _signal_rows(where: str, args: tuple = (), limit: int = 100) -> list[dict]:
+    rows = db.q(f"SELECT * FROM signals {where} ORDER BY published_at DESC LIMIT ?", args + (limit,))
+    out = []
+    for r in rows:
+        d = json.loads(r.pop("data"))
+        d.update({k: r[k] for k in ("status", "closed_at", "exit_price", "r_result", "outcome", "ledger_hash")})
+        out.append(d)
+    return out
+
+
+def weather_cached() -> list[dict]:
+    """Never blocks: the engine refreshes the weather board in the background."""
+    return [dict(x) for x in engine.weather_board["items"]]
+
+
+def ledger_track_record() -> dict:
+    closed = db.q("SELECT r_result FROM signals WHERE status IN ('COMPLETED','EXPIRED') ORDER BY closed_at")
+    return summarize([c["r_result"] for c in closed])
+
+
+@app.get("/api/overview")
+def overview(u=Depends(current_user)):
+    w = weather_cached()
+    counts = {k: sum(1 for x in w if x.get("status") == k) for k in ("good", "caution", "bad", "closed")}
+    return clean({
+        "weather": w, "weather_counts": counts, "weather_updated": engine.weather_board["updated"],
+        "next_news": calendar.upcoming(hours=36, min_impact="High", back_hours=0.5)[:4],
+        "active": _signal_rows("WHERE status='ACTIVE'"),
+        "recent_closed": _signal_rows("WHERE status!='ACTIVE'", limit=10),
+        "track_record": ledger_track_record(),
+        "paper": paper.summary(u["id"]),
+        "engine": engine.state, "validated": db.q1("SELECT COUNT(*) n FROM validations WHERE passed=1")["n"],
+        "now": clock.now(),
+    })
+
+
+@app.get("/api/calendar")
+def calendar_list(impact: str = "Medium", u=Depends(current_user)):
+    if impact not in ("Low", "Medium", "High"):
+        raise HTTPException(400, "مستوى غير معروف")
+    calendar.refresh()
+    return clean({"events": calendar.upcoming(hours=24 * 8, min_impact=impact, back_hours=24 * 3),
+                  "rules": {"high_before": calendar.HIGH_BEFORE, "high_after": calendar.HIGH_AFTER}})
+
+
+@app.get("/api/instruments")
+def instruments(u=Depends(current_user)):
+    import math
+    return [{"symbol": i.symbol, "name_ar": i.name_ar, "name_en": i.name_en, "asset_class": i.asset_class,
+             "decimals": max(0, int(round(-math.log10(i.pip)))) if i.pip < 1 else 0} for i in INSTRUMENTS]
+
+
+@app.get("/api/scanner")
+def scanner(u=Depends(current_user)):
+    w = weather_cached()
+    vals = db.q("SELECT symbol, timeframe, strategy, grade FROM validations WHERE passed=1")
+    by_sym: dict[str, list] = {}
+    for v in vals:
+        by_sym.setdefault(v["symbol"], []).append(v)
+    active = {}
+    for s in db.q("SELECT symbol FROM signals WHERE status='ACTIVE'"):
+        active[s["symbol"]] = active.get(s["symbol"], 0) + 1
+    for x in w:
+        x["validated"] = [{"tf": v["timeframe"], "strategy": STRATEGIES[v["strategy"]].name_ar, "grade": v["grade"]}
+                          for v in by_sym.get(x["symbol"], [])]
+        x["active_signals"] = active.get(x["symbol"], 0)
+        score = {"good": 3, "caution": 1, "bad": 0, "closed": -1, "unknown": -1}[x.get("status", "unknown")]
+        score += len(x["validated"]) * 0.5 + x["active_signals"] * 2
+        x["opportunity"] = round(score, 1)
+    return clean(sorted(w, key=lambda x: -x["opportunity"]))
+
+
+@app.get("/api/chart/{symbol}/{tf}")
+def chart(symbol: str, tf: str, u=Depends(current_user)):
+    if symbol not in INSTRUMENT_MAP or tf not in ("5m", "15m", "1h", "4h", "1d"):
+        raise HTTPException(404)
+    f = engine.features(symbol, tf, max_age=120).tail(500)
+    t = [int(x.timestamp()) for x in f.index]  # unit-safe (pandas may store us or ns)
+
+    def series(col):
+        return [{"time": a, "value": float(b)} for a, b in zip(t, f[col]) if pd.notna(b)]
+
+    candles = [{"time": a, "open": float(o), "high": float(h), "low": float(l), "close": float(c)}
+               for a, o, h, l, c in zip(t, f["open"], f["high"], f["low"], f["close"])]
+    sigs = _signal_rows("WHERE symbol=? AND timeframe=?", (symbol, tf), limit=50)
+    return clean({"candles": candles, "ema20": series("ema20"), "ema50": series("ema50"), "ema200": series("ema200"),
+                  "signals": sigs, "weather": engine.weather(symbol, tf if tf in ("1h", "4h", "1d") else "1h")})
+
+
+@app.get("/api/signals")
+def signals(status: str = "all", u=Depends(current_user)):
+    if status == "active":
+        return clean(_signal_rows("WHERE status='ACTIVE'"))
+    if status == "closed":
+        return clean(_signal_rows("WHERE status!='ACTIVE'", limit=300))
+    return clean(_signal_rows("", limit=300))
+
+
+@app.get("/api/signals/{sid}")
+def signal(sid: str, u=Depends(current_user)):
+    rows = _signal_rows("WHERE id=?", (sid,), 1)
+    if not rows:
+        raise HTTPException(404)
+    return clean(rows[0])
+
+
+@app.get("/api/notrade")
+def notrade(u=Depends(current_user)):
+    rows = db.q("SELECT * FROM no_trade ORDER BY created_at DESC LIMIT 60")
+    for r in rows:
+        r["data"] = json.loads(r["data"])
+        r["name_ar"] = INSTRUMENT_MAP[r["symbol"]].name_ar
+        r["strategy_ar"] = STRATEGIES[r["strategy"]].name_ar
+    return clean(rows)
+
+
+# --------------------------------------------------------------- watch (رصد)
+@app.get("/api/watch")
+def watch_group(group: str = "gold", u=Depends(current_user)):
+    if group not in config.WATCH_GROUPS:
+        raise HTTPException(404, "مجموعة غير معروفة")
+    return clean(watch.watch(group))
+
+
+@app.get("/api/watch/groups")
+def watch_groups(u=Depends(current_user)):
+    return [{"id": k, "name_ar": v["name_ar"], "count": len(config.group_symbols(k))} for k, v in config.WATCH_GROUPS.items()]
+
+
+@app.get("/api/signals/{sid}/size")
+def signal_size(sid: str, u=Depends(current_user)):
+    rows = _signal_rows("WHERE id=?", (sid,), 1)
+    if not rows:
+        raise HTTPException(404)
+    s = settings.get()
+    out = risk.suggest(rows[0]["symbol"], rows[0]["entry"], rows[0]["stop"], s["balance"], s["risk_pct"])
+    out.update(balance=s["balance"], account_risk=s["risk_pct"])
+    return clean(out)
+
+
+@app.get("/api/signals/{sid}/stage")
+def signal_stage(sid: str, u=Depends(current_user)):
+    """Trade companion: where this trade stands now (wait / enter / at TP1 / closed / cancelled)."""
+    from . import pricewatch
+    rows = _signal_rows("WHERE id=?", (sid,), 1)
+    if not rows:
+        raise HTTPException(404)
+    s = rows[0]
+    st = (db.kv_get(pricewatch.STATE_KEY, {}) or {}).get(sid, {})
+    live = pricewatch.last_prices.get(s["symbol"], {}).get("price")
+    if s["status"] != "ACTIVE":
+        stage = "closed"
+    elif st.get("cancel_sent"):
+        stage = "cancelled"
+    elif st.get("manage_sent"):
+        stage = "tp1"
+    elif st.get("cls") == "in_zone" or st.get("entries"):
+        stage = "enter"
+    else:
+        stage = "wait"
+    return clean({"stage": stage, "price": live, "cls": st.get("cls")})
+
+
+@app.get("/api/signals/{sid}/timemachine")
+def signal_timemachine(sid: str, u=Depends(current_user)):
+    rows = _signal_rows("WHERE id=?", (sid,), 1)
+    if not rows:
+        raise HTTPException(404)
+    return clean(watch.time_machine_for(rows[0]) or {})
+
+
+# --------------------------------------------------------------- switches + alerts
+@app.get("/api/settings")
+def settings_get(u=Depends(current_user)):
+    from .strategies import STRATEGIES
+    s = settings.get()
+    return {"settings": s,
+            "groups": [{"id": g, "name_ar": config.WATCH_GROUPS[g]["name_ar"], "count": len(config.group_symbols(g))}
+                       for g in settings.SCAN_GROUPS],
+            "strategies": [{"id": k, "name_ar": v.name_ar, "idea_ar": v.idea_ar} for k, v in STRATEGIES.items()],
+            "alert_kinds": settings.ALERT_KINDS}
+
+
+@app.post("/api/settings")
+def settings_set(body: dict, u=Depends(current_user)):
+    return {"settings": settings.update(body)}
+
+
+@app.get("/api/alerts")
+def alerts(since: int = 0, u=Depends(current_user)):
+    items = notify.feed_since(since)
+    return {"items": items[-30:], "last": items[-1]["id"] if items else since}
+
+
+class TokenIn(BaseModel):
+    token: str = Field(..., min_length=20, max_length=200)
+
+
+@app.get("/api/telegram")
+def telegram_get(u=Depends(current_user)):
+    return notify.tg_public()
+
+
+@app.post("/api/telegram/token")
+def telegram_token(body: TokenIn, u=Depends(current_user)):
+    r = notify.tg_set_token(body.token)
+    if not r["ok"]:
+        raise HTTPException(400, r["error"])
+    return r
+
+
+@app.post("/api/telegram/code")
+def telegram_code(u=Depends(current_user)):
+    return {"pair_code": notify.tg_new_code()}
+
+
+@app.post("/api/telegram/test")
+def telegram_test(u=Depends(current_user)):
+    n = notify.tg_send("🔔 Aurivex: تجربة إشعار. إذا وصلتك هذه الرسالة بصوت، فالتنبيهات تعمل.")
+    if not n:
+        raise HTTPException(400, "لم تصل الرسالة. تأكد من الرمز ومن ربط جوال واحد على الأقل.")
+    return {"sent": n}
+
+
+@app.delete("/api/telegram/chat/{chat_id}")
+def telegram_remove(chat_id: str, u=Depends(current_user)):
+    notify.tg_remove_chat(chat_id)
+    return {"ok": True}
+
+
+@app.post("/api/alerts/test")
+def alerts_test(u=Depends(current_user)):
+    return notify.push("system", "🔔 تجربة تنبيه", "هكذا يظهر التنبيه مع الصوت داخل التطبيق.", telegram=False)
+
+
+@app.get("/api/calibration")
+def calibration(u=Depends(current_user)):
+    """Is the quality grade honest? Expected win rate (lab, out-of-sample) vs the real sealed results."""
+    rows = db.q("SELECT grade, strategy, data, outcome, r_result FROM signals WHERE status IN ('COMPLETED','EXPIRED')")
+    by: dict[str, dict] = {}
+    for r in rows:
+        exp = json.loads(r["data"]).get("stats", {}).get("win_rate")
+        for key in ("grade:" + (r["grade"] or "?"), "strategy:" + r["strategy"]):
+            b = by.setdefault(key, {"n": 0, "wins": 0, "exp": [], "r": 0.0})
+            b["n"] += 1
+            b["wins"] += r["outcome"] == "win"
+            b["r"] += r["r_result"] or 0
+            if exp is not None:
+                b["exp"].append(exp)
+    out = []
+    from .strategies import STRATEGIES
+    for k, b in by.items():
+        kind, name = k.split(":", 1)
+        out.append({"kind": kind, "name": name, "name_ar": STRATEGIES[name].name_ar if kind == "strategy" and name in STRATEGIES else f"الدرجة {name}",
+                    "n": b["n"], "actual": b["wins"] / b["n"], "expected": sum(b["exp"]) / len(b["exp"]) if b["exp"] else None,
+                    "total_r": b["r"]})
+    out.sort(key=lambda x: (x["kind"], x["name"]))
+    return clean({"rows": out, "closed": len(rows)})
+
+
+@app.get("/api/health")
+def health(u=Depends(current_user)):
+    """Data sources and services: is everything Aurivex depends on working right now?"""
+    from . import cloudhost, pricewatch, tunnel
+    from .data.providers import HEALTH
+    names = {"data-api.binance.vision": "Binance (كريبتو وميم)", "query1.finance.yahoo.com": "Yahoo (ذهب، فوركس، مؤشرات)"}
+    now = clock.now()
+    srcs = []
+    for host, label in names.items():
+        h = HEALTH.get(host, {})
+        last_ok = h.get("ok")
+        status = "ok" if last_ok and (not h.get("err") or h["ok"] >= h["err"]) else ("down" if h.get("err") else "idle")
+        srcs.append({"name": label, "status": status, "last_ok": last_ok, "error": h.get("error"), "calls": h.get("calls", 0)})
+    cal_ts = db.kv_get("calendar_updated") or None
+    sc = engine.state["scan"]
+    tg = notify.tg_public()
+    return clean({
+        "sources": srcs,
+        "engine": {"last_cycle": sc.get("last_cycle"), "duration": sc.get("last_duration"), "errors": sc.get("errors", []),
+                   "standby": sc.get("standby", False), "stale": bool(sc.get("last_cycle") and now - sc["last_cycle"] > 3 * config.SCAN_INTERVAL_SECONDS)},
+        "calendar": {"events": db.q1("SELECT COUNT(*) n FROM events WHERE ts > ?", (now,))["n"], "updated": cal_ts},
+        "telegram": {"configured": tg["configured"], "phones": len(tg["chats"]), "polling": tg["polling"]},
+        "pricewatch": {"tracked": len(pricewatch.last_prices)},
+        "tunnel": {"url": tunnel.state.get("url"), "running": tunnel.state.get("running")},
+        "cloud": {"host": cloudhost.enabled()},
+        "ledger": ledger.verify(),
+        "now": now})
+
+
+@app.get("/api/prices")
+def prices(u=Depends(current_user)):
+    from . import pricewatch
+    return pricewatch.last_prices
+
+
+@app.get("/api/phone")
+def phone_info(request: Request, u=Depends(current_user)):
+    """How to open Aurivex from a phone on the same Wi-Fi."""
+    import os
+    import socket
+    ips = []
+    try:
+        for info in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET):
+            ip = info[4][0]
+            if not ip.startswith(("127.", "169.254.")) and ip not in ips:
+                ips.append(ip)
+    except Exception:
+        pass
+    lan = db.kv_get("lan_enabled", False)
+    port = request.url.port or 8800
+    from . import tunnel
+    return {"lan_enabled": bool(lan), "urls": [f"http://{ip}:{port}" for ip in ips], "username": u["username"],
+            "tunnel": {"available": tunnel.available(), "enabled": tunnel.enabled(), **tunnel.state},
+            "listening_lan": os.environ.get("AURIVEX_LAN") == "1"}
+
+
+class LanIn(BaseModel):
+    enabled: bool
+
+
+@app.post("/api/phone/lan")
+def phone_lan(body: LanIn, request: Request, u=Depends(current_user)):
+    host = client_host(request)
+    if host not in LOCAL_HOSTS:
+        raise HTTPException(403, "هذا الإعداد من الكمبيوتر فقط")
+    db.kv_set("lan_enabled", bool(body.enabled))
+    return {"ok": True, "restart": True}
+
+
+@app.post("/api/phone/tunnel")
+def phone_tunnel(body: LanIn, request: Request, u=Depends(current_user)):
+    import os
+    from . import tunnel
+    if client_host(request) not in LOCAL_HOSTS:
+        raise HTTPException(403, "هذا الإعداد من الكمبيوتر فقط")
+    db.kv_set(tunnel.KEY, bool(body.enabled))
+    if body.enabled:
+        tunnel.start(int(os.environ.get("AURIVEX_PORT", "8800")))
+    else:
+        tunnel.stop()
+    return {"ok": True}
+
+
+class RenderIn(BaseModel):
+    key: str | None = Field(None, max_length=200)
+
+
+@app.get("/api/cloudhost")
+def cloudhost_status(u=Depends(current_user)):
+    from . import rendersetup
+    return rendersetup.status()
+
+
+@app.post("/api/cloudhost/setup")
+def cloudhost_setup(body: RenderIn, request: Request, u=Depends(current_user)):
+    from . import rendersetup
+    if client_host(request) not in LOCAL_HOSTS:
+        raise HTTPException(403, "هذا الإعداد من الكمبيوتر فقط")
+    r = rendersetup.setup(body.key)
+    if not r["ok"]:
+        raise HTTPException(400, r["error"])
+    return r
+
+
+class LocalPwIn(BaseModel):
+    new: str = Field(..., min_length=8, max_length=200)
+
+
+@app.post("/api/password/local")
+def local_password(body: LocalPwIn, request: Request, u=Depends(current_user)):
+    """On the computer itself (desktop mode), set the phone password without the old one."""
+    import os
+    host = client_host(request)
+    if host not in LOCAL_HOSTS or not os.environ.get("AURIVEX_DESKTOP_TOKEN"):
+        raise HTTPException(403, "هذا الإعداد من الكمبيوتر فقط")
+    auth.set_password(u["username"], body.new)
+    return {"ok": True}
+
+
+# --------------------------------------------------------------- lab
+@app.get("/api/lab")
+def lab(u=Depends(current_user)):
+    rows = db.q("SELECT key, symbol, timeframe, strategy, objective, grade, passed, data, updated_at FROM validations")
+    out = []
+    for r in rows:
+        d = json.loads(r["data"])
+        out.append({"key": r["key"], "symbol": r["symbol"], "name_ar": INSTRUMENT_MAP[r["symbol"]].name_ar,
+                    "timeframe": r["timeframe"], "strategy": r["strategy"], "strategy_ar": STRATEGIES[r["strategy"]].name_ar,
+                    "grade": r["grade"], "passed": bool(r["passed"]), "stats": d["stats"], "gate": d["gate"],
+                    "live_params": d["live_params"], "objective": r["objective"], "updated_at": r["updated_at"]})
+    out.sort(key=lambda x: (not x["passed"], x["grade"], -x["stats"]["expectancy"]))
+    return clean({"rows": out, "state": engine.state["validation"],
+                  "strategies": {k: {"name_ar": v.name_ar, "idea_ar": v.idea_ar} for k, v in STRATEGIES.items()}})
+
+
+@app.get("/api/lab/detail")
+def lab_detail(key: str, u=Depends(current_user)):
+    r = db.q1("SELECT data FROM validations WHERE key=?", (key,))
+    if not r:
+        raise HTTPException(404)
+    return clean(json.loads(r["data"]))
+
+
+class LabRun(BaseModel):
+    objective: str = Field("precision", pattern="^(precision|expectancy)$")
+
+
+@app.post("/api/lab/run")
+def lab_run(body: LabRun, u=Depends(current_user)):
+    if engine.state["validation"]["running"]:
+        return {"ok": False, "message": "الاختبار يعمل حالياً"}
+    db.kv_set("objective", body.objective)
+    threading.Thread(target=engine.run_validation, kwargs={"objective": body.objective}, daemon=True).start()
+    return {"ok": True}
+
+
+# --------------------------------------------------------------- ledger
+@app.get("/api/ledger")
+def ledger_list(u=Depends(current_user)):
+    return clean({"verify": ledger.verify(), "entries": ledger.recent(150), "track_record": ledger_track_record()})
+
+
+# --------------------------------------------------------------- paper
+@app.get("/api/paper")
+def paper_get(u=Depends(current_user)):
+    return clean(paper.summary(u["id"]))
+
+
+class TakeIn(BaseModel):
+    signal_id: str
+    risk_pct: float | None = Field(None, gt=0, le=5)
+
+
+@app.post("/api/paper/take")
+def paper_take(body: TakeIn, u=Depends(current_user)):
+    r = paper.take(u["id"], body.signal_id, body.risk_pct)
+    if "error" in r:
+        raise HTTPException(400, r["error"])
+    return r
+
+
+class CloseIn(BaseModel):
+    price: float
+
+
+@app.post("/api/paper/close/{trade_id}")
+def paper_close(trade_id: int, body: CloseIn, u=Depends(current_user)):
+    r = paper.close_manual(u["id"], trade_id, body.price)
+    if "error" in r:
+        raise HTTPException(400, r["error"])
+    return r
+
+
+class PaperSettings(BaseModel):
+    risk_pct: float | None = Field(None, gt=0, le=5)
+    prop: dict | None = None
+    reset_balance: float | None = Field(None, gt=0)
+
+
+@app.post("/api/paper/settings")
+def paper_settings(body: PaperSettings, u=Depends(current_user)):
+    return clean(paper.update_settings(u["id"], body.risk_pct, body.prop, body.reset_balance))
+
+
+# --------------------------------------------------------------- journal (real trades)
+class JournalIn(BaseModel):
+    symbol: str
+    direction: int = Field(..., ge=-1, le=1)
+    entry: float
+    stop: float | None = None
+    target: float | None = None
+    exit: float | None = None
+    lots: float | None = None
+    risk_pct: float | None = None
+    opened_at: str
+    closed_at: str | None = None
+    pnl: float | None = None
+    signal_id: str | None = None
+    notes: str | None = Field(None, max_length=2000)
+
+
+@app.get("/api/journal")
+def journal_list(u=Depends(current_user)):
+    rows = db.q("SELECT * FROM journal WHERE user_id=? ORDER BY opened_at DESC", (u["id"],))
+    for r in rows:
+        r["mistakes"] = json.loads(r["mistakes"] or "[]")
+    pnl = [r["pnl"] for r in rows if r["pnl"] is not None]
+    wins = sum(1 for p in pnl if p > 0)
+    counts: dict[str, int] = {}
+    for r in rows:
+        for m in r["mistakes"]:
+            k = m.split(":")[0]
+            counts[k] = counts.get(k, 0) + 1
+    return clean({"rows": rows, "total_pnl": sum(pnl), "n": len(pnl), "win_rate": wins / len(pnl) if pnl else 0,
+                  "mistake_counts": counts})
+
+
+@app.post("/api/journal")
+def journal_add(body: JournalIn, u=Depends(current_user)):
+    if body.symbol not in INSTRUMENT_MAP:
+        raise HTTPException(400, "رمز غير معروف")
+    history = db.q("SELECT * FROM journal WHERE user_id=?", (u["id"],))
+    entry = body.model_dump()
+    mistakes = risk.detect_mistakes(entry, history)
+    with db.tx() as c:
+        c.execute("INSERT INTO journal(user_id,symbol,direction,entry,stop,target,exit,lots,risk_pct,opened_at,closed_at,pnl,"
+                  "signal_id,notes,mistakes,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                  (u["id"], body.symbol, body.direction, body.entry, body.stop, body.target, body.exit, body.lots,
+                   body.risk_pct, body.opened_at, body.closed_at, body.pnl, body.signal_id, body.notes,
+                   json.dumps(mistakes, ensure_ascii=False), clock.now()))
+    return {"ok": True, "mistakes": mistakes}
+
+
+@app.delete("/api/journal/{jid}")
+def journal_delete(jid: int, u=Depends(current_user)):
+    with db.tx() as c:
+        c.execute("DELETE FROM journal WHERE id=? AND user_id=?", (jid, u["id"]))
+    return {"ok": True}
+
+
+# --------------------------------------------------------------- risk tools
+class SizeIn(BaseModel):
+    symbol: str
+    balance: float = Field(..., gt=0)
+    risk_pct: float = Field(..., gt=0, le=10)
+    entry: float
+    stop: float
+
+
+@app.post("/api/risk/size")
+def risk_size(body: SizeIn, u=Depends(current_user)):
+    if body.symbol not in INSTRUMENT_MAP:
+        raise HTTPException(400, "رمز غير معروف")
+    return risk.position_size(body.symbol, body.balance, body.risk_pct, body.entry, body.stop)
+
+
+class RuinIn(BaseModel):
+    win_rate: float = Field(..., gt=0, lt=1)
+    avg_win_r: float = Field(..., gt=0)
+    avg_loss_r: float = Field(1.0, gt=0)
+    risk_pct: float = Field(..., gt=0, le=20)
+
+
+@app.post("/api/risk/ruin")
+def risk_ruin(body: RuinIn, u=Depends(current_user)):
+    return risk.ruin(body.win_rate, body.avg_win_r, body.avg_loss_r, body.risk_pct)
+
+
+# --------------------------------------------------------------- engine control
+@app.post("/api/engine/scan")
+def engine_scan(u=Depends(current_user)):
+    if engine.state["scan"]["running"]:
+        return {"ok": False, "message": "المسح يعمل حالياً"}
+    threading.Thread(target=engine.scan_all, daemon=True).start()
+    return {"ok": True}
+
+
+@app.get("/api/engine")
+def engine_status(u=Depends(current_user)):
+    return clean({"state": engine.state, "clock_offset": clock.offset(), "scan_interval": config.SCAN_INTERVAL_SECONDS,
+                  "telegram": bool(notify.tg_config()["token"] and notify.tg_config()["chats"])})
+
+
+@app.exception_handler(HTTPException)
+async def http_err(request: Request, exc: HTTPException):
+    return JSONResponse({"detail": exc.detail}, status_code=exc.status_code)
+
+
+# --------------------------------------------------------------- web app
+app.mount("/static", StaticFiles(directory=str(config.WEB_DIR)), name="static")
+
+
+@app.get("/manifest.webmanifest")
+def manifest():
+    return FileResponse(config.WEB_DIR / "manifest.webmanifest", media_type="application/manifest+json")
+
+
+@app.get("/sw.js")
+def sw():
+    return FileResponse(config.WEB_DIR / "sw.js", media_type="application/javascript")
+
+
+@app.get("/")
+def index():
+    return FileResponse(config.WEB_DIR / "index.html")

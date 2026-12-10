@@ -1,0 +1,73 @@
+﻿<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0A0A0B">
+<title>Aurivex</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/static/icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/static/icons/icon.svg">
+<link rel="stylesheet" href="/static/brand-tokens.css">
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<div id="login" class="login hidden">
+  <form class="login-card" id="loginForm" autocomplete="on">
+    <div class="brandbar center" dir="ltr"><svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><rect x="1" y="1" width="30" height="30" rx="8" fill="none" stroke="currentColor" stroke-opacity=".35"/><path d="M9 23 16 8l7 15M11.8 17.5h8.4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><div class="logo">Aurivex<small>Markets, proven.</small></div></div>
+    <label>اسم المستخدم<input name="username" autocomplete="username" required></label>
+    <label>كلمة المرور<input name="password" type="password" autocomplete="current-password" required></label>
+    <button class="btn primary" type="submit">تسجيل الدخول</button>
+    <p class="err" id="loginErr"></p>
+    <p class="muted small">نسخة خاصة: تحليل آلي وليس نصيحة استثمارية.</p>
+  </form>
+</div>
+
+<div id="setup" class="login hidden">
+  <form class="login-card" id="setupForm" autocomplete="off">
+    <div class="brandbar center" dir="ltr"><svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><rect x="1" y="1" width="30" height="30" rx="8" fill="none" stroke="currentColor" stroke-opacity=".35"/><path d="M9 23 16 8l7 15M11.8 17.5h8.4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><div class="logo">Aurivex<small>Markets, proven.</small></div></div>
+    <h2 style="text-align:center;margin:0">أهلاً بك في Aurivex</h2>
+    <p class="muted small" style="margin:0;text-align:center">أنشئ حسابك. هذه الخطوة مرة واحدة فقط.</p>
+    <label>اسمك (يظهر في التطبيق)<input name="display" placeholder="مثلاً: عمرو" maxlength="40"></label>
+    <label>اسم المستخدم للدخول (حروف إنجليزية أو أرقام)<input name="username" dir="ltr" required pattern="[A-Za-z0-9_.\-]{3,30}" placeholder="amr"></label>
+    <label>كلمة المرور (8 أحرف أو أكثر)<input name="password" type="password" dir="ltr" required minlength="8" autocomplete="new-password"></label>
+    <label>أعد كتابة كلمة المرور<input name="password2" type="password" dir="ltr" required minlength="8" autocomplete="new-password"></label>
+    <button class="btn primary" type="submit">إنشاء حسابي</button>
+    <p class="err" id="setupErr"></p>
+    <p class="muted small">احفظ كلمة المرور في مكان آمن. يمكنك إضافة حساب صديقك لاحقاً من صفحة الإعدادات.</p>
+  </form>
+</div>
+
+<div id="app" class="shell hidden">
+  <aside class="side">
+    <div class="brandbar" dir="ltr"><svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><rect x="1" y="1" width="30" height="30" rx="8" fill="none" stroke="currentColor" stroke-opacity=".35"/><path d="M9 23 16 8l7 15M11.8 17.5h8.4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><div class="logo">Aurivex<small>Private terminal · v0.6</small></div></div>
+    <nav id="nav"></nav>
+    <div class="side-foot">
+      <div id="engineBadge" class="engine-badge"></div>
+    </div>
+  </aside>
+  <main>
+    <header class="top">
+      <h1 id="pageTitle"></h1>
+      <div class="top-actions">
+        <button id="scanPill" class="scan-pill" type="button"></button>
+        <span id="clock" class="muted num"></span>
+        <button class="icon-btn" id="themeBtn" title="الوضع الفاتح/الداكن" aria-label="الوضع الفاتح أو الداكن"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 0 0 17z" fill="currentColor"/></svg></button>
+        <span id="who" class="muted"></span>
+      </div>
+    </header>
+    <section id="view" class="view"></section>
+  </main>
+  <nav class="bottom-nav" id="bnav"></nav>
+</div>
+
+<div id="modal" class="modal hidden" role="dialog" aria-modal="true">
+  <div class="modal-card"><button class="icon-btn close" id="modalClose" aria-label="إغلاق">✕</button><div id="modalBody"></div></div>
+</div>
+<div id="toast" class="toast hidden"></div>
+<div id="alerts" class="alerts" aria-live="polite"></div>
+
+<script src="/static/vendor/lightweight-charts.js"></script>
+<script src="/static/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+{
+  "name": "Aurivex",
+  "short_name": "Aurivex",
+  "description": "Aurivex — الأسواق بالدليل",
+  "start_url": "/",
+  "display": "standalone",
+  "dir": "rtl",
+  "lang": "ar",
+  "background_color": "#0A0A0B",
+  "theme_color": "#0A0A0B",
+  "icons": [
+    { "src": "/static/icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

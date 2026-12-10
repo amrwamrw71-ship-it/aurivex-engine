@@ -1,0 +1,300 @@
+"""Alerts: an in-app feed (desktop toast + sound) and Telegram (free, rings on any phone).
+
+Telegram setup, all from the app:
+  1. The owner makes a bot with @BotFather and pastes its token in Settings > Alerts.
+  2. The app shows a 6-digit pairing code. Each person (the owner, the friend) sends that code to
+     the bot from their phone, and is paired. Nobody else can receive alerts or send commands.
+  3. Paired phones can also ask the bot: الذهب / الميم / الفوركس / الكريبتو / إشارات / تقرير /
+     تشغيل / إيقاف — the phone becomes a remote control while the computer runs Aurivex.
+
+Tokens stay in this computer's database only. Every function here never raises.
+"""
+from __future__ import annotations
+
+import logging
+import secrets
+import threading
+import time
+
+import httpx
+
+from . import clock, config, db, settings
+
+log = logging.getLogger("aurivex.notify")
+TG = "https://api.telegram.org/bot{token}/{method}"
+FEED_KEY = "alerts_feed"
+TG_KEY = "telegram"
+_feed_lock = threading.Lock()
+
+
+# ------------------------------------------------------------------ telegram config
+def tg_config() -> dict:
+    c = db.kv_get(TG_KEY, {}) or {}
+    c.setdefault("token", config.TELEGRAM_BOT_TOKEN or "")
+    c.setdefault("bot", "")
+    c.setdefault("chats", [{"id": x, "name": "env"} for x in config.TELEGRAM_CHAT_IDS])
+    c.setdefault("pair_code", "")
+    c.setdefault("offset", 0)
+    return c
+
+
+def tg_save(c: dict) -> None:
+    db.kv_set(TG_KEY, c)
+
+
+def tg_public() -> dict:
+    c = tg_config()
+    return {"configured": bool(c["token"]), "bot": c["bot"], "chats": [{"id": str(x["id"]), "name": x["name"]} for x in c["chats"]],
+            "pair_code": c["pair_code"], "polling": _poller_alive()}
+
+
+def _call(method: str, token: str | None = None, http_timeout: float = 15, **params) -> dict | None:
+    token = token or tg_config()["token"]
+    if not token:
+        return None
+    try:
+        r = httpx.post(TG.format(token=token, method=method), json=params, timeout=http_timeout)
+        return r.json()
+    except Exception as e:
+        log.warning("telegram %s failed: %s", method, type(e).__name__)
+        return None
+
+
+def tg_set_token(token: str) -> dict:
+    token = token.strip()
+    me = _call("getMe", token=token)
+    if not me or not me.get("ok"):
+        return {"ok": False, "error": "الرمز غير صحيح. انسخه كاملاً من رسالة @BotFather."}
+    c = tg_config()
+    c.update(token=token, bot=me["result"].get("username", ""), pair_code=f"{secrets.randbelow(900000) + 100000}")
+    tg_save(c)
+    start_poller()
+    return {"ok": True, "bot": c["bot"], "pair_code": c["pair_code"]}
+
+
+def tg_new_code() -> str:
+    c = tg_config()
+    c["pair_code"] = f"{secrets.randbelow(900000) + 100000}"
+    tg_save(c)
+    return c["pair_code"]
+
+
+def tg_remove_chat(chat_id: str) -> None:
+    c = tg_config()
+    c["chats"] = [x for x in c["chats"] if str(x["id"]) != str(chat_id)]
+    tg_save(c)
+
+
+def tg_send(text: str, chat_id=None) -> int:
+    c = tg_config()
+    if not c["token"]:
+        return 0
+    targets = [chat_id] if chat_id else [x["id"] for x in c["chats"]]
+    sent = 0
+    for chat in targets:
+        res = _call("sendMessage", token=c["token"], chat_id=chat, text=text, disable_web_page_preview=True)
+        sent += bool(res and res.get("ok"))
+    return sent
+
+
+# ------------------------------------------------------------------ feed + dispatch
+def push(kind: str, title: str, body: str, symbol: str | None = None, signal_id: str | None = None,
+         telegram: bool = True) -> dict:
+    s = settings.get()
+    with _feed_lock:
+        feed = db.kv_get(FEED_KEY, []) or []
+        nid = (feed[-1]["id"] + 1) if feed else 1
+        item = {"id": nid, "ts": clock.now(), "kind": kind, "title": title, "body": body,
+                "symbol": symbol, "signal_id": signal_id}
+        feed = (feed + [item])[-150:]
+        db.kv_set(FEED_KEY, feed)
+    if telegram and s["alerts"].get(kind, True):
+        tg_send(f"{title}\n{body}")
+    return item
+
+
+def feed_since(since: int = 0) -> list[dict]:
+    return [x for x in (db.kv_get(FEED_KEY, []) or []) if x["id"] > since]
+
+
+def _fmt(v: float) -> str:
+    return f"{v:.8g}" if abs(v) < 1 else f"{v:,.5g}" if abs(v) < 100 else f"{v:,.2f}"
+
+
+# ------------------------------------------------------------------ alert kinds
+def lot_line(sig: dict) -> str:
+    from . import risk
+    s = settings.get()
+    r = risk.suggest(sig["symbol"], float(sig["entry"]), float(sig["stop"]), s["balance"], s["risk_pct"])
+    return "" if "error" in r else f"\n📦 الحجم المقترح: {r['text_ar']}"
+
+
+def signal(sig: dict, price: float | None = None) -> None:
+    side = "🟢 شراء" if sig["direction"] == 1 else "🔴 بيع"
+    z = sig.get("entry_zone") or [sig["entry"], sig["entry"]]
+    tm = sig.get("timemachine") or {}
+    st = sig.get("stats") or {}
+    now = ""
+    if price is not None:
+        inside = z[0] <= price <= z[1]
+        now = (f"\nالسعر الآن {_fmt(price)}: " + ("✅ داخل منطقة الدخول، يمكنك الدخول الآن." if inside else
+               f"⏳ انتظر حتى يصل السعر إلى {_fmt(z[0])}–{_fmt(z[1])}، وسأنبهك عند الاقتراب."))
+    tp1, tp2 = tp_levels(sig)
+    vu = sig.get("valid_until")
+    import time as _t
+    body = (f"{sig['name_ar']} | الإطار {sig['timeframe']} | {sig['strategy_ar']} | الحالة: نشطة\n"
+            f"Entry الدخول: {_fmt(z[0])} – {_fmt(z[1])}\n"
+            f"🛑 SL وقف الخسارة: {_fmt(sig['stop'])}\n🎯 TP1: {_fmt(tp1)} (أغلق النصف وانقل الوقف للدخول)\n🏁 TP2: {_fmt(tp2)}\n"
+            + (f"⏳ صالحة حتى: {_t.strftime('%d/%m %H:%M', _t.gmtime(vu))} UTC\n" if vu else "")
+            + f"R:R العائد/المخاطرة: 1:{sig['rr']} | الدرجة {sig['grade']} | اتفاق الوكلاء {sig['score']:.0%}\n"
+            f"نسبة الفوز في الاختبار: {st.get('win_rate', 0):.0%} في {st.get('n', 0)} صفقة"
+            + (f" | آلة الزمن (الأساس): {tm['p_target']:.0%}" if tm.get("p_target") is not None else "")
+            + lot_line(sig) + now + "\n⚠️ تحليل آلي وليس نصيحة استثمارية. نفّذ بيدك وبحجم مناسب.")
+    push("new_signal", f"Aurivex | {side} {sig['name_ar']}", body, sig["symbol"], sig["id"])
+
+
+def approach(sig: dict, price: float) -> None:
+    z = sig["entry_zone"]
+    push("approach", f"⏳ استعد | {sig['name_ar']} يقترب من الدخول",
+         f"{'شراء' if sig['direction'] == 1 else 'بيع'} {sig['name_ar']} ({sig['timeframe']})\n"
+         f"السعر الآن {_fmt(price)}، ومنطقة الدخول {_fmt(z[0])} – {_fmt(z[1])}.\n"
+         f"جهّز الصفقة: الوقف {_fmt(sig['stop'])} والهدف {_fmt(sig['target'])}.", sig["symbol"], sig["id"])
+
+
+def in_zone(sig: dict, price: float) -> None:
+    push("in_zone", f"✅ ادخل الآن | {'شراء' if sig['direction'] == 1 else 'بيع'} {sig['name_ar']}",
+         f"السعر {_fmt(price)} داخل منطقة الدخول.\n🛑 الوقف {_fmt(sig['stop'])} | 🎯 الهدف {_fmt(sig['target'])} | "
+         f"1:{sig['rr']}" + lot_line(sig) + "\nإذا تجاوز السعر المنطقة كثيراً، لا تطارده.", sig["symbol"], sig["id"])
+
+
+def tp_levels(sig: dict) -> tuple[float, float]:
+    tp1 = sig.get("tp1") or sig["entry"] + 0.5 * (sig["target"] - sig["entry"])
+    return float(tp1), float(sig.get("tp2") or sig["target"])
+
+
+def cancel(sig: dict, price: float) -> None:
+    push("cancel", f"⛔ أُلغيت التوصية | {sig['name_ar']}",
+         f"كسر السعر ({_fmt(price)}) مستوى الإلغاء {_fmt(sig['stop'])} قبل الدخول، فشروط التوصية لم تعد قائمة.\n"
+         f"لا تدخل هذه الصفقة.", sig["symbol"], sig["id"])
+
+
+def manage(sig: dict, price: float) -> None:
+    tp1, tp2 = tp_levels(sig)
+    push("manage", f"🎯 TP1 تحقق | {sig['name_ar']}",
+         f"{'شراء' if sig['direction'] == 1 else 'بيع'} {sig['name_ar']} ({sig['timeframe']}) وصل TP1 ({_fmt(tp1)}). السعر الآن {_fmt(price)}.\n"
+         f"الإدارة: أغلق نصف الصفقة الآن، وانقل الوقف إلى سعر الدخول {_fmt(sig['entry'])} فيصير الباقي بلا خسارة.\n"
+         f"TP2 (الهدف الكامل): {_fmt(tp2)}.", sig["symbol"], sig["id"])
+
+
+def outcome(s: dict, status: str, out: str, r: float) -> None:
+    icon = "✅ ربح" if out == "win" else "❌ خسارة"
+    name = config.INSTRUMENT_MAP[s["symbol"]].name_ar if s["symbol"] in config.INSTRUMENT_MAP else s["symbol"]
+    push("outcome", f"Aurivex | {icon} {name} ({s['timeframe']})",
+         f"أُغلقت الإشارة: {'وصل الهدف' if out == 'win' and status == 'COMPLETED' else 'ضرب الوقف' if status == 'COMPLETED' else 'انتهت مدتها'} "
+         f"بنتيجة {r:+.2f}R.", s["symbol"], s["id"])
+
+
+def news_warning(s: dict, e: dict) -> None:
+    push("news", f"⚠️ خبر قوي بعد {e['minutes']} دقيقة",
+         f"{e['title_ar']} ({e['currency_ar']}).\nلديك إشارة نشطة على {s['symbol']} ({s['timeframe']}). "
+         f"فكّر في تقليل المخاطرة أو نقل الوقف.", s["symbol"], s["id"])
+
+
+# ------------------------------------------------------------------ bot poller (pairing + phone commands)
+_poll_thread: threading.Thread | None = None
+_poll_stop = threading.Event()
+
+HELP = ("أوامر Aurivex من جوالك:\n"
+        "• الذهب • الفوركس • الكريبتو • الميم • المؤشرات: رصد المجموعة\n"
+        "• إشارات: الإشارات النشطة الآن\n• تقرير: الأداء والسجل المختوم\n"
+        "• تشغيل / إيقاف: الماسح\n• حالة: هل المحرك يعمل؟\n"
+        "يعمل ما دام Aurivex مفتوحاً على الكمبيوتر.")
+GROUP_WORDS = {"الذهب": "gold", "ذهب": "gold", "gold": "gold", "الفوركس": "forex", "فوركس": "forex", "forex": "forex",
+               "الكريبتو": "crypto", "كريبتو": "crypto", "crypto": "crypto", "الميم": "meme", "ميم": "meme", "meme": "meme",
+               "المؤشرات": "indices", "مؤشرات": "indices", "indices": "indices"}
+
+
+def _poller_alive() -> bool:
+    return bool(_poll_thread and _poll_thread.is_alive())
+
+
+def _handle(chat_id, name: str, text: str) -> None:
+    c = tg_config()
+    paired = any(str(x["id"]) == str(chat_id) for x in c["chats"])
+    t = text.strip().lstrip("/").strip()
+    if not paired:
+        if c["pair_code"] and t == c["pair_code"]:
+            c["chats"].append({"id": chat_id, "name": name or str(chat_id)})
+            tg_save(c)
+            tg_send(f"✅ تم ربط جوالك بـ Aurivex يا {name}.\nستصلك الإشارات هنا بصوت.\n\n{HELP}", chat_id)
+            push("system", "📱 جوال جديد مرتبط", f"{name} يستقبل التنبيهات الآن.", telegram=False)
+        else:
+            _call("sendMessage", chat_id=chat_id, text="أرسل رمز الربط الذي يظهر في تطبيق Aurivex (الإعدادات ← التنبيهات والجوال).")
+        return
+    from . import engine, watch  # late import: avoid cycles
+    low = t.lower()
+    if low in ("start", "help", "مساعدة", "اوامر", "أوامر"):
+        tg_send(HELP, chat_id)
+    elif low in GROUP_WORDS:
+        res = watch.watch(GROUP_WORDS[low])
+        tg_send(watch.format_watch(res, top=5)[:3900], chat_id)
+    elif t in ("إشارات", "اشارات", "signals"):
+        act = watch.signal_rows("WHERE status='ACTIVE'")
+        if not act:
+            tg_send("لا توجد إشارة معتمدة الآن. الماسح يعمل وسأرسل لك فور ظهور فرصة.", chat_id)
+        for s in act[:8]:
+            z = s.get("entry_zone") or [s["entry"], s["entry"]]
+            tg_send(f"{'🟢 شراء' if s['direction'] == 1 else '🔴 بيع'} {s['name_ar']} ({s['timeframe']})\n"
+                    f"الدخول {_fmt(z[0])}–{_fmt(z[1])} | الوقف {_fmt(s['stop'])} | الهدف {_fmt(s['target'])}", chat_id)
+    elif t in ("تقرير", "report"):
+        tg_send(watch.report_text()[:3900], chat_id)
+    elif t in ("تشغيل", "شغل", "on"):
+        settings.update({"scanner_on": True})
+        tg_send("▶️ الماسح يعمل الآن.", chat_id)
+    elif t in ("إيقاف", "ايقاف", "وقف", "off"):
+        settings.update({"scanner_on": False})
+        tg_send("⏸ أوقفت الماسح. لن تصلك إشارات جديدة حتى ترسل «تشغيل».", chat_id)
+    elif t in ("حالة", "status"):
+        sc = engine.state["scan"]
+        on = settings.get()["scanner_on"]
+        tg_send(f"المحرك يعمل ✅\nالماسح: {'يعمل' if on else 'متوقف'}\n"
+                f"آخر مسح: {time.strftime('%H:%M', time.gmtime(sc['last_cycle'])) + ' UTC' if sc['last_cycle'] else 'لم يكتمل بعد'}", chat_id)
+    else:
+        tg_send("لم أفهم. " + HELP, chat_id)
+
+
+def _poll_loop() -> None:
+    while not _poll_stop.is_set():
+        c = tg_config()
+        from . import cloudhost
+        if not c["token"] or cloudhost.standby():  # only one machine may poll the bot
+            _poll_stop.wait(30)
+            continue
+        res = _call("getUpdates", token=c["token"], http_timeout=40, offset=c["offset"], timeout=25,
+                    allowed_updates=["message"])
+        if not res or not res.get("ok"):
+            _poll_stop.wait(10)
+            continue
+        for u in res.get("result", []):
+            c = tg_config()
+            c["offset"] = u["update_id"] + 1
+            tg_save(c)
+            m = u.get("message") or {}
+            if m.get("text") and m.get("chat", {}).get("type") == "private":
+                try:
+                    _handle(m["chat"]["id"], m["chat"].get("first_name", ""), m["text"])
+                except Exception:
+                    log.warning("telegram command failed", exc_info=True)
+
+
+def start_poller() -> None:
+    global _poll_thread
+    if _poller_alive() or not tg_config()["token"]:
+        return
+    _poll_stop.clear()
+    _poll_thread = threading.Thread(target=_poll_loop, name="aurivex-telegram", daemon=True)
+    _poll_thread.start()
+
+
+def stop_poller() -> None:
+    _poll_stop.set()

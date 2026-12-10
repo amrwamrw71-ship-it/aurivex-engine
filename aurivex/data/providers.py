@@ -1,0 +1,206 @@
+"""Market-data providers behind one interface, so a provider can be swapped by config.
+
+Free sources (personal use):
+- Binance public market-data mirror (data-api.binance.vision) for crypto.
+- Yahoo Finance chart endpoint for metals, forex, indices, stocks.
+Both are for personal/research use; commercial redistribution needs a licensed provider.
+"""
+from __future__ import annotations
+
+import time
+from typing import Protocol
+
+import httpx
+import numpy as np
+import pandas as pd
+
+from .. import clock
+from ..config import Instrument
+
+UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AurivexPrivate/0.1"}
+COLUMNS = ["open", "high", "low", "close", "volume"]
+
+
+class Provider(Protocol):
+    def fetch(self, inst: Instrument, timeframe: str, bars: int) -> pd.DataFrame: ...
+
+
+HEALTH: dict[str, dict] = {}  # host -> {"ok": ts, "err": ts, "error": str, "calls": n}
+
+
+def _mark(url: str, ok: bool, err: str = "") -> None:
+    host = httpx.URL(url).host
+    h = HEALTH.setdefault(host, {"ok": None, "err": None, "error": "", "calls": 0})
+    h["calls"] += 1
+    if ok:
+        h["ok"] = time.time()
+    else:
+        h.update(err=time.time(), error=err)
+
+
+def get_with_retry(client: httpx.Client, url: str, params: dict, attempts: int = 4) -> httpx.Response:
+    """Free endpoints drop connections now and then: retry with backoff."""
+    last = None
+    for k in range(attempts):
+        try:
+            r = client.get(url, params=params)
+            if r.status_code in (429, 500, 502, 503, 504):
+                raise httpx.HTTPStatusError(f"status {r.status_code}", request=r.request, response=r)
+            r.raise_for_status()
+            _mark(url, True)
+            return r
+        except (httpx.TransportError, httpx.HTTPStatusError) as e:
+            last = e
+            _mark(url, False, type(e).__name__)
+            time.sleep(1.5 * (k + 1))
+    raise last
+
+
+def _empty() -> pd.DataFrame:
+    return pd.DataFrame(columns=COLUMNS, index=pd.DatetimeIndex([], tz="UTC", name="time"))
+
+
+def resample(df: pd.DataFrame, rule: str) -> pd.DataFrame:
+    if df.empty:
+        return df
+    out = df.resample(rule, label="left", closed="left").agg(
+        {"open": "first", "high": "max", "low": "min", "close": "last", "volume": "sum"}
+    )
+    return out.dropna(subset=["close"])
+
+
+class BinanceProvider:
+    BASE = "https://data-api.binance.vision/api/v3/klines"
+    TF = {"5m": "5m", "15m": "15m", "1h": "1h", "4h": "4h", "1d": "1d"}
+    MS = {"5m": 300_000, "15m": 900_000, "1h": 3_600_000, "4h": 14_400_000, "1d": 86_400_000}
+
+    def __init__(self, client: httpx.Client | None = None):
+        self.client = client or httpx.Client(timeout=20, headers=UA)
+
+    def fetch(self, inst: Instrument, timeframe: str, bars: int) -> pd.DataFrame:
+        rows: list[list] = []
+        end_time: int | None = None
+        remaining = bars
+        while remaining > 0:
+            limit = min(1000, remaining)
+            params = {"symbol": inst.provider_symbol, "interval": self.TF[timeframe], "limit": limit}
+            if end_time is not None:
+                params["endTime"] = end_time
+            r = get_with_retry(self.client, self.BASE, params)
+            chunk = r.json()
+            if not chunk:
+                break
+            rows = chunk + rows
+            remaining -= len(chunk)
+            end_time = chunk[0][0] - 1
+            if len(chunk) < limit:
+                break
+            time.sleep(0.15)
+        if not rows:
+            return _empty()
+        df = pd.DataFrame(rows, columns=[
+            "t", "open", "high", "low", "close", "volume", "ct", "qv", "n", "tb", "tq", "ig"])
+        df["time"] = pd.to_datetime(df["t"], unit="ms", utc=True)
+        df = df.set_index("time")[COLUMNS].astype(float)
+        # drop the still-forming candle so signals only use closed bars
+        now_ms = clock.now() * 1000
+        if len(df) and rows[-1][6] > now_ms:
+            df = df.iloc[:-1]
+        return df[~df.index.duplicated(keep="last")].sort_index()
+
+
+class YahooProvider:
+    BASE = "https://query1.finance.yahoo.com/v8/finance/chart/"
+    # (yahoo interval, max range) — 4h is resampled from 1h
+    TF = {"5m": ("5m", "59d"), "15m": ("15m", "59d"), "1h": ("60m", "729d"), "4h": ("60m", "729d"), "1d": ("1d", "10y")}
+    if __import__("os").environ.get("AURIVEX_LIGHT"):
+        TF = {"5m": ("5m", "5d"), "15m": ("15m", "15d"), "1h": ("60m", "200d"), "4h": ("60m", "200d"), "1d": ("1d", "3y")}
+
+    RAW_TTL = 240  # 1h and 4h share one 60m download (fewer requests -> no rate limits)
+
+    def __init__(self, client: httpx.Client | None = None):
+        self.client = client or httpx.Client(timeout=25, headers=UA)
+        self._raw: dict[tuple[str, str], tuple[float, dict]] = {}
+
+    def _download(self, ysym: str, interval: str, rng: str) -> dict:
+        key = (ysym, interval)
+        hit = self._raw.get(key)
+        if hit and time.time() - hit[0] < self.RAW_TTL:
+            return hit[1]
+        r = get_with_retry(self.client, self.BASE + ysym, {"interval": interval, "range": rng, "includePrePost": "false"})
+        data = r.json()
+        self._raw[key] = (time.time(), data)
+        return data
+
+    def fetch_symbol(self, ysym: str, timeframe: str) -> pd.DataFrame:
+        interval, rng = self.TF[timeframe]
+        res = self._download(ysym, interval, rng)["chart"]["result"]
+        if not res or "timestamp" not in res[0]:
+            return _empty()
+        res = res[0]
+        q = res["indicators"]["quote"][0]
+        df = pd.DataFrame({
+            "open": q.get("open"), "high": q.get("high"), "low": q.get("low"),
+            "close": q.get("close"), "volume": q.get("volume"),
+        }, index=pd.to_datetime(res["timestamp"], unit="s", utc=True))
+        df.index.name = "time"
+        df = df.astype(float).dropna(subset=["open", "high", "low", "close"])
+        df["volume"] = df["volume"].fillna(0)
+        if timeframe == "4h":
+            df = resample(df, "4h")
+        # drop the forming bar
+        step = {"5m": 300, "15m": 900, "1h": 3600, "4h": 14400, "1d": 86400}[timeframe]
+        if len(df) and (df.index[-1].timestamp() + step) > clock.now():
+            df = df.iloc[:-1]
+        return df[~df.index.duplicated(keep="last")].sort_index()
+
+    def fetch(self, inst: Instrument, timeframe: str, bars: int) -> pd.DataFrame:
+        return self.fetch_symbol(inst.provider_symbol, timeframe).tail(bars)
+
+
+class SyntheticProvider:
+    """Deterministic random-walk data for tests and offline demos (never shown as real)."""
+
+    def fetch(self, inst: Instrument, timeframe: str, bars: int, seed: int = 7) -> pd.DataFrame:
+        rng = np.random.default_rng(seed + len(inst.symbol))
+        step = {"5m": "5min", "15m": "15min", "1h": "1h", "4h": "4h", "1d": "1D"}[timeframe]
+        idx = pd.date_range(end=pd.Timestamp("2026-01-01", tz="UTC"), periods=bars, freq=step, name="time")
+        drift = np.sin(np.linspace(0, 12, bars)) * 0.0008
+        rets = drift + rng.normal(0, 0.004, bars)
+        close = 100 * np.exp(np.cumsum(rets))
+        open_ = np.r_[close[0], close[:-1]]
+        spread = np.abs(rng.normal(0, 0.003, bars)) * close
+        high = np.maximum(open_, close) + spread
+        low = np.minimum(open_, close) - spread
+        vol = rng.integers(100, 1000, bars).astype(float)
+        return pd.DataFrame({"open": open_, "high": high, "low": low, "close": close, "volume": vol}, index=idx)
+
+
+_PRICE_CLIENT = httpx.Client(timeout=10, headers=UA)
+
+
+def last_price(inst: Instrument) -> float | None:
+    """Latest traded/quoted price (live-ish, free). None when unavailable. Never raises."""
+    try:
+        if inst.provider == "binance":
+            r = _PRICE_CLIENT.get("https://data-api.binance.vision/api/v3/ticker/price",
+                                  params={"symbol": inst.provider_symbol})
+            return float(r.json()["price"])
+        if inst.provider == "yahoo":
+            r = _PRICE_CLIENT.get(YahooProvider.BASE + inst.provider_symbol, params={"interval": "1m", "range": "1d"})
+            meta = r.json()["chart"]["result"][0]["meta"]
+            v = meta.get("regularMarketPrice")
+            return float(v) if v is not None else None
+    except Exception:
+        return None
+    return None
+
+
+_PROVIDERS: dict[str, Provider] = {}
+
+
+def get_provider(name: str) -> Provider:
+    if name not in _PROVIDERS:
+        _PROVIDERS[name] = {"binance": BinanceProvider, "yahoo": YahooProvider,
+                            "synthetic": SyntheticProvider}[name]()
+    return _PROVIDERS[name]

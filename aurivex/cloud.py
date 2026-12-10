@@ -1,0 +1,143 @@
+"""Cloud scanner: runs Aurivex's live scan on GitHub Actions (free, no card) every ~30 minutes,
+so signals still reach Telegram when the laptop is off.
+
+Division of work (no duplicate alerts):
+- While the laptop app runs, it writes cloud/heartbeat.json to the private repo every 10 min.
+  The cloud run sees a fresh heartbeat (< 25 min) and does nothing.
+- When the laptop is off, the cloud run scans with the SAME validated strategies (exported from
+  the laptop's lab to cloud/validations.json), the same agents and the same switches, seals
+  signals in its own ledger (cloud/aurivex-cloud.db), and alerts via the same Telegram bot.
+
+Limits (honest): one pass every ~30 min (GitHub's free schedule, may run late), so 5-minute
+scalping and the 20-second "get ready" watcher only run on the laptop. The phone screen of the
+app also needs the laptop; Telegram works either way.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import logging
+import os
+import sys
+import time
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+log = logging.getLogger("aurivex.cloud")
+HEARTBEAT_FRESH = 25 * 60
+CLOUD_TFS_SKIP = {"5m"}
+
+
+# ------------------------------------------------------------------ laptop side: export
+def export(out_dir: str) -> dict:
+    """Write validations.json + settings.json for the cloud run (laptop side)."""
+    from . import db, settings
+    out = Path(out_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    rows = db.q("SELECT key, symbol, timeframe, strategy, objective, grade, passed, data, updated_at FROM validations WHERE passed=1")
+    slim = []
+    for r in rows:
+        d = json.loads(r["data"])
+        r["data"] = json.dumps({k: d[k] for k in ("strategy", "objective", "stats", "gate", "grade", "live_params") if k in d})
+        slim.append(r)
+    users = db.q("SELECT username, display, pw_hash, salt, created_at FROM users ORDER BY id")
+    files = {"validations.json": json.dumps(slim, ensure_ascii=False, sort_keys=True),
+             "users.json": json.dumps(users, ensure_ascii=False, sort_keys=True),
+             "settings.json": json.dumps(settings.get(), ensure_ascii=False, sort_keys=True)}
+    for name, txt in files.items():
+        (out / name).write_text(txt, encoding="utf-8")
+    return {k: hashlib.sha1(v.encode()).hexdigest() for k, v in files.items()}
+
+
+# ------------------------------------------------------------------ cloud side: one pass
+def _fresh_heartbeat(cdir: Path) -> bool:
+    try:
+        hb = json.loads((cdir / "heartbeat.json").read_text(encoding="utf-8"))
+        return time.time() - float(hb["ts"]) < HEARTBEAT_FRESH
+    except Exception:
+        return False
+
+
+def _import_state(cdir: Path) -> None:
+    from . import db, notify, settings
+    vals = json.loads((cdir / "validations.json").read_text(encoding="utf-8")) if (cdir / "validations.json").exists() else []
+    with db.tx() as c:
+        c.execute("DELETE FROM validations")
+        for r in vals:
+            c.execute("INSERT INTO validations(key,symbol,timeframe,strategy,objective,grade,passed,data,updated_at) "
+                      "VALUES(?,?,?,?,?,?,?,?,?)", (r["key"], r["symbol"], r["timeframe"], r["strategy"], r["objective"],
+                                                    r["grade"], r["passed"], r["data"], r["updated_at"]))
+    if (cdir / "settings.json").exists():
+        settings.update(json.loads((cdir / "settings.json").read_text(encoding="utf-8")))
+    token = os.environ.get("TG_TOKEN", "")
+    chats = [c for c in os.environ.get("TG_CHATS", "").split(",") if c.strip()]
+    if (cdir / "telegram.json").exists():
+        chats = chats or [str(x) for x in json.loads((cdir / "telegram.json").read_text(encoding="utf-8")).get("chats", [])]
+    cfg = notify.tg_config()
+    cfg.update(token=token, chats=[{"id": c, "name": "cloud"} for c in chats])
+    notify.tg_save(cfg)
+
+
+def _digest() -> str:
+    from . import db
+    parts = [json.dumps(db.q("SELECT id, status, r_result FROM signals ORDER BY id")),
+             json.dumps(db.q("SELECT seq, hash FROM ledger ORDER BY seq")),
+             json.dumps(db.kv_get("pricewatch_state", {}), sort_keys=True)]
+    return hashlib.sha1("|".join(parts).encode()).hexdigest()
+
+
+def run(cloud_dir: str) -> int:
+    cdir = Path(cloud_dir)
+    if _fresh_heartbeat(cdir) and not os.environ.get("AURIVEX_FORCE"):
+        print("laptop is running Aurivex (fresh heartbeat): nothing to do")
+        return 0
+    from . import calendar, clock, config, db, engine, pricewatch, settings
+    from .data.market import get_bars
+    db.init()
+    _import_state(cdir)
+    before = _digest()
+    clock.sync()
+    try:
+        calendar.refresh()
+    except Exception:
+        log.warning("calendar refresh failed", exc_info=True)
+    prefs = settings.get()
+    wanted = settings.enabled_symbols(prefs) if prefs["scanner_on"] else set()
+    active = {r["symbol"] for r in db.q("SELECT DISTINCT symbol FROM signals WHERE status='ACTIVE'")}
+    jobs = []
+    for inst in config.INSTRUMENTS:
+        if inst.symbol in wanted or inst.symbol in active:
+            for tf in config.timeframes_for(inst.symbol, engine.LIVE_TFS):
+                if tf not in CLOUD_TFS_SKIP or os.environ.get("AURIVEX_CLOUD_TFS") == "all":
+                    jobs.append((inst.symbol, tf))
+    pairs = sorted({(s, t) for s, t in jobs} | {(s, config.HIGHER_TF[t]) for s, t in jobs})
+    t0 = time.time()
+    with ThreadPoolExecutor(max_workers=8) as ex:  # download everything in parallel first
+        list(ex.map(lambda p: _safe(get_bars, *p), pairs))
+    print(f"data: {len(pairs)} series in {time.time() - t0:.1f}s")
+    n_pub = 0
+    for sym, tf in jobs:
+        try:
+            n_pub += len(engine.scan_symbol(sym, tf))
+        except Exception as e:
+            print(f"scan failed {sym} {tf}: {type(e).__name__}")
+    pricewatch.check_once()
+    db.conn().execute("PRAGMA wal_checkpoint(TRUNCATE)")
+    changed = _digest() != before
+    print(f"scanned {len(jobs)} market/timeframes, published {n_pub}, state changed: {changed}")
+    if os.environ.get("GITHUB_OUTPUT"):
+        with open(os.environ["GITHUB_OUTPUT"], "a") as fh:
+            fh.write(f"changed={'true' if changed else 'false'}\n")
+    return 0
+
+
+def _safe(fn, *a):
+    try:
+        return fn(*a)
+    except Exception as e:
+        print(f"data failed {a}: {type(e).__name__}")
+        return None
+
+
+if __name__ == "__main__":
+    sys.exit(run(sys.argv[1] if len(sys.argv) > 1 else "cloud"))

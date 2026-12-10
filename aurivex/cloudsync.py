@@ -1,0 +1,108 @@
+"""Laptop side of the cloud scanner: every 10 minutes, while Aurivex runs on this computer,
+tell the private GitHub repo "the laptop is on" (heartbeat) and keep the cloud copy of the
+validated strategies, the switches and the Telegram setup in step. Uses the official GitHub CLI
+(tools/gh) signed in by the owner. Never raises; does nothing until a cloud repo is set up."""
+from __future__ import annotations
+
+import base64
+import hashlib
+import json
+import logging
+import shutil
+import subprocess
+import tempfile
+import threading
+import time
+from pathlib import Path
+
+from . import clock, config, db
+
+log = logging.getLogger("aurivex.cloudsync")
+REPO_KEY = "cloud_repo"
+HASH_KEY = "cloud_hashes"
+INTERVAL = 600
+_stop = threading.Event()
+_thread: threading.Thread | None = None
+status = {"last_ok": None, "error": None}
+
+
+def gh_exe() -> str | None:
+    local = config.ROOT / "tools" / "gh" / "bin" / "gh.exe"
+    return str(local) if local.exists() else shutil.which("gh")
+
+
+def _gh(args: list[str], stdin: str | None = None) -> subprocess.CompletedProcess:
+    return subprocess.run([gh_exe(), *args], input=stdin, capture_output=True, text=True, encoding="utf-8",
+                          timeout=60, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+
+
+def put_file(repo: str, path: str, content: str, message: str) -> bool:
+    sha = ""
+    r = _gh(["api", f"repos/{repo}/contents/{path}", "--jq", ".sha"])
+    if r.returncode == 0:
+        sha = r.stdout.strip()
+    body = {"message": message, "content": base64.b64encode(content.encode("utf-8")).decode()}
+    if sha:
+        body["sha"] = sha
+    r = _gh(["api", "-X", "PUT", f"repos/{repo}/contents/{path}", "--input", "-"], stdin=json.dumps(body))
+    if r.returncode != 0:
+        log.warning("cloud sync %s failed: %s", path, r.stderr[:200])
+    return r.returncode == 0
+
+
+def sync_once() -> bool:
+    repo = db.kv_get(REPO_KEY)
+    if not repo or not gh_exe():
+        return False
+    from . import cloud, notify
+    ok = put_file(repo, "cloud/heartbeat.json", json.dumps({"ts": clock.now()}), "laptop heartbeat")
+    hashes = db.kv_get(HASH_KEY, {}) or {}
+    with tempfile.TemporaryDirectory() as tmp:
+        new = cloud.export(tmp)
+        tg = notify.tg_config()
+        chats_txt = json.dumps({"chats": [str(x["id"]) for x in tg["chats"]]})
+        new["telegram.json"] = hashlib.sha1(chats_txt.encode()).hexdigest()
+        Path(tmp, "telegram.json").write_text(chats_txt, encoding="utf-8")
+        for name, h in new.items():
+            if hashes.get(name) != h and put_file(repo, f"cloud/{name}", Path(tmp, name).read_text(encoding="utf-8"), f"sync {name}"):
+                hashes[name] = h
+    tok_h = hashlib.sha1((tg["token"] or "").encode()).hexdigest()
+    if tg["token"] and hashes.get("tg_token") != tok_h:
+        r = _gh(["secret", "set", "TG_TOKEN", "-R", repo], stdin=tg["token"])
+        from . import rendersetup
+        rendersetup.refresh_env()
+        if r.returncode == 0:
+            hashes["tg_token"] = tok_h
+    db.kv_set(HASH_KEY, hashes)
+    status.update(last_ok=clock.now() if ok else status["last_ok"], error=None if ok else "heartbeat failed")
+    return ok
+
+
+def _loop() -> None:
+    while not _stop.is_set():
+        try:
+            sync_once()
+        except Exception as e:
+            status["error"] = type(e).__name__
+            log.warning("cloud sync failed", exc_info=True)
+        _stop.wait(INTERVAL)
+
+
+def start() -> None:
+    global _thread
+    if _thread and _thread.is_alive():
+        return
+    _stop.clear()
+    _thread = threading.Thread(target=_loop, name="aurivex-cloudsync", daemon=True)
+    _thread.start()
+
+
+def stop_and_release() -> None:
+    """On shutdown: tell the cloud right away that the laptop is off."""
+    _stop.set()
+    repo = db.kv_get(REPO_KEY)
+    if repo and gh_exe():
+        try:
+            put_file(repo, "cloud/heartbeat.json", json.dumps({"ts": 0}), "laptop off")
+        except Exception:
+            pass

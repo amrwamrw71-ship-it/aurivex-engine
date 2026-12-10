@@ -1,0 +1,128 @@
+"""Static configuration: instruments, timeframes, paths and validation thresholds."""
+from __future__ import annotations
+
+import os
+from dataclasses import dataclass
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+DATA_DIR = Path(os.environ.get("AURIVEX_DATA_DIR", ROOT / "data"))
+DATA_DIR.mkdir(parents=True, exist_ok=True)
+DB_PATH = Path(os.environ.get("AURIVEX_DB", DATA_DIR / "aurivex.db"))
+WEB_DIR = ROOT / "web"
+
+
+@dataclass(frozen=True)
+class Instrument:
+    symbol: str          # internal id
+    name_ar: str
+    name_en: str
+    asset_class: str     # forex | metal | commodity | crypto | index | stock | etf
+    provider: str        # binance | yahoo
+    provider_symbol: str
+    pip: float           # price increment used for display / spread
+    spread: float        # typical round-trip cost in price units (estimate, for backtests)
+    contract: float      # units per 1 lot (for position sizing)
+    trades_24_7: bool = False
+
+
+INSTRUMENTS: list[Instrument] = [
+    # Metals & commodities
+    Instrument("XAUUSD", "الذهب", "Gold", "metal", "yahoo", "GC=F", 0.1, 0.35, 100),
+    Instrument("XAGUSD", "الفضة", "Silver", "metal", "yahoo", "SI=F", 0.001, 0.03, 5000),
+    Instrument("WTI", "النفط الخام", "WTI Crude", "commodity", "yahoo", "CL=F", 0.01, 0.04, 1000),
+    # Forex
+    Instrument("EURUSD", "يورو/دولار", "EUR/USD", "forex", "yahoo", "EURUSD=X", 0.0001, 0.00012, 100_000),
+    Instrument("GBPUSD", "باوند/دولار", "GBP/USD", "forex", "yahoo", "GBPUSD=X", 0.0001, 0.00016, 100_000),
+    Instrument("USDJPY", "دولار/ين", "USD/JPY", "forex", "yahoo", "USDJPY=X", 0.01, 0.016, 100_000),
+    Instrument("AUDUSD", "أسترالي/دولار", "AUD/USD", "forex", "yahoo", "AUDUSD=X", 0.0001, 0.00014, 100_000),
+    Instrument("USDCAD", "دولار/كندي", "USD/CAD", "forex", "yahoo", "USDCAD=X", 0.0001, 0.00018, 100_000),
+    Instrument("USDCHF", "دولار/فرنك", "USD/CHF", "forex", "yahoo", "USDCHF=X", 0.0001, 0.00016, 100_000),
+    # Indices
+    Instrument("US500", "إس آند بي 500", "S&P 500", "index", "yahoo", "^GSPC", 0.1, 0.6, 1),
+    Instrument("NAS100", "ناسداك 100", "Nasdaq 100", "index", "yahoo", "^NDX", 0.1, 1.5, 1),
+    Instrument("US30", "داو جونز", "Dow Jones", "index", "yahoo", "^DJI", 1, 3.0, 1),
+    Instrument("GER40", "داكس", "DAX", "index", "yahoo", "^GDAXI", 0.1, 1.5, 1),
+    # Stocks / ETF
+    Instrument("NVDA", "إنفيديا", "NVIDIA", "stock", "yahoo", "NVDA", 0.01, 0.04, 1),
+    Instrument("AAPL", "آبل", "Apple", "stock", "yahoo", "AAPL", 0.01, 0.03, 1),
+    Instrument("TSLA", "تسلا", "Tesla", "stock", "yahoo", "TSLA", 0.01, 0.06, 1),
+    Instrument("SPY", "صندوق SPY", "SPY ETF", "etf", "yahoo", "SPY", 0.01, 0.02, 1),
+    # Crypto (Binance public market-data mirror)
+    Instrument("BTCUSD", "بيتكوين", "Bitcoin", "crypto", "binance", "BTCUSDT", 0.01, 12.0, 1, True),
+    Instrument("ETHUSD", "إيثيريوم", "Ethereum", "crypto", "binance", "ETHUSDT", 0.01, 0.9, 1, True),
+    Instrument("SOLUSD", "سولانا", "Solana", "crypto", "binance", "SOLUSDT", 0.01, 0.06, 1, True),
+    Instrument("BNBUSD", "بي إن بي", "BNB", "crypto", "binance", "BNBUSDT", 0.01, 0.25, 1, True),
+    Instrument("XRPUSD", "ريبل", "XRP", "crypto", "binance", "XRPUSDT", 0.0001, 0.0012, 1, True),
+    Instrument("ADAUSD", "كاردانو", "Cardano", "crypto", "binance", "ADAUSDT", 0.0001, 0.00015, 1, True),
+    Instrument("LINKUSD", "تشين لينك", "Chainlink", "crypto", "binance", "LINKUSDT", 0.001, 0.009, 1, True),
+    Instrument("AVAXUSD", "أفالانش", "Avalanche", "crypto", "binance", "AVAXUSDT", 0.001, 0.007, 1, True),
+    # Meme coins (Binance public data). Spreads ~0.1% of price; the most random markets we cover.
+    Instrument("DOGEUSD", "دوجكوين", "Dogecoin", "meme", "binance", "DOGEUSDT", 0.00001, 0.00006, 1, True),
+    Instrument("SHIBUSD", "شيبا إينو", "Shiba Inu", "meme", "binance", "SHIBUSDT", 1e-9, 4e-9, 1, True),
+    Instrument("PEPEUSD", "بيبي", "Pepe", "meme", "binance", "PEPEUSDT", 1e-9, 4.5e-9, 1, True),
+    Instrument("WIFUSD", "دوج ويف هات", "dogwifhat", "meme", "binance", "WIFUSDT", 0.0001, 0.00015, 1, True),
+    Instrument("BONKUSD", "بونك", "Bonk", "meme", "binance", "BONKUSDT", 1e-9, 2.5e-9, 1, True),
+    Instrument("FLOKIUSD", "فلوكي", "Floki", "meme", "binance", "FLOKIUSDT", 1e-8, 1.8e-8, 1, True),
+    # Forex crosses
+    Instrument("EURJPY", "يورو/ين", "EUR/JPY", "forex", "yahoo", "EURJPY=X", 0.01, 0.02, 100_000),
+    Instrument("GBPJPY", "باوند/ين", "GBP/JPY", "forex", "yahoo", "GBPJPY=X", 0.01, 0.03, 100_000),
+    Instrument("EURGBP", "يورو/باوند", "EUR/GBP", "forex", "yahoo", "EURGBP=X", 0.0001, 0.00015, 100_000),
+    Instrument("AUDJPY", "أسترالي/ين", "AUD/JPY", "forex", "yahoo", "AUDJPY=X", 0.01, 0.025, 100_000),
+    Instrument("NZDUSD", "نيوزيلندي/دولار", "NZD/USD", "forex", "yahoo", "NZDUSD=X", 0.0001, 0.00018, 100_000),
+]
+INSTRUMENT_MAP = {i.symbol: i for i in INSTRUMENTS}
+
+# One-click watch groups ("رصد") used by the Watch screen, the CLI and the plugin skills.
+WATCH_GROUPS: dict[str, dict] = {
+    "gold": {"name_ar": "الذهب والمعادن", "symbols": ["XAUUSD", "XAGUSD"]},
+    "forex": {"name_ar": "الفوركس", "classes": ["forex"]},
+    "crypto": {"name_ar": "العملات المشفرة", "classes": ["crypto"]},
+    "meme": {"name_ar": "عملات الميم", "classes": ["meme"]},
+    "indices": {"name_ar": "المؤشرات والأسهم", "classes": ["index", "stock", "etf", "commodity"]},
+    "all": {"name_ar": "كل الأسواق", "classes": None},
+}
+
+
+def group_symbols(group: str) -> list[str]:
+    g = WATCH_GROUPS.get(group)
+    if g is None:
+        raise KeyError(group)
+    if "symbols" in g:
+        return list(g["symbols"])
+    return [i.symbol for i in INSTRUMENTS if g["classes"] is None or i.asset_class in g["classes"]]
+
+# Macro reference series (not traded, used by the cross-asset agent)
+DXY_SYMBOL = "DX-Y.NYB"
+
+TIMEFRAMES = ["5m", "15m", "1h", "4h", "1d"]
+HIGHER_TF = {"5m": "15m", "15m": "1h", "1h": "4h", "4h": "1d", "1d": "1d"}
+SCAN_TIMEFRAMES = ["1h", "4h"]   # live signal timeframes
+
+# Scalping (meme coins): fast in/out on 5m and 15m bars, on top of the usual 1h/4h.
+SCALP_CLASSES = {"meme"}
+SCALP_TFS = ["5m", "15m"]
+
+
+def timeframes_for(symbol: str, base: list[str]) -> list[str]:
+    inst = INSTRUMENT_MAP[symbol]
+    if inst.asset_class in SCALP_CLASSES:
+        return SCALP_TFS + [t for t in base if t not in SCALP_TFS and t != "1d"]
+    return base
+
+# --- Validation gate (a strategy must pass ALL of these out-of-sample) ---
+GATE_MIN_TRADES = 30
+GATE_MIN_PROFIT_FACTOR = 1.15
+GATE_MIN_EXPECTANCY_R = 0.05     # in R units, after costs
+
+# --- Signal approval ---
+MIN_AGENT_SCORE = 0.65           # weighted agreement needed to publish
+MIN_RR = 1.0                     # potential profit must be at least the potential loss
+MIN_EDGE = 0.05                  # strategy win rate must beat the Time Machine base rate by 5+ points
+MIN_EXPECTANCY_LIVE = 0.10       # and earn at least +0.10R per trade on average after costs
+SIGNAL_EXPIRY_BARS = 24          # bars before an un-triggered/open signal expires
+
+SCAN_INTERVAL_SECONDS = int(os.environ.get("AURIVEX_SCAN_SECONDS", "300"))
+
+TELEGRAM_BOT_TOKEN = os.environ.get("AURIVEX_TELEGRAM_TOKEN", "")
+TELEGRAM_CHAT_IDS = [c for c in os.environ.get("AURIVEX_TELEGRAM_CHATS", "").split(",") if c]
