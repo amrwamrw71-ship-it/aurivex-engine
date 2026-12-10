@@ -1,7 +1,7 @@
 name: Aurivex scan
-# Every 5 minutes (GitHub may start it a few minutes late). Code is public; all data, accounts and
-# Telegram phones live in the owner's PRIVATE repo, reached with the STATE_TOKEN secret.
-# Does nothing while the laptop runs Aurivex (fresh heartbeat), so alerts never come twice.
+# Every 5 minutes (GitHub may start it a few minutes late). The code here is public; everything
+# private (strategies, switches, accounts, phones, the cloud ledger) is ENCRYPTED in state/*.enc
+# with the STATE_KEY secret. Does nothing while the laptop runs Aurivex (fresh heartbeat).
 on:
   schedule:
     - cron: "*/5 * * * *"
@@ -15,25 +15,20 @@ concurrency:
   group: aurivex-scan
   cancel-in-progress: false
 permissions:
-  contents: read
+  contents: write
 jobs:
   scan:
     runs-on: ubuntu-latest
     timeout-minutes: 6
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/checkout@v4
-        with:
-          repository: ${{ vars.STATE_REPO || 'amrwamrw71-ship-it/aurivex-cloud' }}
-          token: ${{ secrets.STATE_TOKEN }}
-          path: state
       - name: Is the laptop on?
         id: hb
         run: |
           python3 - >> "$GITHUB_OUTPUT" <<'PY'
           import json, os, time
           ts = 0
-          p = "state/cloud/heartbeat.json"
+          p = "state/heartbeat.json"
           if os.path.exists(p):
               ts = float(json.load(open(p)).get("ts", 0))
           print("skip=" + ("true" if time.time() - ts < 1500 else "false"))
@@ -50,19 +45,25 @@ jobs:
         id: scan
         env:
           PYTHONPATH: ${{ github.workspace }}
-          AURIVEX_DB: state/cloud/aurivex-cloud.db
+          STATE_KEY: ${{ secrets.STATE_KEY }}
+          AURIVEX_DB: work/aurivex-cloud.db
           AURIVEX_LIGHT: "1"
           AURIVEX_FORCE: ${{ inputs.force && '1' || '' }}
           AURIVEX_CLOUD_TFS: "all"
           TG_TOKEN: ${{ secrets.TG_TOKEN }}
-        run: python -m aurivex cloud-scan state/cloud > /dev/null 2>&1 || (echo "scan failed" && exit 1)
-      - if: steps.hb.outputs.skip != 'true' || inputs.force
-        working-directory: state
         run: |
+          python -m aurivex.vault unpack state work > /dev/null
+          python -m aurivex cloud-scan work > /dev/null 2>&1
+      - if: steps.scan.outputs.changed == 'true'
+        env:
+          PYTHONPATH: ${{ github.workspace }}
+          STATE_KEY: ${{ secrets.STATE_KEY }}
+        run: |
+          python -m aurivex.vault pack state work > /dev/null
           git config user.name "aurivex-cloud"
           git config user.email "aurivex-cloud@users.noreply.github.com"
-          git add cloud/aurivex-cloud.db
+          git add state/cloud-db.enc
           git diff --cached --quiet && exit 0
-          git commit -qm "scan $(date -u +%FT%TZ)"
+          git commit -qm "scan"
           git pull -q --rebase -X theirs || true
           git push -q

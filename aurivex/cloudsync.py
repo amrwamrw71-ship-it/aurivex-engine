@@ -50,9 +50,27 @@ def put_file(repo: str, path: str, content: str, message: str) -> bool:
     return r.returncode == 0
 
 
-def sync_once() -> bool:
+ENGINE_KEY = "engine_repo"
+
+
+def put_bytes(repo: str, path: str, data: bytes, message: str) -> bool:
+    sha = ""
+    r = _gh(["api", f"repos/{repo}/contents/{path}", "--jq", ".sha"])
+    if r.returncode == 0:
+        sha = r.stdout.strip()
+    body = {"message": message, "content": base64.b64encode(data).decode()}
+    if sha:
+        body["sha"] = sha
+    r = _gh(["api", "-X", "PUT", f"repos/{repo}/contents/{path}", "--input", "-"], stdin=json.dumps(body))
+    if r.returncode != 0:
+        log.warning("cloud sync %s failed: %s", path, r.stderr[:200])
+    return r.returncode == 0
+
+
+def _sync_private() -> bool:
+    """Private-repo mode (the 30-minute scanner in <owner>/aurivex-cloud): plain files, private repo."""
     repo = db.kv_get(REPO_KEY)
-    if not repo or not gh_exe():
+    if not repo:
         return False
     from . import cloud, notify
     ok = put_file(repo, "cloud/heartbeat.json", json.dumps({"ts": clock.now()}), "laptop heartbeat")
@@ -61,18 +79,44 @@ def sync_once() -> bool:
         new = cloud.export(tmp)
         tg = notify.tg_config()
         chats_txt = json.dumps({"chats": [str(x["id"]) for x in tg["chats"]]})
-        new["telegram.json"] = hashlib.sha1(chats_txt.encode()).hexdigest()
         Path(tmp, "telegram.json").write_text(chats_txt, encoding="utf-8")
+        new["telegram.json"] = hashlib.sha1(chats_txt.encode()).hexdigest()
         for name, h in new.items():
             if hashes.get(name) != h and put_file(repo, f"cloud/{name}", Path(tmp, name).read_text(encoding="utf-8"), f"sync {name}"):
                 hashes[name] = h
     tok_h = hashlib.sha1((tg["token"] or "").encode()).hexdigest()
-    if tg["token"] and hashes.get("tg_token") != tok_h:
-        r = _gh(["secret", "set", "TG_TOKEN", "-R", repo], stdin=tg["token"])
-        from . import rendersetup
-        rendersetup.refresh_env()
-        if r.returncode == 0:
-            hashes["tg_token"] = tok_h
+    if tg["token"] and hashes.get("tg_token") != tok_h and _gh(["secret", "set", "TG_TOKEN", "-R", repo], stdin=tg["token"]).returncode == 0:
+        hashes["tg_token"] = tok_h
+    db.kv_set(HASH_KEY, hashes)
+    status.update(last_ok=clock.now() if ok else status["last_ok"], error=None if ok else "heartbeat failed")
+    return ok
+
+
+def sync_once() -> bool:
+    """Heartbeat (plain timestamp) + encrypted bundle of strategies, switches, accounts and phones,
+    to the code repo where the 5-minute scan runs. Secrets: STATE_KEY (vault key) and TG_TOKEN."""
+    repo = db.kv_get(ENGINE_KEY)
+    if not gh_exe():
+        return False
+    if not repo:
+        return _sync_private()
+    from . import cloud, notify, vault
+    ok = put_bytes(repo, "state/heartbeat.json", json.dumps({"ts": clock.now()}).encode(), "laptop heartbeat")
+    hashes = db.kv_get(HASH_KEY, {}) or {}
+    with tempfile.TemporaryDirectory() as tmp:
+        cloud.export(tmp)
+        tg = notify.tg_config()
+        Path(tmp, "telegram.json").write_text(json.dumps({"chats": [str(x["id"]) for x in tg["chats"]]}), encoding="utf-8")
+        files = {n: Path(tmp, n).read_bytes() for n in ("validations.json", "settings.json", "users.json", "telegram.json")}
+    h = hashlib.sha1(b"".join(files[n] for n in sorted(files))).hexdigest()
+    if hashes.get("bundle") != h and put_bytes(repo, "state/bundle.enc", vault.seal_files(files), "sync state"):
+        hashes["bundle"] = h
+    key_h = hashlib.sha1(vault.local_key().encode()).hexdigest()
+    if hashes.get("state_key") != key_h and _gh(["secret", "set", "STATE_KEY", "-R", repo], stdin=vault.local_key()).returncode == 0:
+        hashes["state_key"] = key_h
+    tok_h = hashlib.sha1((tg["token"] or "").encode()).hexdigest()
+    if tg["token"] and hashes.get("tg_token") != tok_h and _gh(["secret", "set", "TG_TOKEN", "-R", repo], stdin=tg["token"]).returncode == 0:
+        hashes["tg_token"] = tok_h
     db.kv_set(HASH_KEY, hashes)
     status.update(last_ok=clock.now() if ok else status["last_ok"], error=None if ok else "heartbeat failed")
     return ok
@@ -100,9 +144,14 @@ def start() -> None:
 def stop_and_release() -> None:
     """On shutdown: tell the cloud right away that the laptop is off."""
     _stop.set()
-    repo = db.kv_get(REPO_KEY)
+    repo = db.kv_get(ENGINE_KEY)
+    if gh_exe() and not repo and db.kv_get(REPO_KEY):
+        try:
+            put_file(db.kv_get(REPO_KEY), "cloud/heartbeat.json", json.dumps({"ts": 0}), "laptop off")
+        except Exception:
+            pass
     if repo and gh_exe():
         try:
-            put_file(repo, "cloud/heartbeat.json", json.dumps({"ts": 0}), "laptop off")
+            put_bytes(repo, "state/heartbeat.json", json.dumps({"ts": 0}).encode(), "laptop off")
         except Exception:
             pass

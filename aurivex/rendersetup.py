@@ -43,28 +43,36 @@ def gh_login() -> str | None:
 
 
 def publish_code(login: str) -> str:
-    """Push the current app code (aurivex/, web/, requirements) to the public engine repo."""
+    """Update the app CODE in the engine repo (aurivex/, web/, requirements, workflow), keeping its
+    encrypted state/ folder untouched."""
     repo = f"{login}/{ENGINE_REPO}"
     if _gh(["repo", "view", repo]).returncode != 0:
-        r = _gh(["repo", "create", ENGINE_REPO, "--public", "--description", "Aurivex engine code (no data, no keys)"])
+        r = _gh(["repo", "create", ENGINE_REPO, "--public", "--description", "Aurivex engine code (private data is encrypted)"])
         if r.returncode != 0:
             raise RuntimeError("repo create failed: " + r.stderr[:200])
     _gh(["auth", "setup-git"])
     with tempfile.TemporaryDirectory() as tmp:
-        t = Path(tmp)
+        t = Path(tmp) / "repo"
+        r = _git(["clone", "-q", f"https://github.com/{repo}.git", str(t)], tmp)
+        if r.returncode != 0:
+            t.mkdir()
+            _git(["init", "-q", "-b", "main"], str(t))
+            _git(["remote", "add", "origin", f"https://github.com/{repo}.git"], str(t))
+        for d in ("aurivex", "web", ".github"):
+            shutil.rmtree(t / d, ignore_errors=True)
         shutil.copytree(config.ROOT / "aurivex", t / "aurivex", ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
         shutil.copytree(config.WEB_DIR, t / "web")
-        shutil.copy(config.ROOT / "requirements.txt", t / "requirements.txt")
-        shutil.copy(config.ROOT / "requirements-cloud.txt", t / "requirements-cloud.txt")
         shutil.copytree(config.ROOT / "deploy" / "engine-repo" / ".github", t / ".github")
+        for f in ("requirements.txt", "requirements-cloud.txt"):
+            shutil.copy(config.ROOT / f, t / f)
         (t / ".python-version").write_text("3.12\n")
-        (t / "README.md").write_text("# Aurivex engine\nCode only. Private data and keys never live here.\n", encoding="utf-8")
-        for args in (["init", "-q", "-b", "main"], ["add", "-A"],
-                     ["-c", "user.name=aurivex", "-c", "user.email=aurivex@users.noreply.github.com", "commit", "-qm", "Aurivex engine"],
-                     ["push", "-q", "--force", f"https://github.com/{repo}.git", "main"]):
-            r = _git(args, tmp)
-            if r.returncode != 0 and args[0] != "commit":
-                raise RuntimeError("git " + args[0] + " failed: " + r.stderr[:200])
+        (t / "README.md").write_text("# Aurivex engine\nCode only. Private data lives here ENCRYPTED (state/*.enc).\n",
+                                     encoding="utf-8")
+        _git(["add", "-A"], str(t))
+        _git(["-c", "user.name=aurivex", "-c", "user.email=aurivex@users.noreply.github.com", "commit", "-qm", "Aurivex engine update"], str(t))
+        r = _git(["push", "-q", "origin", "HEAD:main"], str(t))
+        if r.returncode != 0:
+            raise RuntimeError("git push failed: " + r.stderr[:200])
     return f"https://github.com/{repo}"
 
 

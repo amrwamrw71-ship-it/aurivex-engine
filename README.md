@@ -1,2 +1,2 @@
 # Aurivex engine
-Code only. Private data and keys never live here.
+Code only. Private data lives here ENCRYPTED (state/*.enc).
