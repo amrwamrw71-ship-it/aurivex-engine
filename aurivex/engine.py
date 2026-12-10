@@ -198,6 +198,10 @@ def evaluate_candidate(symbol: str, tf: str, strategy: str, f: pd.DataFrame, can
         agents.crypto_mood_agent(inst.asset_class, d, context.crypto_mood()),
         agents.volume_agent(row, inst.asset_class),
         agents.mtf_agent(d, _mtf_trends(symbol, tf)),
+        agents.exposure_agent(symbol, inst.asset_class, d,
+                              db.q("SELECT symbol, direction FROM signals WHERE status='ACTIVE'"), INSTRUMENT_MAP),
+        agents.spike_agent(row),
+        agents.candle_agent(row, d),
     ]
     decision = agents.decide(votes)
     return {"decision": decision, "rr": rr, "validation": val, "row": row, "direction": d, "news": risk,

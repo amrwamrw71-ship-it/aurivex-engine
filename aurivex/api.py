@@ -450,6 +450,21 @@ def alerts_test(u=Depends(current_user)):
     return notify.push("system", "🔔 تجربة تنبيه", "هكذا يظهر التنبيه مع الصوت داخل التطبيق.", telegram=False)
 
 
+@app.get("/api/riskstate")
+def riskstate(u=Depends(current_user)):
+    """'Your risk now' panel: account limits + what the open signals bet on (currencies/buckets)."""
+    from .agents import legs, MAX_ACTIVE
+    st = paper.risk_state(u["id"])
+    act = db.q("SELECT symbol, direction FROM signals WHERE status='ACTIVE'")
+    load: dict[str, int] = {}
+    for s in act:
+        for k, v in legs(s["symbol"], INSTRUMENT_MAP[s["symbol"]].asset_class, s["direction"]).items():
+            load[k] = load.get(k, 0) + v
+    st.update(active_signals=len(act), max_active=MAX_ACTIVE,
+              exposure=[{"leg": k, "net": v} for k, v in sorted(load.items(), key=lambda kv: -abs(kv[1])) if v])
+    return clean(st)
+
+
 @app.get("/api/calibration")
 def calibration(u=Depends(current_user)):
     """Is the quality grade honest? Expected win rate (lab, out-of-sample) vs the real sealed results."""

@@ -34,6 +34,8 @@ def defaults() -> dict:
         "min_grade": "C",        # publish only signals whose strategy grade is at least this
         "balance": 1000.0,       # account size used for the suggested lot in every alert
         "risk_pct": 1.0,         # % of the balance lost if the stop is hit
+        "daily_loss_pct": 3.0,   # stop taking trades for the day after losing this % of the balance
+        "max_open_risk_pct": 3.0,  # total risk of all open trades together
     }
 
 
@@ -63,6 +65,8 @@ def update(patch: dict) -> dict:
             cur[k] = min(1e9, max(10.0, float(v)))
         elif k == "risk_pct":
             cur[k] = min(5.0, max(0.1, float(v)))
+        elif k in ("daily_loss_pct", "max_open_risk_pct"):
+            cur[k] = min(20.0, max(0.5, float(v)))
         elif k == "min_grade" and v in ("A", "B", "C"):
             cur[k] = v
     db.kv_set(KEY, cur)

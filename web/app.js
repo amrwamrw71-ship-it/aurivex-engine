@@ -423,6 +423,7 @@
             <div><span>السجل المختوم</span><b class="num">${tr.n ? pct(tr.win_rate) : "—"}</b><small>${tr.n} مغلقة، ${sgn(tr.total_r)}R</small></div>
             <div><span>حسابي التجريبي</span><b class="num">$${fx(acc.balance, 0)}</b><small class="${acc.balance >= acc.start_balance ? "up" : "down"}">${sgn((acc.balance / acc.start_balance - 1) * 100)}%</small></div>
           </div>
+          <div class="panel pulse" id="riskNow"><h3>${ic("shield", 15)} مخاطرك الآن</h3><p class="muted small">…</p></div>
           <div class="panel pulse"><h3>نبض السوق (4 ساعات)</h3>
             <div class="pulse-bar"><i class="g" style="flex:${c.good || 0.0001}"></i><i class="c" style="flex:${c.caution || 0.0001}"></i><i class="b" style="flex:${c.bad || 0.0001}"></i></div>
             <div class="pulse-legend"><span><i class="g"></i>مناسب ${c.good}</span><span><i class="c"></i>حذر ${c.caution}</span><span><i class="b"></i>غير مناسب ${c.bad}</span></div>
@@ -433,6 +434,17 @@
       <section class="panel mt pad0"><header class="tbl-head"><h2>${ic("chain")} آخر النتائج المختومة</h2><a href="#/ledger">السجل المختوم</a></header>${signalsTable(o.recent_closed, true)}</section>`;
     bindSignalClicks(v);
     if (best) miniChart($("#mini"), best);
+    api("/api/riskstate").then((r) => {
+      const el = $("#riskNow"); if (!el) return;
+      const LEG = { USD: "الدولار", EUR: "اليورو", GBP: "الباوند", JPY: "الين", XAU: "الذهب", XAG: "الفضة", CRYPTO: "الكريبتو", "US-EQ": "الأسهم الأمريكية", "EU-EQ": "الأسهم الأوروبية" };
+      const bar = (val, max) => `<div class="meter"><i class="${val / max >= 0.8 ? "lo" : "hi"}" style="width:${Math.min(100, (val / max) * 100)}%;${val / max >= 0.8 ? "background:var(--down)" : ""}"></i></div>`;
+      el.innerHTML = `<h3>${ic("shield", 15)} مخاطرك الآن</h3>
+        <div class="rk"><span>مخاطرة الصفقات المفتوحة</span><b class="num">${r.open_risk_pct}% / ${r.max_open_risk_pct}%</b></div>${bar(r.open_risk_pct, r.max_open_risk_pct)}
+        <div class="rk"><span>خسارة اليوم</span><b class="num ${r.daily_blocked ? "down" : ""}">${r.day_loss_pct}% / ${r.daily_limit_pct}%</b></div>${bar(r.day_loss_pct, r.daily_limit_pct)}
+        <div class="rk"><span>توصيات مفتوحة</span><b class="num">${r.active_signals} / ${r.max_active}</b></div>
+        ${r.exposure.length ? `<div class="legs">${r.exposure.map((x) => `<span class="tag ${x.net > 0 ? "up" : "down"}">${x.net > 0 ? "▲" : "▼"} ${esc(LEG[x.leg] || x.leg)} ×${Math.abs(x.net)}</span>`).join("")}</div>` : ""}
+        ${r.daily_blocked ? '<p class="small down">وصلت حد الخسارة اليومي: لا صفقات جديدة اليوم.</p>' : ""}`;
+    }).catch(() => {});
   };
 
   const GROUP_HINT = {
@@ -588,6 +600,8 @@
         <p class="muted small">كل إشارة وكل تنبيه يذكر اللوت المناسب لهذا الرصيد ونسبة المخاطرة: إذا ضرب الوقف تخسر هذه النسبة فقط.</p>
         <form id="acctF" class="row"><label style="flex:1;min-width:160px">رصيد الحساب ($)<input name="balance" type="number" min="10" step="10" dir="ltr" value="${s.balance}"></label>
           <label style="flex:1;min-width:160px">المخاطرة لكل صفقة (%)<select name="risk_pct">${[0.25, 0.5, 1, 1.5, 2, 3].map((x) => `<option value="${x}" ${s.risk_pct == x ? "selected" : ""}>${x}%${x === 1 ? " (موصى به)" : x >= 2 ? " (عالية)" : ""}</option>`).join("")}</select></label>
+          <label style="flex:1;min-width:160px">حد الخسارة اليومي (%)<input name="daily_loss_pct" type="number" min="0.5" max="20" step="0.5" dir="ltr" value="${s.daily_loss_pct}"></label>
+          <label style="flex:1;min-width:160px">أقصى مخاطرة مفتوحة (%)<input name="max_open_risk_pct" type="number" min="0.5" max="20" step="0.5" dir="ltr" value="${s.max_open_risk_pct}"></label>
           <button class="btn primary" style="align-self:end">حفظ الحساب</button></form>
       </section>
 
@@ -648,7 +662,7 @@
       await saveSettings({ [map[k]]: { [key]: on } });
     });
     $("#acctF").onsubmit = async (e) => { e.preventDefault(); const f = new FormData(e.target);
-      try { await saveSettings({ balance: parseFloat(f.get("balance")), risk_pct: parseFloat(f.get("risk_pct")) }); toast("حُفظ الحساب"); } catch (err) { toast(err.message); } };
+      try { await saveSettings({ balance: parseFloat(f.get("balance")), risk_pct: parseFloat(f.get("risk_pct")), daily_loss_pct: parseFloat(f.get("daily_loss_pct")), max_open_risk_pct: parseFloat(f.get("max_open_risk_pct")) }); toast("حُفظ الحساب"); } catch (err) { toast(err.message); } };
     $("#apr").onchange = (e) => saveSettings({ approach_atr: parseFloat(e.target.value) });
     $("#mg").onchange = (e) => saveSettings({ min_grade: e.target.value });
     $("#tAlert").onclick = () => api("/api/alerts/test", { method: "POST" }).then(pollAlerts);

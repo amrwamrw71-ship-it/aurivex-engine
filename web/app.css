@@ -571,3 +571,7 @@ input, select, textarea { border-radius: 8px; padding: 10px 12px; }
 .q-b { background: var(--brand-soft); } .q-b b { color: var(--brand); }
 .q-c { background: var(--surface-2); } .q-c b { color: var(--warn); }
 .q-d { background: var(--down-soft); } .q-d b { color: var(--down); }
+
+.rk { display: flex; justify-content: space-between; font-size: 13px; color: var(--text-2); margin: 10px 0 6px; }
+.rk b { color: var(--text); font-size: 13.5px; }
+.legs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }

@@ -216,6 +216,73 @@ def mtf_agent(d: int, trends: dict[str, int]) -> Vote:
     return Vote("mtf", name, 0, 1.2, False, f"الإطارات منقسمة ({txt}).")
 
 
+# ---------------------------------------------------------------- entry quality & exposure (v0.9)
+def legs(symbol: str, asset_class: str, d: int) -> dict[str, int]:
+    """What a trade really bets on, as currency/asset legs: buy EURUSD = +EUR -USD; buy gold = +XAU -USD;
+    crypto/meme share one 'CRYPTO' bucket (they move together); indices/stocks = 'US-EQ'."""
+    if asset_class == "forex":
+        return {symbol[:3]: d, symbol[3:6]: -d}
+    if symbol in ("XAUUSD", "XAGUSD"):
+        return {symbol[:3]: d, "USD": -d}
+    if asset_class in ("crypto", "meme"):
+        return {"CRYPTO": d}
+    if asset_class in ("index", "stock", "etf"):
+        return {"US-EQ": d} if symbol != "GER40" else {"EU-EQ": d}
+    return {symbol: d}
+
+
+MAX_ACTIVE = 5          # open signals at the same time, all markets
+MAX_SAME_LEG = 2        # open signals betting the same way on the same currency/bucket
+
+
+def exposure_agent(symbol: str, asset_class: str, d: int, active: list[dict], instruments: dict) -> Vote:
+    """Mandatory portfolio guard: no piling up on one idea (e.g. long gold + short USDJPY + long EURUSD
+    are three bets against the dollar), and a cap on simultaneous open signals."""
+    name = "وكيل التعرّض (المحفظة)"
+    if len(active) >= MAX_ACTIVE:
+        return Vote("exposure", name, -1, 1.5, True, f"يوجد {len(active)} توصيات مفتوحة، وهذا الحد الأقصى. انتظر إغلاق بعضها.")
+    mine = legs(symbol, asset_class, d)
+    load: dict[str, int] = {}
+    for s in active:
+        inst = instruments.get(s["symbol"])
+        if not inst:
+            continue
+        for k, v in legs(s["symbol"], inst.asset_class, s["direction"]).items():
+            load[k] = load.get(k, 0) + v
+    for k, v in mine.items():
+        if load.get(k, 0) * v >= MAX_SAME_LEG:
+            word = {"USD": "الدولار", "CRYPTO": "الكريبتو", "US-EQ": "الأسهم الأمريكية", "XAU": "الذهب"}.get(k, k)
+            return Vote("exposure", name, -1, 1.5, True,
+                        f"عندك أصلاً {abs(load[k])} توصيات تراهن على {word} في الاتجاه نفسه. صفقة ثالثة تضاعف الخطر نفسه.")
+    return Vote("exposure", name, 1, 1.0, True, "لا تكدّس للمخاطر: هذه الصفقة لا تكرر رهاناً مفتوحاً.")
+
+
+def spike_agent(row) -> Vote:
+    """Mandatory: never enter right after a violent candle (news spike, liquidation): spreads widen and
+    the move often snaps back."""
+    rng, a = float(row["high"] - row["low"]), float(row.get("atr") or 0)
+    if a > 0 and rng > 2.5 * a:
+        return Vote("spike", "حارس الشمعة العنيفة", -1, 1.0, True,
+                    f"شمعة الإشارة طولها {rng / a:.1f} ضعف المتوسط: حركة عنيفة، والدخول بعدها خطر.")
+    return Vote("spike", "حارس الشمعة العنيفة", 1, 0.5, True, "لا حركة عنيفة غير طبيعية على شمعة الإشارة.")
+
+
+def candle_agent(row, d: int) -> Vote:
+    """Entry candle quality: a strong close in the trade's direction (close near the extreme, real body)."""
+    name = "وكيل شمعة الدخول"
+    hi, lo, op, cl = float(row["high"]), float(row["low"]), float(row["open"]), float(row["close"])
+    rng = hi - lo
+    if rng <= 0:
+        return Vote("candle", name, 0, 0.8, False, "شمعة بلا مدى.")
+    pos = (cl - lo) / rng if d == 1 else (hi - cl) / rng      # 1 = closed at the best extreme
+    body = abs(cl - op) / rng
+    if pos >= 0.65 and body >= 0.4:
+        return Vote("candle", name, 1, 0.8, False, f"إغلاق قوي في اتجاه الصفقة ({pos:.0%} من مدى الشمعة، جسم {body:.0%}).")
+    if pos <= 0.35:
+        return Vote("candle", name, -1, 0.8, False, f"الشمعة أغلقت بعيداً عن اتجاه الصفقة ({pos:.0%}): ضغط معاكس.")
+    return Vote("candle", name, 0, 0.8, False, f"إغلاق متوسط ({pos:.0%} من مدى الشمعة).")
+
+
 def decide(votes: list[Vote]) -> dict:
     """Chief Intelligence Agent: combine votes into a decision."""
     blocked = [v for v in votes if v.mandatory and v.vote < 0]

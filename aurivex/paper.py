@@ -51,6 +51,13 @@ def take(user_id: int, signal_id: str, risk_pct: float | None = None) -> dict:
         return {"error": "أخذت هذه الإشارة مسبقاً"}
     a = account(user_id)
     rp = risk_pct or a["risk_pct"]
+    guard = risk_state(user_id)
+    if guard["daily_blocked"]:
+        return {"error": f"توقف اليوم: خسرت {guard['day_loss_pct']:.1f}% من الحساب اليوم، والحد {guard['daily_limit_pct']:g}%. "
+                         "القاعدة الذهبية: يوم سيئ لا يُعوَّض بصفقات انتقامية. عد غداً."}
+    if guard["open_risk_pct"] + rp > guard["max_open_risk_pct"] + 1e-9:
+        return {"error": f"مخاطرة صفقاتك المفتوحة {guard['open_risk_pct']:.1f}%، وهذه الصفقة تضيف {rp:g}%، "
+                         f"والحد الأقصى {guard['max_open_risk_pct']:g}%. أغلق صفقة أو انتظر."}
     size = risk.position_size(s["symbol"], a["balance"], rp, s["entry"], s["stop"])
     with db.tx() as c:
         cur = c.execute("INSERT INTO paper_trades(user_id,signal_id,symbol,timeframe,direction,entry,stop,target,units,"
@@ -58,6 +65,26 @@ def take(user_id: int, signal_id: str, risk_pct: float | None = None) -> dict:
                         (user_id, signal_id, s["symbol"], s["timeframe"], s["direction"], s["entry"], s["stop"],
                          s["target"], size["units"], size["risk_amount"], "OPEN", clock.now(), s["bar_time"]))
     return {"ok": True, "id": cur.lastrowid, **size}
+
+
+def risk_state(user_id: int) -> dict:
+    """The account's risk right now: open risk, today's realized result, and whether a limit is hit."""
+    from . import settings
+    import time as _t
+    s = settings.get()
+    a = account(user_id)
+    bal = a["balance"] or 1
+    open_trades = db.q("SELECT symbol, direction, risk_amount FROM paper_trades WHERE user_id=? AND status='OPEN'", (user_id,))
+    open_risk = sum(t["risk_amount"] or 0 for t in open_trades)
+    day0 = clock.now() - (clock.now() % 86400)
+    closed = db.q("SELECT pnl FROM paper_trades WHERE user_id=? AND closed_at>=? AND pnl IS NOT NULL", (user_id, day0))
+    day_pnl = sum(t["pnl"] for t in closed)
+    day_loss_pct = max(0.0, -day_pnl / bal * 100)
+    _ = _t
+    return {"balance": bal, "open_trades": len(open_trades), "open_risk": round(open_risk, 2),
+            "open_risk_pct": round(open_risk / bal * 100, 2), "max_open_risk_pct": s["max_open_risk_pct"],
+            "day_pnl": round(day_pnl, 2), "day_loss_pct": round(day_loss_pct, 2), "daily_limit_pct": s["daily_loss_pct"],
+            "daily_blocked": day_loss_pct >= s["daily_loss_pct"]}
 
 
 def close_manual(user_id: int, trade_id: int, price: float) -> dict:
