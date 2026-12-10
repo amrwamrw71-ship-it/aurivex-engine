@@ -337,27 +337,101 @@
       <svg class="hallmark hm-empty" width="84" height="84" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" class="hm-ring"/><circle cx="32" cy="32" r="25.5" class="hm-ring2"/></svg></div>${quick}</section>`;
   }
 
+  // ------------------------------------------------------------ home: trading terminal
+  const TICKER = ["XAUUSD", "XAGUSD", "EURUSD", "GBPUSD", "USDJPY", "NAS100", "US500", "BTCUSD", "ETHUSD", "SOLUSD", "DOGEUSD", "PEPEUSD", "WTI"];
+  function tickerStrip(weather) {
+    const by = Object.fromEntries(weather.map((x) => [x.symbol, x]));
+    const items = TICKER.map((sym) => by[sym]).filter((x) => x && x.price != null);
+    if (!items.length) return "";
+    const one = items.map((x) => `<a class="tk-item" href="#/chart/${esc(x.symbol)}:4h">${badge(x.symbol)}<span class="tk-name">${esc(x.name_ar)}</span>
+      <b class="num">${px(x.symbol, x.price)}</b><span class="num ${x.change_pct >= 0 ? "up" : "down"}">${x.change_pct >= 0 ? "▲" : "▼"} ${Math.abs(x.change_pct || 0).toFixed(2)}%</span></a>`).join("");
+    return `<div class="ticker" aria-label="أسعار مباشرة"><div class="ticker-track">${one}${one}</div></div>`;
+  }
+  function levelRows(sg) {
+    const tp1 = sg.tp1 != null ? sg.tp1 : sg.entry + 0.5 * (sg.target - sg.entry), tp2 = sg.tp2 != null ? sg.tp2 : sg.target;
+    const risk = Math.abs(sg.entry - sg.stop) || 1;
+    const r = (v) => ((v - sg.entry) * sg.direction / risk);
+    return `<table class="lv-table"><tr class="t2"><th>TP2</th><td class="num">${px(sg.symbol, tp2)}</td><td class="num up">${sgn(r(tp2), 1)}R</td></tr>
+      <tr class="t1"><th>TP1</th><td class="num">${px(sg.symbol, tp1)}</td><td class="num up">${sgn(r(tp1), 1)}R</td></tr>
+      <tr class="en"><th>Entry</th><td class="num">${px(sg.symbol, sg.entry_zone ? sg.entry_zone[0] : sg.entry)} – ${px(sg.symbol, sg.entry_zone ? sg.entry_zone[1] : sg.entry)}</td><td class="num">0R</td></tr>
+      <tr class="sl"><th>SL</th><td class="num">${px(sg.symbol, sg.stop)}</td><td class="num down">−1R</td></tr></table>`;
+  }
+  async function miniChart(el, sg) {
+    try {
+      const d = await api(`/api/chart/${sg.symbol}/${sg.timeframe}`);
+      if (!el.isConnected) el = document.getElementById("mini");  // the page was redrawn meanwhile
+      if (!el || el.querySelector("canvas")) return;
+      const ch = LightweightCharts.createChart(el, {
+        layout: { background: { color: "transparent" }, textColor: cssVar("--text-3"), fontFamily: "IBM Plex Mono, monospace", fontSize: 11 },
+        grid: { vertLines: { visible: false }, horzLines: { color: cssVar("--line") } },
+        rightPriceScale: { borderVisible: false }, timeScale: { borderVisible: false, timeVisible: true },
+        crosshair: { mode: 0 }, handleScroll: false, handleScale: false,
+      });
+      const cs = ch.addCandlestickSeries({ upColor: cssVar("--up"), downColor: cssVar("--down"), wickUpColor: cssVar("--up"), wickDownColor: cssVar("--down"), borderVisible: false });
+      const dp = dec(sg.symbol);
+      cs.applyOptions({ priceFormat: { type: "price", precision: dp, minMove: Math.pow(10, -dp) } });
+      cs.setData(d.candles.slice(-120));
+      const line = (price, color, title, style = 0) => cs.createPriceLine({ price, color, lineWidth: 1, lineStyle: style, axisLabelVisible: true, title });
+      const tp1 = sg.tp1 != null ? sg.tp1 : sg.entry + 0.5 * (sg.target - sg.entry);
+      line(sg.entry, cssVar("--brand"), "Entry"); line(sg.stop, cssVar("--down"), "SL", 2);
+      line(tp1, cssVar("--up"), "TP1", 2); line(sg.tp2 != null ? sg.tp2 : sg.target, cssVar("--up"), "TP2");
+      ch.timeScale().fitContent();
+      state.charts.push(ch);
+      new ResizeObserver(() => ch.applyOptions({ width: el.clientWidth, height: el.clientHeight })).observe(el);
+    } catch (_) { el.innerHTML = '<p class="muted small">تعذّر تحميل الرسم الآن.</p>'; }
+  }
+  function signalsTable(rows, closed) {
+    if (!rows.length) return `<div class="empty-row">${closed ? "لا نتائج بعد. أول النتائج تظهر عند إغلاق الإشارات." : "لا توجد إشارة نشطة. الماسح يعمل، وسيصلك تنبيه بصوت فور ظهور فرصة تجتاز كل الفحوص."}</div>`;
+    return `<table class="sig-table"><thead><tr><th>السوق</th><th>الاتجاه</th><th>Entry</th><th>SL</th><th>TP1</th><th>TP2</th><th>R:R</th><th>الإطار</th><th>${closed ? "النتيجة" : "منذ"}</th></tr></thead><tbody>
+      ${rows.map((sg) => { const tp1 = sg.tp1 != null ? sg.tp1 : sg.entry + 0.5 * (sg.target - sg.entry); return `<tr class="click" data-sig="${esc(sg.id)}" tabindex="0">
+        <td><span class="cell-sym">${badge(sg.symbol)}<b>${esc(sg.name_ar)}</b></span></td>
+        <td><span class="dir-pill ${sg.direction === 1 ? "buy" : "sell"}">${sg.direction === 1 ? "BUY" : "SELL"}</span></td>
+        <td class="num">${px(sg.symbol, sg.entry)}</td><td class="num down">${px(sg.symbol, sg.stop)}</td><td class="num up">${px(sg.symbol, tp1)}</td>
+        <td class="num up">${px(sg.symbol, sg.tp2 != null ? sg.tp2 : sg.target)}</td><td class="num">1:${sg.rr}</td><td class="num">${esc(sg.timeframe)}</td>
+        <td>${closed && sg.status !== "ACTIVE" ? `<span class="tag ${sg.outcome === "win" ? "up" : "down"}">${sg.outcome === "win" ? "ربح" : "خسارة"} <span class="num">${sgn(sg.r_result)}R</span></span>` : `<span class="muted small">${ago(sg.published_at)}</span>`}</td></tr>`; }).join("")}
+      </tbody></table>`;
+  }
+
   VIEWS.home = async (v) => {
     const o = await api("/api/overview");
     try { state.prices = await api("/api/prices"); } catch (_) {}
     state.now = o.now;
     const tr = o.track_record, pa = o.paper, acc = pa.account, c = o.weather_counts;
-    const val = o.engine.validation;
     const nn = (o.next_news || []).filter((e) => e.minutes > -30);
     const near = nn.filter((e) => e.minutes <= 120);
-    v.innerHTML = `
-      ${near.length ? `<div class="notice warn mb row">${ic("alert", 16)}<b>أخبار قوية قريبة:</b> ${near.map((e) => `«${esc(e.title_ar)}» (${esc(e.currency_ar)}) ${e.minutes >= 0 ? "بعد " + e.minutes + " دقيقة" : "صدر قبل " + -e.minutes + " دقيقة"}`).join(" · ")}. الإشارات متوقفة على الأسواق المتأثرة من ساعة قبل الخبر حتى 30 دقيقة بعده.</div>` :
-        nn.length ? `<div class="notice mb small row">${ic("calendar", 16)} الخبر القوي القادم: «${esc(nn[0].title_ar)}» (${esc(nn[0].currency_ar)}) بعد ${fmtMin(nn[0].minutes)} · <a href="#/calendar">التقويم</a></div>` : ""}
-      ${o.validated === 0 ? `<div class="notice warn mb">${val.running ? `المختبر يتحقق من الاستراتيجيات الآن (${val.done}/${val.total}). الإشارات تظهر فقط بعد أن تجتاز استراتيجية ما الاختبار.` : "لم تجتز أي استراتيجية الاختبار بعد. النظام لن ينشر إشارات بلا دليل، ولهذا يكون عدم وجود صفقة أحياناً هو القرار الصحيح."}</div>` : ""}
-      ${nextDecision(o)}
-      <div class="grid g2 mt">
-        <div><h2>الإشارات النشطة</h2><div class="grid" id="act">${o.active.length ? o.active.map(signalCard).join("") :
-          '<div class="card empty"><b>لا توجد صفقة الآن</b>النظام ينتظر فرصة تجتاز كل الفحوص. هذا قرار وليس عطلاً.</div>'}</div>
-          <h2 class="mt">آخر النتائج</h2><div class="grid" id="rc">${o.recent_closed.map(signalCard).join("") || '<div class="card empty">لا توجد نتائج بعد</div>'}</div></div>
-        <div><h2>آخر الدمغات</h2><div class="stamps mb">${[...o.active, ...o.recent_closed].slice(0, 5).map((x) => `<button class="stamp-btn" data-sig="${esc(x.id)}" title="${esc(x.name_ar)} ${esc(x.timeframe)}">${hallmark(x, 58)}<span>${esc(x.name_ar)}</span></button>`).join("") || '<p class="muted">لا دمغات بعد. أول إشارة تُختم هنا قبل نتيجتها.</p>'}</div>
-          <h2>طقس السوق اليوم (إطار 4 ساعات)</h2><div id="wx">${o.weather.length ? weatherGrid(o.weather) : '<div class="card empty">المحرك يجهّز طقس الأسواق، أعد فتح الصفحة بعد دقيقة.</div>'}</div></div>
-      </div>`;
-    bindSignalClicks(v); bindChartLinks(v);
+    const off = (state.settings || {}).scanner_on === false;
+    const rank = (x) => ({ A: 3, B: 2, C: 1 }[x.grade] || 0) + (x.score || 0);
+    const best = [...o.active].sort((a, b) => rank(b) - rank(a))[0];
+    v.innerHTML = `${tickerStrip(o.weather)}
+      ${near.length ? `<div class="banner warn">${ic("alert", 16)}<span><b>خبر قوي قريب:</b> ${near.map((e) => `«${esc(e.title_ar)}» (${esc(e.currency_ar)}) ${e.minutes >= 0 ? "بعد " + e.minutes + " د" : "صدر قبل " + -e.minutes + " د"}`).join("، ")}. التوصيات متوقفة على الأسواق المتأثرة.</span></div>` : ""}
+      <div class="term">
+        <section class="term-main panel">
+          ${best ? `<header class="tm-head"><div><span class="eyebrow">القرار التالي${o.active.length > 1 ? ` · الأقوى من ${o.active.length}` : ""}</span>
+              <h2>${badge(best.symbol)} ${esc(best.name_ar)} <span class="dir-pill ${best.direction === 1 ? "buy" : "sell"}">${best.direction === 1 ? "BUY" : "SELL"}</span></h2>
+              <p class="muted">${esc(best.strategy_ar)}، إطار ${esc(best.timeframe)}، الدرجة ${esc(best.grade)}</p></div>${hallmark(best, 70)}</header>
+            <div class="tm-body"><div class="mini-chart" id="mini"></div><div class="tm-side">${levelRows(best)}
+              <button class="btn primary big w100" data-sig="${esc(best.id)}">${ic("target", 16)} افتح بطاقة الصفقة</button></div></div>`
+          : `<header class="tm-head"><div><span class="eyebrow">القرار التالي</span><h2>${off ? "الماسح متوقف" : "لا صفقة الآن"}</h2>
+              <p class="muted">${off ? "شغّله من «التشغيل والتنبيهات»." : "لا توجد فرصة اجتازت كل الفحوص في هذه اللحظة. الماسح يعمل كل 5 دقائق، وسيصلك تنبيه بصوت فور ظهور إشارة."} <a href="#/notrade">لماذا لا صفقة؟</a></p></div></header>
+            <div class="quick">${["gold", "forex", "crypto", "meme"].map((g) => `<a href="#/watch/${g}">${ic("radar", 16)} ${{ gold: "رصد الذهب", forex: "الفوركس", crypto: "الكريبتو", meme: "الميم" }[g]}</a>`).join("")}</div>`}
+        </section>
+        <aside class="term-side">
+          <div class="stat-grid">
+            <div><span>الماسح</span><b class="${off ? "down" : "up"}">${off ? "متوقف" : "يعمل"}</b><small>كل 5 دقائق</small></div>
+            <div><span>استراتيجيات مُثبتة</span><b class="num">${o.validated}</b><small>بعد التكاليف</small></div>
+            <div><span>السجل المختوم</span><b class="num">${tr.n ? pct(tr.win_rate) : "—"}</b><small>${tr.n} مغلقة، ${sgn(tr.total_r)}R</small></div>
+            <div><span>حسابي التجريبي</span><b class="num">$${fx(acc.balance, 0)}</b><small class="${acc.balance >= acc.start_balance ? "up" : "down"}">${sgn((acc.balance / acc.start_balance - 1) * 100)}%</small></div>
+          </div>
+          <div class="panel pulse"><h3>نبض السوق (4 ساعات)</h3>
+            <div class="pulse-bar"><i class="g" style="flex:${c.good || 0.0001}"></i><i class="c" style="flex:${c.caution || 0.0001}"></i><i class="b" style="flex:${c.bad || 0.0001}"></i></div>
+            <div class="pulse-legend"><span><i class="g"></i>مناسب ${c.good}</span><span><i class="c"></i>حذر ${c.caution}</span><span><i class="b"></i>غير مناسب ${c.bad}</span></div>
+            ${nn.length ? `<p class="small muted">${ic("calendar", 14)} الخبر القادم: «${esc(nn[0].title_ar)}» بعد ${fmtMin(nn[0].minutes)}</p>` : ""}</div>
+        </aside>
+      </div>
+      <section class="panel mt pad0"><header class="tbl-head"><h2>${ic("bolt")} الإشارات النشطة</h2><a href="#/signals">كل الإشارات</a></header>${signalsTable(o.active, false)}</section>
+      <section class="panel mt pad0"><header class="tbl-head"><h2>${ic("chain")} آخر النتائج المختومة</h2><a href="#/ledger">السجل المختوم</a></header>${signalsTable(o.recent_closed, true)}</section>`;
+    bindSignalClicks(v);
+    if (best) miniChart($("#mini"), best);
   };
 
   const GROUP_HINT = {
@@ -620,6 +694,7 @@
     el.querySelector(".ac-x").onclick = (e) => { e.stopPropagation(); el.remove(); };
     if (a.signal_id) el.onclick = () => { openSignal(a.signal_id); el.remove(); };
     box.prepend(el);
+    [...box.children].slice(2).forEach((x) => x.remove());
     setTimeout(() => el.remove(), a.kind === "in_zone" || a.kind === "new_signal" ? 60000 : 20000);
     chime(a.kind);
     if ("Notification" in window && Notification.permission === "granted" && document.hidden) {
@@ -647,7 +722,8 @@
     const draw = async () => {
       const rows = await api("/api/signals?status=" + tab);
       v.innerHTML = `<div class="tabs"><button data-t="active" class="${tab === "active" ? "on" : ""}">النشطة</button><button data-t="closed" class="${tab === "closed" ? "on" : ""}">المغلقة</button><button data-t="all" class="${tab === "all" ? "on" : ""}">الكل</button></div>
-        <div class="grid g2">${rows.map(signalCard).join("") || '<div class="card empty"><b>لا توجد إشارات</b>تظهر الإشارات هنا عندما تجتاز فرصة كل فحوص الوكلاء والتحقق الإحصائي.</div>'}</div>`;
+        <section class="panel pad0"><header class="tbl-head"><h2>${ic("bolt")} ${tab === "active" ? "الإشارات النشطة" : tab === "closed" ? "الإشارات المغلقة" : "كل الإشارات"} <span class="muted small num">${rows.length}</span></h2>
+          <span class="muted small">اضغط أي صف لفتح بطاقة الصفقة</span></header>${signalsTable(rows, tab !== "active")}</section>`;
       v.querySelectorAll("[data-t]").forEach((b) => b.onclick = () => { tab = b.dataset.t; draw(); });
       bindSignalClicks(v);
     };

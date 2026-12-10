@@ -57,6 +57,9 @@ async def security_headers(request: Request, call_next):
     resp.headers["X-Content-Type-Options"] = "nosniff"
     resp.headers["X-Frame-Options"] = "DENY"
     resp.headers["Referrer-Policy"] = "same-origin"
+    path = request.url.path
+    if path == "/" or path.startswith("/static/") or path in ("/sw.js", "/manifest.webmanifest"):
+        resp.headers["Cache-Control"] = "no-cache"  # always revalidate: every update shows up at once
     return resp
 
 
@@ -482,7 +485,9 @@ def health(u=Depends(current_user)):
         h = HEALTH.get(host, {})
         last_ok = h.get("ok")
         status = "ok" if last_ok and (not h.get("err") or h["ok"] >= h["err"]) else ("down" if h.get("err") else "idle")
-        srcs.append({"name": label, "status": status, "last_ok": last_ok, "error": h.get("error"), "calls": h.get("calls", 0)})
+        off = clock.offset()  # HEALTH uses this PC's clock; the UI uses corrected time
+        srcs.append({"name": label, "status": status, "last_ok": last_ok + off if last_ok else None,
+                     "error": h.get("error"), "calls": h.get("calls", 0)})
     cal_ts = db.kv_get("calendar_updated") or None
     sc = engine.state["scan"]
     tg = notify.tg_public()
