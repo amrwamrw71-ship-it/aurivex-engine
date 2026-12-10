@@ -564,3 +564,10 @@ input, select, textarea { border-radius: 8px; padding: 10px 12px; }
 @media (max-width: 860px) { .sig-table th:nth-child(5), .sig-table td:nth-child(5), .sig-table th:nth-child(8), .sig-table td:nth-child(8) { display: none; }
   .panel.pad0 { overflow-x: auto; } .alerts { bottom: 76px; inset-inline: 12px; width: auto; } }
 @media (prefers-reduced-motion: reduce) { .ticker-track { animation: none; } }
+
+.q-badge { display: inline-flex; align-items: baseline; gap: 1px; padding: 2px 8px; border-radius: 6px; font-size: 11.5px; color: var(--text-3); }
+.q-badge b { font-size: 13.5px; }
+.q-a { background: var(--up-soft); } .q-a b { color: var(--up); }
+.q-b { background: var(--brand-soft); } .q-b b { color: var(--brand); }
+.q-c { background: var(--surface-2); } .q-c b { color: var(--warn); }
+.q-d { background: var(--down-soft); } .q-d b { color: var(--down); }

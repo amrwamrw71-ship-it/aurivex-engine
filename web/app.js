@@ -232,7 +232,7 @@
         <div class="lv-tgt"><span>TP1 (أغلق النصف)</span><b class="num">${px(s.symbol, s.tp1 != null ? s.tp1 : s.entry + 0.5 * (s.target - s.entry))}</b></div>
         <div class="lv-tgt"><span>TP2 الهدف الكامل</span><b class="num">${px(s.symbol, s.tp2 != null ? s.tp2 : s.target)}</b></div>
       </section>
-      <section class="tk-meta"><span>الإطار <b class="num">${esc(s.timeframe)}</b></span><span>R:R <b class="num">1 : ${s.rr}</b></span>
+      <section class="tk-meta">${s.quality ? `<span>الجودة ${qBadge(s.quality)} <b>${esc(s.quality.band)}</b></span>` : ""}<span>الإطار <b class="num">${esc(s.timeframe)}</b></span><span>R:R <b class="num">1 : ${s.rr}</b></span>
         <span>الحالة <b>${open ? "نشطة" : s.status === "EXPIRED" ? "انتهت صلاحيتها" : s.outcome === "win" ? "ربح" : "خسارة"}</b></span>
         ${s.valid_until ? `<span>صالحة حتى <b class="num">${new Date(s.valid_until * 1000).toLocaleString("en-GB", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })}</b></span>` : ""}
         <span>الإدارة <b>عند TP1 انقل الوقف إلى الدخول</b></span></section>
@@ -380,14 +380,15 @@
       new ResizeObserver(() => ch.applyOptions({ width: el.clientWidth, height: el.clientHeight })).observe(el);
     } catch (_) { el.innerHTML = '<p class="muted small">تعذّر تحميل الرسم الآن.</p>'; }
   }
+  const qBadge = (q) => q ? `<span class="q-badge q-${q.score >= 80 ? "a" : q.score >= 65 ? "b" : q.score >= 50 ? "c" : "d"}" title="جودة ${esc(q.band)}"><b class="num">${q.score}</b>/100</span>` : "";
   function signalsTable(rows, closed) {
     if (!rows.length) return `<div class="empty-row">${closed ? "لا نتائج بعد. أول النتائج تظهر عند إغلاق الإشارات." : "لا توجد إشارة نشطة. الماسح يعمل، وسيصلك تنبيه بصوت فور ظهور فرصة تجتاز كل الفحوص."}</div>`;
-    return `<table class="sig-table"><thead><tr><th>السوق</th><th>الاتجاه</th><th>Entry</th><th>SL</th><th>TP1</th><th>TP2</th><th>R:R</th><th>الإطار</th><th>${closed ? "النتيجة" : "منذ"}</th></tr></thead><tbody>
+    return `<table class="sig-table"><thead><tr><th>السوق</th><th>الاتجاه</th><th>Entry</th><th>SL</th><th>TP1</th><th>TP2</th><th>R:R</th><th>الجودة</th><th>الإطار</th><th>${closed ? "النتيجة" : "منذ"}</th></tr></thead><tbody>
       ${rows.map((sg) => { const tp1 = sg.tp1 != null ? sg.tp1 : sg.entry + 0.5 * (sg.target - sg.entry); return `<tr class="click" data-sig="${esc(sg.id)}" tabindex="0">
         <td><span class="cell-sym">${badge(sg.symbol)}<b>${esc(sg.name_ar)}</b></span></td>
         <td><span class="dir-pill ${sg.direction === 1 ? "buy" : "sell"}">${sg.direction === 1 ? "BUY" : "SELL"}</span></td>
         <td class="num">${px(sg.symbol, sg.entry)}</td><td class="num down">${px(sg.symbol, sg.stop)}</td><td class="num up">${px(sg.symbol, tp1)}</td>
-        <td class="num up">${px(sg.symbol, sg.tp2 != null ? sg.tp2 : sg.target)}</td><td class="num">1:${sg.rr}</td><td class="num">${esc(sg.timeframe)}</td>
+        <td class="num up">${px(sg.symbol, sg.tp2 != null ? sg.tp2 : sg.target)}</td><td class="num">1:${sg.rr}</td><td>${qBadge(sg.quality)}</td><td class="num">${esc(sg.timeframe)}</td>
         <td>${closed && sg.status !== "ACTIVE" ? `<span class="tag ${sg.outcome === "win" ? "up" : "down"}">${sg.outcome === "win" ? "ربح" : "خسارة"} <span class="num">${sgn(sg.r_result)}R</span></span>` : `<span class="muted small">${ago(sg.published_at)}</span>`}</td></tr>`; }).join("")}
       </tbody></table>`;
   }
@@ -408,7 +409,7 @@
         <section class="term-main panel">
           ${best ? `<header class="tm-head"><div><span class="eyebrow">القرار التالي${o.active.length > 1 ? ` · الأقوى من ${o.active.length}` : ""}</span>
               <h2>${badge(best.symbol)} ${esc(best.name_ar)} <span class="dir-pill ${best.direction === 1 ? "buy" : "sell"}">${best.direction === 1 ? "BUY" : "SELL"}</span></h2>
-              <p class="muted">${esc(best.strategy_ar)}، إطار ${esc(best.timeframe)}، الدرجة ${esc(best.grade)}</p></div>${hallmark(best, 70)}</header>
+              <p class="muted">${esc(best.strategy_ar)}، إطار ${esc(best.timeframe)}، الدرجة ${esc(best.grade)} ${qBadge(best.quality)}</p></div>${hallmark(best, 70)}</header>
             <div class="tm-body"><div class="mini-chart" id="mini"></div><div class="tm-side">${levelRows(best)}
               <button class="btn primary big w100" data-sig="${esc(best.id)}">${ic("target", 16)} افتح بطاقة الصفقة</button></div></div>`
           : `<header class="tm-head"><div><span class="eyebrow">القرار التالي</span><h2>${off ? "الماسح متوقف" : "لا صفقة الآن"}</h2>

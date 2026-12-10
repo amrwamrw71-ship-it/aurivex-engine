@@ -22,6 +22,24 @@ def position_size(symbol: str, balance: float, risk_pct: float, entry: float, st
     }
 
 
+def quality(sig: dict) -> dict:
+    """One 0-100 quality score per signal, built only from measured things:
+    agents' agreement (35), edge over the market's base rate (30), strategy grade (20),
+    reward vs risk (15). Bands: 80+ excellent, 65+ good, 50+ fair, below 50 weak."""
+    st = sig.get("stats") or {}
+    tm = sig.get("timemachine") or {}
+    agree = float(sig.get("score") or 0)
+    decided = (tm.get("p_target") or 0) + (tm.get("p_stop") or 0)
+    base = (tm.get("p_target") or 0) / decided if decided else None
+    edge = (float(st.get("win_rate", 0)) - base) if base is not None else 0.0
+    grade = {"A": 1.0, "B": 0.7, "C": 0.4}.get(sig.get("grade"), 0.2)
+    rr = float(sig.get("rr") or 0)
+    score = 35 * min(1, max(0, (agree - 0.5) / 0.45)) + 30 * min(1, max(0, edge / 0.2)) + 20 * grade + 15 * min(1, max(0, (rr - 0.8) / 1.2))
+    score = int(round(score))
+    band = "ممتازة" if score >= 80 else "جيدة" if score >= 65 else "متوسطة" if score >= 50 else "ضعيفة"
+    return {"score": score, "band": band}
+
+
 LOT_CLASSES = {"forex", "metal", "commodity"}  # traded in standard lots (min 0.01) at most brokers
 
 

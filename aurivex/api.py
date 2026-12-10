@@ -219,6 +219,8 @@ def _signal_rows(where: str, args: tuple = (), limit: int = 100) -> list[dict]:
     for r in rows:
         d = json.loads(r.pop("data"))
         d.update({k: r[k] for k in ("status", "closed_at", "exit_price", "r_result", "outcome", "ledger_hash")})
+        from .risk import quality
+        d["quality"] = quality(d)
         out.append(d)
     return out
 

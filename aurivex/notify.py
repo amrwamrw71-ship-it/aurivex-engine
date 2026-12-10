@@ -146,6 +146,7 @@ def signal(sig: dict, price: float | None = None) -> None:
             f"Entry الدخول: {_fmt(z[0])} – {_fmt(z[1])}\n"
             f"🛑 SL وقف الخسارة: {_fmt(sig['stop'])}\n🎯 TP1: {_fmt(tp1)} (أغلق النصف وانقل الوقف للدخول)\n🏁 TP2: {_fmt(tp2)}\n"
             + (f"⏳ صالحة حتى: {_t.strftime('%d/%m %H:%M', _t.gmtime(vu))} UTC\n" if vu else "")
+            + f"⭐ جودة التوصية: {__import__('aurivex.risk', fromlist=['quality']).quality(sig)['score']}/100\n"
             + f"R:R العائد/المخاطرة: 1:{sig['rr']} | الدرجة {sig['grade']} | اتفاق الوكلاء {sig['score']:.0%}\n"
             f"نسبة الفوز في الاختبار: {st.get('win_rate', 0):.0%} في {st.get('n', 0)} صفقة"
             + (f" | آلة الزمن (الأساس): {tm['p_target']:.0%}" if tm.get("p_target") is not None else "")
