@@ -126,8 +126,9 @@
     clearCharts();
     if (!$("#modal").classList.contains("hidden")) closeModal();
     const view = $("#view");
-    view.innerHTML = '<div class="empty">جارٍ التحميل…</div>';
-    try { await VIEWS[p.id](view, arg ? decodeURIComponent(arg) : undefined); }
+    view.classList.remove("enter");
+    view.innerHTML = '<div class="sk-grid" aria-label="جارٍ التحميل"><div class="skeleton a"></div><div class="skeleton b"></div><div class="skeleton c"></div></div>';
+    try { await VIEWS[p.id](view, arg ? decodeURIComponent(arg) : undefined); void view.offsetWidth; view.classList.add("enter"); }
     catch (e) { if (e.message !== "auth") view.innerHTML = `<div class="empty"><b>تعذّر التحميل</b>${esc(e.message)}</div>`; }
   }
 
@@ -377,7 +378,8 @@
       line(tp1, cssVar("--up"), "TP1", 2); line(sg.tp2 != null ? sg.tp2 : sg.target, cssVar("--up"), "TP2");
       ch.timeScale().fitContent();
       state.charts.push(ch);
-      new ResizeObserver(() => ch.applyOptions({ width: el.clientWidth, height: el.clientHeight })).observe(el);
+      const ro = new ResizeObserver(() => { if (!el.isConnected) return ro.disconnect(); try { ch.applyOptions({ width: el.clientWidth, height: el.clientHeight }); } catch (_) { ro.disconnect(); } });
+      ro.observe(el);
     } catch (_) { el.innerHTML = '<p class="muted small">تعذّر تحميل الرسم الآن.</p>'; }
   }
   const qBadge = (q) => q ? `<span class="q-badge q-${q.score >= 80 ? "a" : q.score >= 65 ? "b" : q.score >= 50 ? "c" : "d"}" title="جودة ${esc(q.band)}"><b class="num">${q.score}</b>/100</span>` : "";
@@ -433,7 +435,11 @@
       <section class="panel mt pad0"><header class="tbl-head"><h2>${ic("bolt")} الإشارات النشطة</h2><a href="#/signals">كل الإشارات</a></header>${signalsTable(o.active, false)}</section>
       <section class="panel mt pad0"><header class="tbl-head"><h2>${ic("chain")} آخر النتائج المختومة</h2><a href="#/ledger">السجل المختوم</a></header>${signalsTable(o.recent_closed, true)}</section>`;
     bindSignalClicks(v);
-    if (best) miniChart($("#mini"), best);
+    if (best) {
+      miniChart($("#mini"), best);
+      // self-heal: if the page was redrawn while the chart loaded, draw it again
+      setTimeout(() => { const m = $("#mini"); if (m && !m.querySelector("canvas")) miniChart(m, best); }, 2500);
+    }
     api("/api/riskstate").then((r) => {
       const el = $("#riskNow"); if (!el) return;
       const LEG = { USD: "الدولار", EUR: "اليورو", GBP: "الباوند", JPY: "الين", XAU: "الذهب", XAG: "الفضة", CRYPTO: "الكريبتو", "US-EQ": "الأسهم الأمريكية", "EU-EQ": "الأسهم الأوروبية" };

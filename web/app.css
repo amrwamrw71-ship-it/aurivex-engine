@@ -575,3 +575,82 @@ input, select, textarea { border-radius: 8px; padding: 10px 12px; }
 .rk { display: flex; justify-content: space-between; font-size: 13px; color: var(--text-2); margin: 10px 0 6px; }
 .rk b { color: var(--text); font-size: 13.5px; }
 .legs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+
+/* =====================================================================
+   v1.0 "Aura Gold": Aurelia's design language (borderless 20px cards, Tajawal 800 headings,
+   Space Grotesk numbers, big rounded controls, soft motion) on Aurivex's D-015 gold palette.
+   ===================================================================== */
+:root { --font-num: "Space Grotesk", "Tajawal", system-ui, sans-serif; --r-card: 20px; --r-ctl: 16px; }
+[data-theme="dark"] { --bg: #0B0A08; --surface: #16140F; --surface-2: #1F1C15; --line: #2B271E; --text: #F5F1E6; --text-2: #B9B1A0; --text-3: #847C6C; }
+[data-theme="light"], :root:not([data-theme="dark"]) { --surface-2: #F2EDE1; }
+body { font-size: 15.5px; letter-spacing: 0; }
+h1, h2, h3, .top h1 { font-family: var(--font-ar); }
+.num, .mono, .lv-table td, .sig-table td.num { font-family: var(--font-num); font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+
+/* surfaces: no hairlines, depth by tone */
+.card, .panel, .wx-item, .sig, .stat-grid, .alert-card, .login-card, .modal-card, .ticker, .more-item, .watch-pick button { border-color: transparent !important; }
+.card, .panel { border-radius: var(--r-card); background: var(--surface); box-shadow: 0 1px 0 rgba(255,255,255,.03) inset, 0 18px 40px -28px rgba(0,0,0,.55); }
+[data-theme="light"] .card, [data-theme="light"] .panel { box-shadow: 0 1px 2px rgba(31,27,20,.04), 0 18px 40px -30px rgba(31,27,20,.25); }
+.stat-grid { border-radius: var(--r-card); gap: 10px; background: transparent; }
+.stat-grid > div { border-radius: 16px; padding: 16px 18px; }
+.stat-grid b { font-family: var(--font-num); font-size: 24px; font-weight: 700; }
+.ticker { border-radius: var(--r-card); }
+
+/* typography like Aurelia's PageHeader / SectionTitle */
+.top h1 { font-size: 26px; font-weight: 800; letter-spacing: -.01em; }
+.panel h2, .tbl-head h2, h2 { font-size: 18px; font-weight: 700; }
+.tm-head h2, .tk-title h2 { font-weight: 800; }
+.eyebrow { font-weight: 700; }
+
+/* controls: big, rounded, bold, pressable */
+.btn { height: 44px; padding: 0 18px; border-radius: 14px; font-weight: 700; border-color: transparent; background: var(--surface-2); }
+.btn.sm { height: 36px; padding: 0 12px; border-radius: 12px; font-size: 13px; }
+.btn.big { height: 52px; border-radius: var(--r-ctl); font-size: 15.5px; }
+.btn:hover { border-color: transparent; filter: brightness(1.08); }
+.btn:active { transform: scale(.97); }
+.btn.primary { background: var(--brand); color: #1A1406; box-shadow: 0 10px 24px -14px var(--brand); }
+[data-theme="light"] .btn.primary { color: #fff; }
+input, select, textarea { height: 48px; border-radius: var(--r-ctl); border-color: transparent; background: var(--surface-2); padding: 0 16px; }
+textarea { height: auto; padding: 12px 16px; }
+input:focus, select:focus, textarea:focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 3px var(--brand-soft); }
+.tabs button, .watch-pick button { height: 40px; border-radius: 999px; padding: 0 16px; font-weight: 600; background: var(--surface); }
+.tabs button.on, .watch-pick button.on { background: var(--brand); color: var(--bg); }
+.tag { border-radius: 999px; padding: 3px 10px; font-weight: 600; }
+.sw { width: 50px; height: 30px; } .sw i { width: 22px; height: 22px; top: 3px; } .sw.on i { inset-inline-start: 24px; }
+
+/* sidebar like a native app rail */
+.side { background: var(--bg); border-inline-end: 0; }
+.side nav a { border-radius: 14px; padding: 11px 14px; font-weight: 600; color: var(--text-2); }
+.side nav a.active { background: var(--surface); color: var(--text); box-shadow: 0 10px 24px -18px rgba(0,0,0,.6); }
+.side nav a.active::before { display: none; }
+.side nav a.active .i { color: var(--brand); }
+.nav-group { font-weight: 700; letter-spacing: 0; }
+.top { border-bottom: 0; }
+.engine-badge { border: 0; border-radius: 14px; background: var(--surface); }
+
+/* tables inside panels */
+.sig-table th { border-bottom: 0; color: var(--text-3); }
+.sig-table td { border-bottom: 1px solid color-mix(in srgb, var(--line) 60%, transparent); }
+.sig-table tr.click:hover td { background: color-mix(in srgb, var(--brand) 6%, transparent); }
+.lv-table th, .lv-table td { border-bottom: 1px solid color-mix(in srgb, var(--line) 60%, transparent); }
+
+/* motion: page enter, animated bars, skeleton shimmer */
+.view.enter > * { animation: rise .32s cubic-bezier(.2, .8, .2, 1) both; }
+.view.enter > *:nth-child(2) { animation-delay: .04s; } .view.enter > *:nth-child(3) { animation-delay: .08s; } .view.enter > *:nth-child(4) { animation-delay: .12s; }
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.meter i, .bar > i, .tm-track > i { animation: grow .8s cubic-bezier(.2, .8, .2, 1) both; transform-origin: inline-start; }
+@keyframes grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.skeleton { background: linear-gradient(90deg, var(--surface) 0%, var(--surface-2) 50%, var(--surface) 100%); background-size: 200% 100%; animation: shimmer 1.4s ease-in-out infinite; border-radius: var(--r-card); }
+@keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+.sk-grid { display: grid; gap: 14px; }
+.sk-grid .a { height: 64px; } .sk-grid .b { height: 280px; } .sk-grid .c { height: 180px; }
+
+/* phone: floating pill tab bar like Aurelia */
+@media (max-width: 860px) {
+  .bottom-nav { inset-inline: 12px; bottom: 12px; border-radius: 22px; border: 0; background: color-mix(in srgb, var(--surface) 92%, transparent);
+    backdrop-filter: blur(14px); box-shadow: 0 20px 40px -18px rgba(0,0,0,.6); padding: 6px; }
+  .bottom-nav a { border-radius: 16px; padding: 8px 4px; }
+  .bottom-nav a.active { background: var(--brand-soft); }
+  .top h1 { font-size: 22px; }
+}
+@media (prefers-reduced-motion: reduce) { .view.enter > *, .meter i, .bar > i, .tm-track > i { animation: none !important; } }
