@@ -67,7 +67,7 @@ def fetch(since: str = "12h") -> list[dict]:
     return out
 
 
-ACTIONS = {"newcoins_scan", "engine_scan", "alerts_test", "newcoins_add", "newcoins_remove", "wa_add", "wa_clear"}
+ACTIONS = {"newcoins_scan", "engine_scan", "alerts_test", "newcoins_add", "newcoins_remove", "wa_add", "wa_clear", "tg_token", "tg_code"}
 _actions: list[dict] = []
 
 
@@ -91,7 +91,8 @@ def apply_pending() -> int:
             continue
         if c.get("action") in ACTIONS:
             _actions.append({"action": c["action"], "symbol": c.get("symbol"),
-                             "phone": str(c.get("phone") or "")[:20], "apikey": str(c.get("apikey") or "")[:40]})
+                             "phone": str(c.get("phone") or "")[:20], "apikey": str(c.get("apikey") or "")[:40],
+                             "token": str(c.get("token") or "")[:120]})
         patch = {k: v for k, v in (c.get("patch") or {}).items() if k in ALLOWED}
         if patch:
             settings.update(patch)

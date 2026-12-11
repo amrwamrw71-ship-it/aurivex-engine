@@ -106,7 +106,7 @@ def sync_once() -> bool:
     with tempfile.TemporaryDirectory() as tmp:
         cloud.export(tmp)
         tg = notify.tg_config()
-        Path(tmp, "telegram.json").write_text(json.dumps({"chats": [str(x["id"]) for x in tg["chats"]]}), encoding="utf-8")
+        Path(tmp, "telegram.json").write_text(json.dumps({"chats": [str(x["id"]) for x in tg["chats"]], "pair_code": tg.get("pair_code", "")}), encoding="utf-8")
         from . import feed
         Path(tmp, "phone.json").write_text(json.dumps({"code": feed.phone_code()}), encoding="utf-8")
         Path(tmp, "whatsapp.json").write_text(json.dumps(db.kv_get("whatsapp", {}) or {}), encoding="utf-8")

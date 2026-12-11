@@ -88,7 +88,16 @@ def _import_state(cdir: Path) -> None:
     if (cdir / "telegram.json").exists():
         chats = chats or [str(x) for x in json.loads((cdir / "telegram.json").read_text(encoding="utf-8")).get("chats", [])]
     cfg = notify.tg_config()
-    cfg.update(token=token, chats=[{"id": c, "name": "cloud"} for c in chats])
+    tgj = json.loads((cdir / "telegram.json").read_text(encoding="utf-8")) if (cdir / "telegram.json").exists() else {}
+    known = {str(x["id"]): x for x in (db.kv_get("cloud_tg_chats", []) or [])}   # phones paired in the cloud
+    for c in chats:
+        known.setdefault(str(c), {"id": c, "name": "cloud"})
+    cfg.update(token=token or cfg.get("token", ""), chats=list(known.values()))
+    pinfo = db.kv_get("phone_tg_info", {}) or {}
+    if pinfo.get("pair_code"):
+        cfg["pair_code"], cfg["bot"] = pinfo["pair_code"], pinfo.get("bot") or cfg.get("bot", "")
+    elif tgj.get("pair_code"):
+        cfg["pair_code"] = tgj["pair_code"]
     notify.tg_save(cfg)
 
 
@@ -99,7 +108,8 @@ def _digest() -> str:
              json.dumps(db.kv_get("pricewatch_state", {}), sort_keys=True),
              json.dumps(db.kv_get("remote_patch", {}), sort_keys=True), json.dumps(db.kv_get("remote_applied", [])),
              json.dumps(db.kv_get("cloud_coins_ts", 0)), json.dumps(db.kv_get("dynamic_coins", []), sort_keys=True),
-             json.dumps(db.kv_get("whatsapp", {}), sort_keys=True)]
+             json.dumps(db.kv_get("whatsapp", {}), sort_keys=True),
+             json.dumps(db.kv_get("cloud_tg_chats", []), sort_keys=True), json.dumps(db.kv_get("phone_tg_info", {}), sort_keys=True), json.dumps((db.kv_get("telegram", {}) or {}).get("offset", 0))]
     return hashlib.sha1("|".join(parts).encode()).hexdigest()
 
 
@@ -122,6 +132,11 @@ def run(cloud_dir: str) -> int:
     except Exception:
         log.warning("phone commands failed", exc_info=True)
     _run_actions(actions)
+    try:
+        if notify_poll():
+            pass
+    except Exception:
+        log.warning("telegram poll failed", exc_info=True)
     clock.sync()
     try:
         calendar.refresh()
@@ -169,6 +184,14 @@ def run(cloud_dir: str) -> int:
     return 0
 
 
+def notify_poll() -> int:
+    """Pairing codes and commands sent to the bot while only the cloud runs."""
+    from . import db, notify
+    n = notify.poll_once()
+    db.kv_set("cloud_tg_chats", notify.tg_config()["chats"])
+    return n
+
+
 def _run_actions(actions: list[dict]) -> None:
     """Phone buttons pressed while the PC is off, and the coin monitor every 6 hours (cloud side)."""
     from . import clock, db, newcoins, notify
@@ -183,9 +206,15 @@ def _run_actions(actions: list[dict]) -> None:
                     newcoins.add(row)
             elif a["action"] == "wa_add" and a.get("phone") and a.get("apikey"):
                 notify.wa_add(a["phone"], a["apikey"])
-                notify.wa_send("✅ Aurivex: تم ربط واتساب من الجوال. ستصلك التوصيات والتنبيهات هنا.")
+                notify.wa_send(notify.welcome_text("", "whatsapp"))
             elif a["action"] == "wa_clear":
                 notify.wa_clear()
+            elif a["action"] == "tg_token" and a.get("token"):
+                r = notify.tg_set_token(a["token"])
+                if r.get("ok"):
+                    db.kv_set("phone_tg_info", {"bot": r.get("bot"), "pair_code": r.get("pair_code")})
+            elif a["action"] == "tg_code":
+                db.kv_set("phone_tg_info", {"bot": notify.tg_config().get("bot"), "pair_code": notify.tg_new_code()})
             elif a["action"] == "alerts_test":
                 notify.push("system", "🔔 تجربة تنبيه من الجوال", "وصل أمرك إلى السحابة، والتنبيهات تعمل.")
         except Exception as e:

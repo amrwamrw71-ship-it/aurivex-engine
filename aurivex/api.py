@@ -630,7 +630,7 @@ def wa_post(body: WaIn, request: Request, u=Depends(current_user)):
     if client_host(request) not in LOCAL_HOSTS:
         raise HTTPException(403, "هذا الإعداد من الكمبيوتر فقط")
     notify.wa_add(body.phone, body.apikey, body.name or "")
-    n = notify.wa_send("✅ Aurivex: تم ربط واتساب. ستصلك التوصيات والتنبيهات هنا.")
+    n = notify.wa_send(notify.welcome_text(body.name or "", "whatsapp"))
     return {"ok": True, "sent": n}
 
 

@@ -99,6 +99,39 @@ def tg_remove_chat(chat_id: str) -> None:
 DELIVERY = {"tg_ok": None, "tg_fail": None, "tg_error": "", "wa_ok": None, "wa_fail": None, "wa_error": ""}
 
 
+def welcome_text(name: str = "", channel: str = "telegram") -> str:
+    """The big Arabic welcome sent once when a phone links Telegram or WhatsApp."""
+    who = f" يا {name}" if name else ""
+    cmds = ("\n⌨️ اكتب لي في أي وقت:\n"
+            "• الذهب · الفوركس · الكريبتو · الميم\n"
+            "• إشارات ← التوصيات النشطة\n"
+            "• تقرير ← نتائج السجل المختوم\n"
+            "• إيقاف / تشغيل ← الماسح\n"
+            "• مساعدة ← كل الأوامر\n") if channel == "telegram" else \
+           "\n📲 للتحكم والأوامر: افتح تطبيق Aurivex على جوالك.\n"
+    return (f"✨🏆 أهلاً بك في Aurivex{who}! 🏆✨\n"
+            "━━━━━━━━━━━━━━━━━━\n"
+            "تم ربط " + ("تيليجرام" if channel == "telegram" else "واتساب") + " بنجاح ✅\n"
+            "من الآن يصلك هنا كل شيء بصوت 🔔\n\n"
+            "📡 ماذا يصلك؟\n"
+            "🟢🔴 توصية جديدة: الدخول، الوقف، TP1، TP2، واللوت المناسب لرصيدك\n"
+            "⏳ «استعد» عندما يقترب السعر من الدخول\n"
+            "✅ «ادخل الآن» عندما يصل السعر\n"
+            "🎯 TP1: أغلق النصف وانقل الوقف للدخول\n"
+            "📊 النتيجة: ربح أو خسارة مختومة في السجل\n"
+            "⛔ الإلغاء إذا بطلت شروط التوصية\n"
+            "📰 تحذير قبل الأخبار القوية · 🔔 جلسات لندن ونيويورك\n"
+            "☀️ ملخص صباحي · 🗓️ تقرير الأسبوع\n\n"
+            "🛡️ قواعدك الثابتة:\n"
+            "• الوقف 1R، وTP1 عند 2R، وTP2 من 3 إلى 4R\n"
+            "• لا توصية إلا بعد نجاح الاستراتيجية في المختبر و21 وكيلاً\n"
+            "• Aurivex لا ينفذ صفقات: أنت تقرر وتنفذ بيدك\n"
+            + cmds +
+            "\n💡 نصيحة: ابدأ بالتداول التجريبي، وخاطر بـ 1% فقط لكل صفقة.\n"
+            "━━━━━━━━━━━━━━━━━━\n"
+            "🚀 بالتوفيق، وأهلاً بك في فريق Aurivex!")
+
+
 def tg_send(text: str, chat_id=None, silent: bool = False, group: str | None = None) -> int:
     from .config import PREVIEW
     c = tg_config()
@@ -341,7 +374,7 @@ def _handle(chat_id, name: str, text: str) -> None:
         if c["pair_code"] and t == c["pair_code"]:
             c["chats"].append({"id": chat_id, "name": name or str(chat_id)})
             tg_save(c)
-            tg_send(f"✅ تم ربط جوالك بـ Aurivex يا {name}.\nستصلك الإشارات هنا بصوت.\n\n{HELP}", chat_id)
+            tg_send(welcome_text(name, "telegram"), chat_id)
             push("system", "📱 جوال جديد مرتبط", f"{name} يستقبل التنبيهات الآن.", telegram=False)
         else:
             _call("sendMessage", chat_id=chat_id, text="أرسل رمز الربط الذي يظهر في تطبيق Aurivex (الإعدادات ← التنبيهات والجوال).")
@@ -402,8 +435,32 @@ def _poll_loop() -> None:
                     log.warning("telegram command failed", exc_info=True)
 
 
+def poll_once() -> int:
+    """Cloud: read the bot's new messages once (pairing codes and commands), answer them."""
+    c = tg_config()
+    if not c["token"]:
+        return 0
+    res = _call("getUpdates", token=c["token"], http_timeout=20, offset=c["offset"], timeout=0, allowed_updates=["message"])
+    n = 0
+    for u in (res or {}).get("result", []) if (res or {}).get("ok") else []:
+        c = tg_config()
+        c["offset"] = u["update_id"] + 1
+        tg_save(c)
+        m = u.get("message") or {}
+        if m.get("text") and m.get("chat", {}).get("type") == "private":
+            try:
+                _handle(m["chat"]["id"], m["chat"].get("first_name", ""), m["text"])
+                n += 1
+            except Exception:
+                log.warning("telegram command failed", exc_info=True)
+    return n
+
+
 def start_poller() -> None:
     global _poll_thread
+    from .cloudsync import CLOUD_PRIMARY
+    if CLOUD_PRIMARY:
+        return   # cloud first: the cloud reads the bot (pairing and commands) every 5 minutes
     if _poller_alive() or not tg_config()["token"]:
         return
     _poll_stop.clear()
