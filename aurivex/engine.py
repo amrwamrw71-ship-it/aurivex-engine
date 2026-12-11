@@ -202,6 +202,8 @@ def evaluate_candidate(symbol: str, tf: str, strategy: str, f: pd.DataFrame, can
                               db.q("SELECT symbol, direction FROM signals WHERE status='ACTIVE'"), INSTRUMENT_MAP),
         agents.spike_agent(row),
         agents.candle_agent(row, d),
+        agents.pump_agent(inst.asset_class, [float(x) for x in f["close"].tail(400)],
+                          max(1, 86400 // __import__("aurivex.quant.features", fromlist=["TF_SECONDS"]).TF_SECONDS[tf])),
         agents.crypto_regime_agent(symbol, inst.asset_class, d, context.btc_trend()),
         agents.cooldown_agent(db.q("SELECT outcome, closed_at FROM signals WHERE symbol=? AND strategy=? AND status!='ACTIVE' "
                                    "ORDER BY closed_at DESC LIMIT 3", (symbol, strategy)), clock.now()),
@@ -272,7 +274,8 @@ def publish(symbol, tf, strategy, cand, ev, bar_time) -> dict:
         "entry": float(cand["entry"]), "entry_zone": [float(cand["entry"] - 0.1 * a), float(cand["entry"] + 0.1 * a)],
         "stop": float(cand["stop"]), "target": float(cand["target"]), "rr": round(float(ev["rr"]), 2),
         # TP1 halfway: take part of the profit and move the stop to the entry; TP2 = the full target
-        "tp1": float(cand["entry"] + 0.5 * (cand["target"] - cand["entry"])), "tp2": float(cand["target"]),
+        # owner's rule: TP1 at 2R (close half, stop to entry), TP2 = the full target (3 to 4R)
+        "tp1": float(cand["entry"] + d * 2.0 * abs(float(cand["entry"]) - float(cand["stop"]))), "tp2": float(cand["target"]),
         "valid_until": clock.now() + MAX_TRADE_BARS * __import__("aurivex.quant.features", fromlist=["TF_SECONDS"]).TF_SECONDS[tf],
         "invalidation": float(cand["stop"]), "expires_bars": MAX_TRADE_BARS,
         "bar_time": bar_time.isoformat(), "score": dec["score"], "grade": val["grade"],
@@ -282,8 +285,15 @@ def publish(symbol, tf, strategy, cand, ev, bar_time) -> dict:
         "timemachine": ev.get("timemachine"),
         "source": inst.provider, "published_at": clock.now(),
         "news_ahead": [{k: e[k] for k in ("title_ar", "currency_ar", "impact_ar", "ts")} for e in ev["news"]["ahead"][:3]],
+        "levels": None, "obstacle": None,
         "warning": "تحليل آلي وليس نصيحة استثمارية. الأداء السابق لا يضمن النتائج. التزم بإدارة المخاطر.",
     }
+    try:
+        from . import extras
+        sig["levels"] = extras.day_levels(symbol)
+        sig["obstacle"] = extras.obstacle(sig, sig["levels"])
+    except Exception:
+        pass
     h = ledger.append("signal", sid, {k: sig[k] for k in (
         "id", "symbol", "timeframe", "strategy", "direction", "entry", "stop", "target", "rr", "bar_time", "grade", "score")})
     with db.tx() as c:

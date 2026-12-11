@@ -70,7 +70,11 @@ def _import_state(cdir: Path) -> None:
                       "VALUES(?,?,?,?,?,?,?,?,?)", (r["key"], r["symbol"], r["timeframe"], r["strategy"], r["objective"],
                                                     r["grade"], r["passed"], r["data"], r["updated_at"]))
     if (cdir / "dynamic.json").exists():
-        db.kv_set("dynamic_coins", json.loads((cdir / "dynamic.json").read_text(encoding="utf-8")))
+        mine = db.kv_get("dynamic_coins", []) or []
+        theirs = json.loads((cdir / "dynamic.json").read_text(encoding="utf-8"))
+        merged = {d["symbol"]: d for d in theirs}
+        merged.update({d["symbol"]: d for d in mine})
+        db.kv_set("dynamic_coins", list(merged.values())[:8])
         from . import newcoins
         newcoins.load_dynamic()
     if (cdir / "phone.json").exists():
@@ -90,13 +94,15 @@ def _digest() -> str:
     from . import db
     parts = [json.dumps(db.q("SELECT id, status, r_result FROM signals ORDER BY id")),
              json.dumps(db.q("SELECT seq, hash FROM ledger ORDER BY seq")),
-             json.dumps(db.kv_get("pricewatch_state", {}), sort_keys=True)]
+             json.dumps(db.kv_get("pricewatch_state", {}), sort_keys=True),
+             json.dumps(db.kv_get("remote_patch", {}), sort_keys=True), json.dumps(db.kv_get("remote_applied", [])),
+             json.dumps(db.kv_get("cloud_coins_ts", 0)), json.dumps(db.kv_get("dynamic_coins", []), sort_keys=True)]
     return hashlib.sha1("|".join(parts).encode()).hexdigest()
 
 
 def run(cloud_dir: str) -> int:
     cdir = Path(cloud_dir)
-    if _fresh_heartbeat(cdir) and not os.environ.get("AURIVEX_FORCE"):
+    if _fresh_heartbeat(cdir) and not os.environ.get("AURIVEX_FORCE") and not os.environ.get("AURIVEX_CLOUD_PRIMARY"):
         print("laptop is running Aurivex (fresh heartbeat): nothing to do")
         return 0
     from . import calendar, clock, config, db, engine, pricewatch, settings
@@ -104,6 +110,15 @@ def run(cloud_dir: str) -> int:
     db.init()
     _import_state(cdir)
     before = _digest()
+    actions = []
+    try:
+        from . import remote
+        remote.reapply_saved()
+        remote.apply_pending()
+        actions = remote.take_actions()
+    except Exception:
+        log.warning("phone commands failed", exc_info=True)
+    _run_actions(actions)
     clock.sync()
     try:
         calendar.refresh()
@@ -149,6 +164,30 @@ def run(cloud_dir: str) -> int:
         with open(os.environ["GITHUB_OUTPUT"], "a") as fh:
             fh.write(f"changed={'true' if changed else 'false'}\n")
     return 0
+
+
+def _run_actions(actions: list[dict]) -> None:
+    """Phone buttons pressed while the PC is off, and the coin monitor every 6 hours (cloud side)."""
+    from . import clock, db, newcoins, notify
+    want_scan = any(a["action"] == "newcoins_scan" for a in actions) or clock.now() - (db.kv_get("cloud_coins_ts", 0) or 0) > 6 * 3600
+    for a in actions:
+        try:
+            if a["action"] == "newcoins_remove" and a.get("symbol"):
+                newcoins.remove(a["symbol"])
+            elif a["action"] == "newcoins_add" and a.get("symbol"):
+                row = next((r for r in (newcoins.last().get("rows") or []) if r["symbol"] == a["symbol"]), None)
+                if row and row.get("verdict") != "risky":
+                    newcoins.add(row)
+            elif a["action"] == "alerts_test":
+                notify.push("system", "🔔 تجربة تنبيه من الجوال", "وصل أمرك إلى السحابة، والتنبيهات تعمل.")
+        except Exception as e:
+            print(f"action failed {a}: {type(e).__name__}")
+    if want_scan:
+        try:
+            newcoins.scan()
+            db.kv_set("cloud_coins_ts", clock.now())
+        except Exception as e:
+            print(f"coin monitor failed: {type(e).__name__}")
 
 
 def _safe(fn, *a):

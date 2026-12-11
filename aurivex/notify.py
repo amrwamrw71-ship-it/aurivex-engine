@@ -42,9 +42,20 @@ def tg_save(c: dict) -> None:
     db.kv_set(TG_KEY, c)
 
 
+def tg_set_groups(chat_id: str, groups: list[str]) -> bool:
+    c = tg_config()
+    for x in c["chats"]:
+        if str(x["id"]) == str(chat_id):
+            x["groups"] = [g for g in groups if g in ("gold", "forex", "crypto", "meme", "indices")]
+            tg_save(c)
+            return True
+    return False
+
+
 def tg_public() -> dict:
     c = tg_config()
-    return {"configured": bool(c["token"]), "bot": c["bot"], "chats": [{"id": str(x["id"]), "name": x["name"]} for x in c["chats"]],
+    return {"configured": bool(c["token"]), "bot": c["bot"],
+            "chats": [{"id": str(x["id"]), "name": x["name"], "groups": x.get("groups") or []} for x in c["chats"]],
             "pair_code": c["pair_code"], "polling": _poller_alive()}
 
 
@@ -88,15 +99,17 @@ def tg_remove_chat(chat_id: str) -> None:
 DELIVERY = {"tg_ok": None, "tg_fail": None, "tg_error": "", "wa_ok": None, "wa_fail": None, "wa_error": ""}
 
 
-def tg_send(text: str, chat_id=None) -> int:
+def tg_send(text: str, chat_id=None, silent: bool = False, group: str | None = None) -> int:
     from .config import PREVIEW
     c = tg_config()
     if PREVIEW or not c["token"]:
         return 0
-    targets = [chat_id] if chat_id else [x["id"] for x in c["chats"]]
+    targets = [chat_id] if chat_id else [x["id"] for x in c["chats"]
+                                          if not group or not x.get("groups") or group in x["groups"]]
     sent = 0
     for chat in targets:
-        res = _call("sendMessage", token=c["token"], chat_id=chat, text=text, disable_web_page_preview=True)
+        res = _call("sendMessage", token=c["token"], chat_id=chat, text=text, disable_web_page_preview=True,
+                    disable_notification=bool(silent))
         ok = bool(res and res.get("ok"))
         sent += ok
         if ok:
@@ -189,9 +202,15 @@ def push(kind: str, title: str, body: str, symbol: str | None = None, signal_id:
                 "symbol": symbol, "signal_id": signal_id}
         feed = (feed + [item])[-150:]
         db.kv_set(FEED_KEY, feed)
+    from .cloudsync import CLOUD_PRIMARY
+    import os as _os
+    if CLOUD_PRIMARY and not _os.environ.get("AURIVEX_STATE_DIR") and kind not in ("health",):
+        telegram = False   # the cloud sends the alerts; the PC only shows them on its own screen
     if telegram and s["alerts"].get(kind, True):
-        tg_send(f"{title}\n{body}")
-        if kind in ("new_signal", "in_zone", "manage", "cancel", "outcome", "system", "health"):
+        from . import extras
+        quiet = extras.quiet_now(s) and kind not in ("in_zone", "health")
+        tg_send(f"{title}\n{body}", silent=quiet, group=extras.group_of(symbol))
+        if kind in ("new_signal", "in_zone", "manage", "cancel", "outcome", "system", "health", "price") and not quiet:
             wa_send(f"{title}\n{body}")
     return item
 
@@ -208,8 +227,11 @@ def _fmt(v: float) -> str:
 def lot_line(sig: dict) -> str:
     from . import risk
     s = settings.get()
-    r = risk.suggest(sig["symbol"], float(sig["entry"]), float(sig["stop"]), s["balance"], s["risk_pct"])
-    return "" if "error" in r else f"\n📦 الحجم المقترح: {r['text_ar']}"
+    from . import extras
+    k = extras.quality_factor(sig) if s.get("risk_by_quality", True) else 1.0
+    r = risk.suggest(sig["symbol"], float(sig["entry"]), float(sig["stop"]), s["balance"], s["risk_pct"] * k)
+    note = "" if k == 1.0 else f" (مخاطرة {s['risk_pct'] * k:g}% لأن جودتها أقل من 80)"
+    return "" if "error" in r else f"\n📦 الحجم المقترح: {r['text_ar']}{note}"
 
 
 def signal(sig: dict, price: float | None = None) -> None:

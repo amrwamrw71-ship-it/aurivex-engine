@@ -7,13 +7,13 @@
    Never hard-code colours in product code — use these variables.
    ===================================================================== */
 
-@import url("https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap");
+@import url("fonts/fonts.css");
 
 :root {
   /* ---- Typography ---- */
   --font-ar: "Tajawal", "Segoe UI", Tahoma, sans-serif;
   --font-en: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
-  --font-num: "IBM Plex Mono", "Consolas", monospace; /* prices, numbers */
+  --font-num: "Space Grotesk", "Tajawal", system-ui, sans-serif; /* prices, numbers */
   --font-ui: var(--font-ar), var(--font-en);
 
   /* ---- Shape ---- */

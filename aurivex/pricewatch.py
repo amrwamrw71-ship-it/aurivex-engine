@@ -18,6 +18,7 @@ from .data.providers import last_price
 
 log = logging.getLogger("aurivex.pricewatch")
 INTERVAL = 20
+_ticks = 0
 STATE_KEY = "pricewatch_state"
 _stop = threading.Event()
 _thread: threading.Thread | None = None
@@ -95,6 +96,11 @@ def check_once() -> None:
             continue
         if (sig.get("rr") or 0) < MIN_RR:
             continue  # published before the reward >= risk rule: never prompt an entry for it
+        if s.get("confirm_entry", True) and classify(sig, px, s["approach_atr"]) == "in_zone" \
+                and not (state.get(sig["id"]) or {}).get("entries"):
+            from .extras import confirmed
+            if not confirmed(sig):
+                continue  # in the zone, but wait for a 5-minute candle that closes our way
         alert, state[sig["id"]] = step(sig, px, state.get(sig["id"], {}), s["approach_atr"])
         if alert == "approach":
             notify.approach(sig, px)
@@ -106,6 +112,19 @@ def check_once() -> None:
             notify.cancel(sig, px)
     db.kv_set(STATE_KEY, state)
     maybe_daily_brief()
+    from . import extras
+    try:
+        pas = extras.price_alerts()
+        if pas:
+            for a in pas:
+                if a["symbol"] not in prices and a["symbol"] in INSTRUMENT_MAP:
+                    prices[a["symbol"]] = last_price(INSTRUMENT_MAP[a["symbol"]])
+            extras.check_price_alerts({k: v for k, v in prices.items() if v is not None})
+    except Exception:
+        log.debug("price alerts failed", exc_info=True)
+    global _ticks
+    _ticks += 1
+    extras.tick(_ticks)
 
 
 def fear_greed() -> dict | None:

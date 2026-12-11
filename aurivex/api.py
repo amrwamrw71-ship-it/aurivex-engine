@@ -364,8 +364,10 @@ def signal_size(sid: str, u=Depends(current_user)):
     if not rows:
         raise HTTPException(404)
     s = settings.get()
-    out = risk.suggest(rows[0]["symbol"], rows[0]["entry"], rows[0]["stop"], s["balance"], s["risk_pct"])
-    out.update(balance=s["balance"], account_risk=s["risk_pct"])
+    from . import extras
+    k = extras.quality_factor(rows[0]) if s.get("risk_by_quality", True) else 1.0
+    out = risk.suggest(rows[0]["symbol"], rows[0]["entry"], rows[0]["stop"], s["balance"], s["risk_pct"] * k)
+    out.update(balance=s["balance"], account_risk=s["risk_pct"] * k, quality_factor=k)
     return clean(out)
 
 
@@ -457,6 +459,81 @@ def telegram_test(u=Depends(current_user)):
 def telegram_remove(chat_id: str, u=Depends(current_user)):
     notify.tg_remove_chat(chat_id)
     return {"ok": True}
+
+
+class GroupsIn(BaseModel):
+    groups: list[str] = Field(default_factory=list, max_length=6)
+
+
+@app.post("/api/telegram/chat/{chat_id}/groups")
+def telegram_groups(chat_id: str, body: GroupsIn, u=Depends(current_user)):
+    """Which markets this phone gets alerts for (empty = all)."""
+    if not notify.tg_set_groups(chat_id, body.groups):
+        raise HTTPException(404)
+    return {"ok": True}
+
+
+# --------------------------------------------------------------- v1.4: reports, price alerts, ledger print
+@app.get("/api/reports")
+def reports(u=Depends(current_user)):
+    from . import extras
+    return clean({"week": extras.strategy_report(7), "month": extras.strategy_report(30),
+                  "corr": extras.correlations(), "cot": extras.gold_cot()})
+
+
+class PriceAlertIn(BaseModel):
+    symbol: str
+    price: float = Field(..., gt=0)
+    note: str = Field("", max_length=80)
+
+
+@app.get("/api/pricealerts")
+def pricealerts(u=Depends(current_user)):
+    from . import extras
+    return extras.price_alerts()
+
+
+@app.post("/api/pricealerts")
+def pricealert_add(body: PriceAlertIn, u=Depends(current_user)):
+    from . import extras
+    if body.symbol not in INSTRUMENT_MAP:
+        raise HTTPException(404, "سوق غير معروف")
+    return extras.add_price_alert(body.symbol, body.price, body.note)
+
+
+@app.delete("/api/pricealerts/{aid}")
+def pricealert_remove(aid: int, u=Depends(current_user)):
+    from . import extras
+    extras.remove_price_alert(aid)
+    return {"ok": True}
+
+
+@app.get("/api/ledger/print")
+def ledger_print(u=Depends(current_user)):
+    """A printable page of the sealed ledger: open it and choose «Save as PDF»."""
+    import datetime as _dt
+    import html as _h
+    from fastapi.responses import HTMLResponse
+    tr, v = ledger_track_record(), ledger.verify()
+    rows = db.q("SELECT symbol, timeframe, strategy, direction, entry, stop, target, rr, grade, status, outcome, published_at, data, ledger_hash "
+                "FROM signals ORDER BY published_at DESC LIMIT 500")
+    body = []
+    for r in rows:
+        d = json.loads(r["data"])
+        when = _dt.datetime.utcfromtimestamp(r["published_at"]).strftime("%Y-%m-%d %H:%M")
+        res = "نشطة" if r["status"] == "ACTIVE" else ("ربح" if r["outcome"] == "win" else "خسارة") + f" {float(d.get('r_result') or 0):+.2f}R"
+        body.append(f"<tr><td>{when}</td><td>{_h.escape(d.get('name_ar', r['symbol']))}</td><td>{r['timeframe']}</td><td>{'شراء' if r['direction'] == 1 else 'بيع'}</td>"
+                    f"<td>{r['entry']:.6g}</td><td>{r['stop']:.6g}</td><td>{r['target']:.6g}</td><td>1:{r['rr']}</td><td>{r['grade']}</td><td>{res}</td>"
+                    f"<td class='h'>{(r['ledger_hash'] or '')[:12]}</td></tr>")
+    page = f"""<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>سجل Aurivex المختوم</title>
+<style>body{{font-family:Tajawal,Segoe UI,Tahoma,sans-serif;margin:24px;color:#111}}h1{{margin:0}}table{{width:100%;border-collapse:collapse;font-size:12px;margin-top:14px}}
+td,th{{border-bottom:1px solid #ddd;padding:5px;text-align:start}}th{{background:#f4f1e6}}.h{{font-family:Consolas,monospace;color:#777}}.btn{{padding:8px 16px;border-radius:10px;border:0;background:#C9A227;font-weight:700}}
+@media print{{.btn{{display:none}}}}</style></head><body>
+<button class="btn" onclick="print()">حفظ PDF / طباعة</button>
+<h1>سجل Aurivex المختوم</h1><p>السلسلة: {'سليمة ✓' if v.get('ok') else 'تحتاج فحصاً'} · {tr.get('n', 0)} إشارة مغلقة · فوز {float(tr.get('win_rate') or 0):.0%} · صافي {float(tr.get('total_r') or 0):+.1f}R · {_dt.datetime.utcnow():%Y-%m-%d}</p>
+<table><tr><th>الوقت (UTC)</th><th>السوق</th><th>الإطار</th><th>الاتجاه</th><th>الدخول</th><th>الوقف</th><th>الهدف</th><th>R:R</th><th>الدرجة</th><th>النتيجة</th><th>البصمة</th></tr>{''.join(body)}</table>
+<p style="color:#777;font-size:11px">تحليل آلي وليس نصيحة استثمارية. كل سطر مختوم في سلسلة SHA-256 لا تُعدَّل.</p></body></html>"""
+    return HTMLResponse(page)
 
 
 @app.post("/api/alerts/test")

@@ -20,6 +20,9 @@ ALERT_KINDS = {
     "cancel": "إلغاء التوصية إذا بطلت شروطها قبل الدخول",
     "brief": "الملخص اليومي صباحاً (الأسواق الأجهز، الأخبار، مزاج الكريبتو)",
     "health": "تنبيه عند أي عطل (تيليجرام، مصادر البيانات، الماسح السحابي)",
+    "session": "قبل افتتاح جلستي لندن ونيويورك بربع ساعة",
+    "spike": "حجم تداول مفاجئ وضخ أو تفريغ في الكريبتو والميم",
+    "price": "تنبيهات السعر التي تضعها من الشارت",
 }
 
 
@@ -39,6 +42,10 @@ def defaults() -> dict:
         "min_quality": 0,        # send only signals with a quality score at least this (0 = all that pass)
         "daily_loss_pct": 3.0,   # stop taking trades for the day after losing this % of the balance
         "max_open_risk_pct": 3.0,  # total risk of all open trades together
+        "risk_by_quality": True,  # A/80+ full risk, 65+ three quarters, below half
+        "confirm_entry": True,    # «ادخل الآن» only after a 5-minute candle closes in the trade's direction
+        "quiet": {"on": False, "from": 23, "to": 7, "tz": 3},  # silent alerts at night (except «ادخل الآن»)
+        "profile": {"risk": "balanced", "exp": "new"},  # trader profile chosen in the settings
     }
 
 
@@ -46,7 +53,11 @@ def get() -> dict:
     base = defaults()
     saved = db.kv_get(KEY, {}) or {}
     for k, v in saved.items():
-        if isinstance(v, dict) and isinstance(base.get(k), dict):
+        if k == "profile" and isinstance(v, dict):
+            base[k].update({kk: v[kk] for kk in ("risk", "exp") if kk in v})
+        elif k == "quiet" and isinstance(v, dict):
+            base[k].update({kk: v[kk] for kk in ("on", "from", "to", "tz") if kk in v})
+        elif isinstance(v, dict) and isinstance(base.get(k), dict):
             base[k].update({kk: bool(vv) for kk, vv in v.items() if kk in base[k]})
         elif k in base:
             base[k] = v
@@ -58,7 +69,19 @@ def update(patch: dict) -> dict:
     for k, v in (patch or {}).items():
         if k not in cur:
             continue
-        if isinstance(cur[k], dict) and isinstance(v, dict):
+        if k == "profile" and isinstance(v, dict):
+            cur["profile"].update({kk: str(vv)[:12] for kk, vv in v.items() if kk in ("risk", "exp")})
+            continue
+        if k == "quiet" and isinstance(v, dict):
+            q = cur["quiet"]
+            if "on" in v:
+                q["on"] = bool(v["on"])
+            for kk, lo, hi in (("from", 0, 23), ("to", 0, 23), ("tz", -12, 14)):
+                if kk in v:
+                    q[kk] = int(min(hi, max(lo, float(v[kk]))))
+        elif k in ("risk_by_quality", "confirm_entry"):
+            cur[k] = bool(v)
+        elif isinstance(cur[k], dict) and isinstance(v, dict):
             cur[k].update({kk: bool(vv) for kk, vv in v.items() if kk in cur[k]})
         elif k in ("scanner_on", "sound"):
             cur[k] = bool(v)

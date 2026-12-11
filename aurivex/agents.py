@@ -267,6 +267,18 @@ def spike_agent(row) -> Vote:
     return Vote("spike", "حارس الشمعة العنيفة", 1, 0.5, True, "لا حركة عنيفة غير طبيعية على شمعة الإشارة.")
 
 
+def pump_agent(asset_class: str, closes: list, bars_per_day: int) -> Vote:
+    """Mandatory for crypto/meme: no entry right after a pump (+35%/day) or a dump (-30%/day)."""
+    from .extras import pump_check
+    name = "حارس الضخ والتفريغ"
+    if asset_class not in ("crypto", "meme"):
+        return Vote("pump", name, 0, 0.0, False, "لا ينطبق على هذا السوق.")
+    p = pump_check(closes, bars_per_day)
+    if p:
+        return Vote("pump", name, -1, 1.0, True, p["text"] + ".")
+    return Vote("pump", name, 1, 0.4, True, "لا ضخ ولا تفريغ حاد خلال آخر يوم.")
+
+
 def candle_agent(row, d: int) -> Vote:
     """Entry candle quality: a strong close in the trade's direction (close near the extreme, real body)."""
     name = "وكيل شمعة الدخول"

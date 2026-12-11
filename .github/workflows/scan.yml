@@ -38,6 +38,7 @@ jobs:
           AURIVEX_FORCE: ${{ inputs.force && '1' || '' }}
           AURIVEX_CLOUD_TFS: "all"
           AURIVEX_STATE_DIR: state
+          AURIVEX_CLOUD_PRIMARY: "1"
           TG_TOKEN: ${{ secrets.TG_TOKEN }}
         run: |
           git config user.name "aurivex-cloud"
@@ -48,7 +49,7 @@ jobs:
             git reset -q --hard HEAD
             git pull -q --rebase -X theirs || true
             skip=$(python3 -c "import json,os,time; p='state/heartbeat.json'; ts=float(json.load(open(p)).get('ts',0)) if os.path.exists(p) else 0; print('yes' if time.time()-ts < 1500 else 'no')")
-            if [ "$skip" = "no" ] || [ -n "$AURIVEX_FORCE" ]; then
+            if [ "$skip" = "no" ] || [ -n "$AURIVEX_FORCE" ] || [ -n "$AURIVEX_CLOUD_PRIMARY" ]; then
               rm -rf work
               python -m aurivex.vault unpack state work > /dev/null
               : > "$GITHUB_OUTPUT"

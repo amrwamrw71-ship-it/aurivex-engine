@@ -143,7 +143,7 @@ GATE_MIN_EXPECTANCY_R = 0.05     # in R units, after costs
 
 # --- Signal approval ---
 MIN_AGENT_SCORE = 0.65           # weighted agreement needed to publish
-MIN_RR = 1.0                     # potential profit must be at least the potential loss
+MIN_RR = 3.0   # owner rule 2026-12-11: TP1 = 2R, TP2 = 3 to 4R (reward at least 3x the risk)
 MIN_EDGE = 0.05                  # strategy win rate must beat the Time Machine base rate by 5+ points
 MIN_EXPECTANCY_LIVE = 0.10       # and earn at least +0.10R per trade on average after costs
 SIGNAL_EXPIRY_BARS = 24          # bars before an un-triggered/open signal expires

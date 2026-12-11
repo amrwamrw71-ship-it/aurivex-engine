@@ -10,9 +10,12 @@
   const sgn = (v, d = 2) => (v == null ? "—" : (v > 0 ? "+" : "") + Number(v).toFixed(d));
   const dirWord = (d) => (d === 1 ? "شراء" : "بيع");
   const dirTag = (d) => `<span class="tag ${d === 1 ? "up" : "down"}">${d === 1 ? "▲ شراء" : "▼ بيع"}</span>`;
+  // real time even when this computer's clock is wrong (the server knows the offset from the internet)
+  let clockSkew = 0;
+  const realNow = () => Date.now() / 1000 + clockSkew;
   const ago = (ts) => {
     if (!ts) return "—";
-    const s = (state.now || Date.now() / 1000) - ts;
+    const s = realNow() - ts;
     if (s < 60) return "الآن";
     if (s < 3600) return `قبل ${Math.round(s / 60)} د`;
     if (s < 86400) return `قبل ${Math.round(s / 3600)} س`;
@@ -107,6 +110,7 @@
     { id: "ledger", ic: "chain", t: "السجل المختوم" },
     { id: "lab", ic: "flask", t: "مختبر الاستراتيجيات" },
     { id: "notrade", ic: "ban", t: "لماذا لا صفقة؟" },
+    { id: "reports", ic: "chart", t: "التقارير والارتباط" },
     { group: "النظام" },
     { id: "control", ic: "sliders", t: "التشغيل والتنبيهات" },
     { id: "scanner", ic: "scan", t: "الماسح الذكي" },
@@ -142,6 +146,7 @@
   const BADGE = { XAUUSD: "Au", XAGUSD: "Ag", WTI: "Oil", US500: "SPX", NAS100: "NDX", US30: "DJI", GER40: "DAX", BTCUSD: "₿", ETHUSD: "Ξ" };
   function badge(sym) {
     const i = state.instruments[sym] || {};
+    if (window.AurivexSymIcon) return `<span class="sym-badge sym-pic" aria-hidden="true">${window.AurivexSymIcon(sym, i.asset_class)}</span>`;
     const txt = BADGE[sym] || (i.asset_class === "forex" ? sym.slice(0, 3) : sym.replace(/USD$/, "").slice(0, 4));
     return `<span class="sym-badge c-${esc(i.asset_class || "x")}" aria-hidden="true">${esc(txt)}</span>`;
   }
@@ -237,6 +242,8 @@
         <div class="lv-tgt"><span>TP1 (أغلق النصف)</span><b class="num">${px(s.symbol, s.tp1 != null ? s.tp1 : s.entry + 0.5 * (s.target - s.entry))}</b></div>
         <div class="lv-tgt"><span>TP2 الهدف الكامل</span><b class="num">${px(s.symbol, s.tp2 != null ? s.tp2 : s.target)}</b></div>
       </section>
+      ${s.obstacle ? `<div class="tk-obstacle">${ic("shield", 14)} أقرب عائق قبل الهدف: <b>${esc(s.obstacle.name)}</b> عند <b class="num">${px(s.symbol, s.obstacle.price)}</b> (${Math.round(s.obstacle.share * 100)}% من الطريق). قد يتباطأ السعر عنده.</div>` : ""}
+      ${s.levels ? `<div class="tk-levels"><span>قمة أمس <b class="num">${px(s.symbol, s.levels.pdh)}</b></span><span>قاع أمس <b class="num">${px(s.symbol, s.levels.pdl)}</b></span><span>المحور <b class="num">${px(s.symbol, s.levels.pivot)}</b></span><span>R1 <b class="num">${px(s.symbol, s.levels.r1)}</b></span><span>S1 <b class="num">${px(s.symbol, s.levels.s1)}</b></span></div>` : ""}
       <section class="tk-meta">${s.quality ? `<span>الجودة ${qBadge(s.quality)} <b>${esc(s.quality.band)}</b></span>` : ""}<span>الإطار <b class="num">${esc(s.timeframe)}</b></span><span>R:R <b class="num">1 : ${s.rr}</b></span>
         <span>الحالة <b>${open ? "نشطة" : s.status === "EXPIRED" ? "انتهت صلاحيتها" : s.outcome === "win" ? "ربح" : "خسارة"}</b></span>
         ${s.valid_until ? `<span>صالحة حتى <b class="num">${new Date(s.valid_until * 1000).toLocaleString("en-GB", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })}</b></span>` : ""}
@@ -367,7 +374,7 @@
       if (!el.isConnected) el = document.getElementById("mini");  // the page was redrawn meanwhile
       if (!el || el.querySelector("canvas")) return;
       const ch = LightweightCharts.createChart(el, {
-        layout: { background: { color: "transparent" }, textColor: cssVar("--text-3"), fontFamily: "IBM Plex Mono, monospace", fontSize: 11 },
+        layout: { background: { color: "transparent" }, textColor: cssVar("--text-3"), fontFamily: "Space Grotesk, Tajawal, sans-serif", fontSize: 11 },
         grid: { vertLines: { visible: false }, horzLines: { color: cssVar("--line") } },
         rightPriceScale: { borderVisible: false }, timeScale: { borderVisible: false, timeVisible: true },
         crosshair: { mode: 0 }, handleScroll: false, handleScale: false,
@@ -399,6 +406,26 @@
       </tbody></table>`;
   }
 
+  // one-tap controls on the home screen: every main switch as an icon (works from the phone, laptop on or off)
+  function quickControls(s) {
+    if (!s) return "";
+    const items = [["scanner_on", null, "power", "الماسح"], ["groups", "gold", "radar", "الذهب"], ["groups", "forex", "radar", "الفوركس"],
+      ["groups", "crypto", "radar", "الكريبتو"], ["groups", "meme", "bolt", "الميم"], ["groups", "indices", "chart", "المؤشرات"],
+      ["styles", "scalp", "bolt", "سكالبينج"], ["styles", "day", "clock", "يومي"], ["styles", "swing", "calendar", "سوينج"],
+      ["sound", null, "volume", "الصوت"], ["quiet", "on", "bell", "هدوء ليلي"], ["confirm_entry", null, "target", "شمعة تأكيد"]];
+    const val = (k, sub) => sub ? !!((s[k] || {})[sub]) : s[k] !== false && !!s[k];
+    return `<div class="qc">${items.map(([k, sub, i, t]) => { const on = val(k, sub);
+      return `<button class="qc-b ${on ? "on" : ""}" data-qk="${k}" data-qs="${sub || ""}" title="${t}">${ic(i === "power" ? "bolt" : i, 18)}<span>${t}</span></button>`; }).join("")}</div>`;
+  }
+  document.addEventListener("click", async (e) => {
+    const b = e.target.closest && e.target.closest(".qc-b");
+    if (!b) return;
+    const k = b.dataset.qk, sub = b.dataset.qs, on = !b.classList.contains("on");
+    b.classList.toggle("on", on);
+    try { await saveSettings(sub ? { [k]: { [sub]: on } } : { [k]: on }); toast(`${b.title}: ${on ? "تشغيل" : "إيقاف"}`); }
+    catch (err) { b.classList.toggle("on", !on); toast(err.message, 5000); }
+  });
+
   VIEWS.home = async (v) => {
     const o = await api("/api/overview");
     try { state.prices = await api("/api/prices"); } catch (_) {}
@@ -408,10 +435,11 @@
     const near = nn.filter((e) => e.minutes <= 120);
     const off = (state.settings || {}).scanner_on === false;
     const rank = (x) => ({ A: 3, B: 2, C: 1 }[x.grade] || 0) + (x.score || 0);
-    const best = [...o.active].filter((x) => x.rr >= 1).sort((a, b) => rank(b) - rank(a))[0];
+    const best = [...o.active].filter((x) => x.rr >= 3).sort((a, b) => rank(b) - rank(a))[0];
+    try { state.settings = (await api("/api/settings")).settings; } catch (_) {}
     let probs = [];
     try { probs = (await api("/api/problems")).problems; } catch (_) {}
-    v.innerHTML = `${probs.map((p) => `<div class="banner bad">${ic("alert", 16)}<span><b>${esc(p.title)}</b> ${esc(p.body)}</span></div>`).join("")}${tickerStrip(o.weather)}
+    v.innerHTML = `${probs.map((p) => `<div class="banner bad">${ic("alert", 16)}<span><b>${esc(p.title)}</b> ${esc(p.body)}</span></div>`).join("")}${quickControls(state.settings)}${tickerStrip(o.weather)}
       ${near.length ? `<div class="banner warn">${ic("alert", 16)}<span><b>خبر قوي قريب:</b> ${near.map((e) => `«${esc(e.title_ar)}» (${esc(e.currency_ar)}) ${e.minutes >= 0 ? "بعد " + e.minutes + " د" : "صدر قبل " + -e.minutes + " د"}`).join("، ")}. التوصيات متوقفة على الأسواق المتأثرة.</span></div>` : ""}
       <div class="term">
         <section class="term-main panel">
@@ -613,10 +641,32 @@
           ${sw("sound", s.sound, "صوت التنبيه على الكمبيوتر")}
           <label class="sw-row"><span class="sw-text"><b>مسافة «استعد»</b><span>ينبهك عندما يقترب السعر من الدخول بهذا القدر من متوسط الحركة (ATR)</span></span>
             <select id="apr" style="width:auto">${[0.3, 0.6, 1, 1.5].map((x) => `<option value="${x}" ${s.approach_atr == x ? "selected" : ""}>${x} ATR</option>`).join("")}</select></label>
-          <div class="row mt"><button class="btn" id="tAlert">${ic("volume", 16)} جرّب التنبيه هنا</button>
+          <div class="row mt"><button class="btn" id="tAlert">${ic("volume", 16)} جرّب التنبيه (هنا وعلى الجوالات)</button>
             <button class="btn" id="nPerm" ${notifOk ? "disabled" : ""}>${ic("bell", 16)} ${notifOk ? "إشعارات الكمبيوتر مفعّلة" : "فعّل إشعارات الكمبيوتر"}</button></div>
         </section>
       </div>
+
+      <section class="panel mt profile" id="profilePanel"><h2>${ic("target")} ملفك كمتداول</h2>
+        <p class="muted small">اختر مرة واحدة، فيضبط Aurivex المخاطرة والأسواق والأسلوب لك. ${window.AurivexPhone ? "على الجوال: المخاطرة والأسواق تخص هذا الجوال فقط." : ""}</p>
+        <h3>نوع المخاطرة</h3><div class="pf-row" data-pf="risk">${[["safe", "محافظ", "0.5% لكل صفقة · القوية فقط (80+)"], ["balanced", "متوازن", "1% لكل صفقة · جيدة فأعلى (65+)"], ["bold", "جريء", "2% لكل صفقة · كل ما يجتاز الفحوص"]]
+          .map(([k, t, h]) => `<button class="pf-b ${(s.profile || {}).risk === k ? "on" : ""}" data-v="${k}"><b>${t}</b><span>${h}</span></button>`).join("")}</div>
+        <h3>أسلوبك</h3><div class="pf-row" data-pf="style">${[["scalp", "سكالبينج", "دقائق: 5 و15 دقيقة"], ["day", "مضاربة يومية", "خلال اليوم: 15 دقيقة وساعة"], ["swing", "سوينج", "أيام: 4 ساعات ويوم"]]
+          .map(([k, t, h]) => `<button class="pf-b multi ${(s.styles || {})[k] !== false ? "on" : ""}" data-v="${k}"><b>${t}</b><span>${h}</span></button>`).join("")}</div>
+        <h3>الأسواق التي تريدها</h3><div class="pf-row" data-pf="markets">${[["gold", "الذهب والمعادن"], ["forex", "الفوركس"], ["crypto", "العملات المشفرة"], ["meme", "عملات الميم"], ["indices", "الاستثمار: مؤشرات وأسهم"]]
+          .map(([k, t]) => `<button class="pf-b multi ${(window.AurivexPhone ? (!window.AurivexPhone.groups().length || window.AurivexPhone.groups().includes(k)) : (s.groups || {})[k] !== false) ? "on" : ""}" data-v="${k}"><b>${t}</b></button>`).join("")}</div>
+        <h3>خبرتك</h3><div class="pf-row" data-pf="exp">${[["new", "مبتدئ", "شمعة تأكيد + هدوء ليلي + حد خسارة يومي 2%"], ["pro", "متمرس", "تنبيهات أسرع، حد خسارة يومي 4%"]]
+          .map(([k, t, h]) => `<button class="pf-b ${(s.profile || {}).exp === k ? "on" : ""}" data-v="${k}"><b>${t}</b><span>${h}</span></button>`).join("")}</div>
+        <button class="btn primary mt" id="pfSave">${ic("check", 16)} طبّق ملفي</button>
+      </section>
+
+      <section class="panel mt"><h2>${ic("bell")} دقة الدخول والهدوء</h2>
+        ${sw("x:confirm_entry", s.confirm_entry !== false, "شمعة تأكيد قبل «ادخل الآن»", "ينتظر شمعة 5 دقائق تُغلق في اتجاه الصفقة داخل منطقة الدخول: دخول أدق وأقل استعجالاً")}
+        ${sw("x:risk_by_quality", s.risk_by_quality !== false, "المخاطرة حسب الجودة", "جودة 80+ بنسبتك كاملة، 65+ بثلاثة أرباعها، وأقل من ذلك بنصفها")}
+        ${sw("q:on", (s.quiet || {}).on, "ساعات الهدوء ليلاً", "التنبيهات تصل بلا صوت، إلا «ادخل الآن» وتنبيهات الأعطال")}
+        <div class="row"><span class="muted small">من الساعة</span><select id="qFrom" style="width:auto">${[...Array(24).keys()].map((h) => `<option ${((s.quiet || {}).from ?? 23) == h ? "selected" : ""}>${h}</option>`).join("")}</select>
+          <span class="muted small">إلى</span><select id="qTo" style="width:auto">${[...Array(24).keys()].map((h) => `<option ${((s.quiet || {}).to ?? 7) == h ? "selected" : ""}>${h}</option>`).join("")}</select>
+          <span class="muted small">بتوقيت مكة/اليمن (+3)</span></div>
+      </section>
 
       <section class="panel mt"><h2>${ic("shield")} حسابك وحجم الصفقة</h2>
         <p class="muted small">كل إشارة وكل تنبيه يذكر اللوت المناسب لهذا الرصيد ونسبة المخاطرة: إذا ضرب الوقف تخسر هذه النسبة فقط.</p>
@@ -642,7 +692,9 @@
         ${tg.configured ? `<p>البوت: <b class="num">@${esc(tg.bot)}</b> ${tg.polling ? '<span class="tag up">متصل</span>' : '<span class="tag warn">يتصل…</span>'}</p>
           <div class="pair"><span class="muted">رمز الربط</span><b class="num">${esc(tg.pair_code || "—")}</b><button class="btn sm" id="newCode">رمز جديد</button></div>
           <ol class="steps-mini"><li>افتح تيليجرام على الجوال وابحث عن <b class="num">@${esc(tg.bot)}</b>.</li><li>اضغط Start ثم أرسل الرمز <b class="num">${esc(tg.pair_code)}</b>.</li><li>صديقك يفعل الشيء نفسه من جواله.</li></ol>
-          <h3>الجوالات المرتبطة</h3>${tg.chats.length ? tg.chats.map((c) => `<div class="row spread chat"><span>${ic("phone", 16)} ${esc(c.name)}</span><button class="btn sm" data-rm="${esc(c.id)}">إزالة</button></div>`).join("") : '<p class="muted">لا يوجد جوال مرتبط بعد.</p>'}
+          <h3>الجوالات المرتبطة</h3>${tg.chats.length ? tg.chats.map((c) => `<div class="chat-row"><div class="row spread chat"><span>${ic("phone", 16)} ${esc(c.name)}</span><button class="btn sm" data-rm="${esc(c.id)}">إزالة</button></div>
+            <div class="tg-groups"><span class="muted small">يصله:</span>${[["gold", "الذهب"], ["forex", "الفوركس"], ["crypto", "الكريبتو"], ["meme", "الميم"], ["indices", "المؤشرات والأسهم"]].map(([g, t]) =>
+              `<label><input type="checkbox" data-tgg="${esc(c.id)}" value="${g}" ${!(c.groups || []).length || c.groups.includes(g) ? "checked" : ""}> ${t}</label>`).join("")}</div></div>`).join("") : '<p class="muted">لا يوجد جوال مرتبط بعد.</p>'}
           <div class="row mt"><button class="btn primary" id="tgTest" ${tg.chats.length ? "" : "disabled"}>${ic("send", 16)} أرسل إشعار تجربة</button></div>
           <p class="small muted mt">من الجوال يمكنك أيضاً أن ترسل للبوت: الذهب، الميم، الفوركس، الكريبتو، إشارات، تقرير، تشغيل، إيقاف.</p>`
         : `<ol class="steps-mini">
@@ -683,6 +735,8 @@
       const [k, key] = id.split(":");
       if (k === "st") return saveSettings({ styles: { [key]: on } });
       if (id === "sound") return saveSettings({ sound: on });
+      if (k === "x") return saveSettings({ [key]: on });
+      if (k === "q") return saveSettings({ quiet: { on } });
       if (id === "tunnel") { await api("/api/phone/tunnel", { method: "POST", body: { enabled: on } }); toast(on ? "يُجهَّز الرابط…" : "أُوقف الرابط"); return setTimeout(route, on ? 8000 : 300); }
       if (id === "lan") { await api("/api/phone/lan", { method: "POST", body: { enabled: on } }); return toast("سيُطبَّق عند فتح Aurivex من جديد"); }
       const map = { g: "groups", a: "alerts", s: "strategies" };
@@ -691,6 +745,31 @@
     $("#acctF").onsubmit = async (e) => { e.preventDefault(); const f = new FormData(e.target);
       try { await saveSettings({ balance: parseFloat(f.get("balance")), risk_pct: parseFloat(f.get("risk_pct")), daily_loss_pct: parseFloat(f.get("daily_loss_pct")), max_open_risk_pct: parseFloat(f.get("max_open_risk_pct")) }); toast("حُفظ الحساب"); } catch (err) { toast(err.message); } };
     $("#apr").onchange = (e) => saveSettings({ approach_atr: parseFloat(e.target.value) });
+    v.querySelectorAll(".pf-row").forEach((row) => row.querySelectorAll(".pf-b").forEach((b) => b.onclick = () => {
+      if (b.classList.contains("multi")) b.classList.toggle("on"); else { row.querySelectorAll(".pf-b").forEach((x) => x.classList.remove("on")); b.classList.add("on"); }
+    }));
+    $("#pfSave").onclick = async () => {
+      const pick = (k) => [...v.querySelectorAll(`[data-pf="${k}"] .pf-b.on`)].map((b) => b.dataset.v);
+      const risk = pick("risk")[0] || "balanced", exp = pick("exp")[0] || "new", styles = pick("style"), markets = pick("markets");
+      if (!styles.length || !markets.length) return toast("اختر أسلوباً واحداً وسوقاً واحداً على الأقل");
+      const R0 = { safe: [0.5, 80], balanced: [1, 65], bold: [2, 0] }[risk];
+      const acct = { risk_pct: R0[0], daily_loss_pct: exp === "new" ? 2 : 4, max_open_risk_pct: exp === "new" ? 2 : 5 };
+      const common = { min_quality: R0[1], styles: Object.fromEntries(["scalp", "day", "swing"].map((k) => [k, styles.includes(k)])),
+        confirm_entry: exp === "new", quiet: { on: exp === "new" } };
+      try {
+        await saveSettings(acct);
+        if (window.AurivexPhone) { window.AurivexPhone.setGroups(markets); await saveSettings(common); }
+        else await saveSettings({ ...common, groups: Object.fromEntries(["gold", "forex", "crypto", "meme", "indices"].map((k) => [k, markets.includes(k)])) });
+        try { await saveSettings({ profile: { risk, exp } }); } catch (_) {}
+        toast("طُبّق ملفك: " + { safe: "محافظ", balanced: "متوازن", bold: "جريء" }[risk] + "، " + styles.length + " أسلوب، " + markets.length + " أسواق", 4000);
+      } catch (err) { toast(err.message, 5000); }
+    };
+    $("#qFrom").onchange = (e) => saveSettings({ quiet: { from: +e.target.value } });
+    $("#qTo").onchange = (e) => saveSettings({ quiet: { to: +e.target.value } });
+    v.querySelectorAll("[data-tgg]").forEach((c) => c.onchange = async () => {
+      const id = c.dataset.tgg, groups = [...v.querySelectorAll(`[data-tgg="${id}"]:checked`)].map((x) => x.value);
+      try { await api("/api/telegram/chat/" + encodeURIComponent(id) + "/groups", { method: "POST", body: { groups } }); toast("حُفظت أسواق هذا الجوال"); } catch (err) { toast(err.message); }
+    });
     $("#mg").onchange = (e) => saveSettings({ min_grade: e.target.value });
     $("#mq").onchange = (e) => saveSettings({ min_quality: parseInt(e.target.value, 10) });
     if (P) {
@@ -699,12 +778,20 @@
       const up = P.updated();
       box.innerHTML = `<h2>${ic("phone")} هذا الجوال</h2>
         <p>${P.live ? '<b class="up">● متصل مباشرة بالكمبيوتر: تحكم كامل بكل الأزرار.</b>' : '<b class="muted">○ الكمبيوتر مطفأ: تعرض آخر نسخة من الكمبيوتر أو السحابة، والأسعار والشارت مباشرة. التغييرات تعمل عندما يكون Aurivex مفتوحاً على الكمبيوتر.</b>'}</p>
-        <p class="muted small">آخر تحديث وصل: <b>${up ? ago(up) : "—"}</b>.</p>
+        <p class="muted small">آخر تحديث وصل: <b>${up ? ago(up) : "—"}</b>. آخر فحص للجديد: <b>${P.diag().check ? ago(P.diag().check) : "—"}</b>.
+          إذن الإشعارات: <b class="${P.diag().perm === "granted" ? "up" : "down"}">${P.diag().perm === "granted" ? "مسموح ✓" : "غير مسموح: افتح إعدادات الجوال ← التطبيقات ← Aurivex ← الإشعارات ← سماح"}</b></p>
         <div class="row"><button class="btn primary" id="phTest">${ic("volume", 16)} جرّب إشعار Aurivex</button>
           <button class="btn" id="phRefresh">${ic("radar", 16)} حدّث الآن</button><button class="btn" id="phUnpair">فك الربط</button></div>
-        <p class="small muted">كل الشاشات والأزرار هنا نفسها التي على الكمبيوتر.</p>`;
+        <div class="tg-groups"><span class="muted small">إشعارات هذا الجوال:</span>${[["gold", "الذهب"], ["forex", "الفوركس"], ["crypto", "الكريبتو"], ["meme", "الميم"], ["indices", "المؤشرات والأسهم"]].map(([g, t]) =>
+          `<label><input type="checkbox" data-phg value="${g}" ${!P.groups().length || P.groups().includes(g) ? "checked" : ""}> ${t}</label>`).join("")}</div>
+        <label class="sw-row"><span class="sw-text"><b>قفل بالبصمة</b><span>يطلب بصمتك أو رمز الجوال عند فتح Aurivex</span></span>
+          <button type="button" role="switch" class="sw ${P.lockOn() ? "on" : ""}" id="phLock"><i></i></button></label>
+        ${P.update().newer ? `<p><b class="up">يوجد إصدار أحدث (${P.update().latest}).</b> ${P.update().url ? `<a class="btn sm primary" href="${P.update().url}">تنزيل التحديث</a>` : "افتح Aurivex على الكمبيوتر ليظهر رابط التحديث."}</p>` : `<p class="small muted">الإصدار ${P.update().version} (الأحدث).</p>`}
+        <p class="small muted">كل الشاشات والأزرار هنا نفسها التي على الكمبيوتر. ويدجت Aurivex: اضغط مطولاً على الشاشة الرئيسية للجوال ← الأدوات ← Aurivex.</p>`;
       v.querySelector(".control").prepend(box);
       $("#phTest").onclick = () => P.testNotification();
+      box.querySelectorAll("[data-phg]").forEach((c) => c.onchange = () => { P.setGroups([...box.querySelectorAll("[data-phg]:checked")].map((x) => x.value)); toast("حُفظت أسواق إشعارات هذا الجوال"); });
+      $("#phLock").onclick = async (e) => { const b = e.currentTarget, on = !b.classList.contains("on"); try { await P.setLock(on); b.classList.toggle("on", on); toast(on ? "فُعّل القفل بالبصمة" : "أُلغي القفل"); } catch (err) { toast(err.message || "لم يُفعَّل", 5000); } };
       $("#phRefresh").onclick = async () => { await P.refresh(); toast("تم التحديث"); route(); };
       $("#phUnpair").onclick = () => { if (confirm("فك ربط هذا الجوال؟")) P.unpair(); };
       v.querySelectorAll("#appPanel, #renderForm").forEach((x) => x.closest("section") && x.closest("section").classList.add("hidden"));
@@ -887,6 +974,11 @@
       symbol: sym, tf: tf0, instruments: instMap,
       load: (s2, t) => api(`/api/candles/${s2}/${t}?n=900`),
       quote: async (s2) => { const q = quotes.data[s2]; return q ? q.price : null; },
+      onAlert: async (s2, price) => {
+        const p2 = +Number(price).toPrecision(6);
+        if (!confirm(`تنبيه عندما يصل ${instMap[s2] ? instMap[s2].name_ar : s2} إلى ${p2}؟`)) return;
+        try { await api("/api/pricealerts", { method: "POST", body: { symbol: s2, price: p2 } }); toast("سيصلك تنبيه بصوت عند وصول السعر"); } catch (e) { toast(e.message, 5000); }
+      },
     });
     $("#apq").oninput = (e) => { const q = e.target.value.trim().toLowerCase(); v.querySelectorAll(".ap-row").forEach((r) => { r.style.display = !q || r.dataset.n.includes(q) ? "" : "none"; }); };
     v.querySelectorAll(".ap-row").forEach((r) => r.onclick = () => (location.hash = "#/chart/" + r.dataset.s));
@@ -934,8 +1026,27 @@
     return `<div class="msg bot alert-msg k-${esc(a.kind)}"><div class="bub">${ic(k, 16)}<b>${esc(a.title)}</b><p>${esc(a.body).replace(/\n/g, "<br>")}</p>
       ${a.signal_id ? `<button class="chat-card" data-sig="${esc(a.signal_id)}">${ic("bolt", 14)} بطاقة الصفقة</button>` : ""}<time>${new Date(a.ts * 1000).toLocaleString("ar-EG-u-nu-latn", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</time></div></div>`;
   }
+  VIEWS.reports = async (v) => {
+    const r = await api("/api/reports");
+    const rep = (x, title) => `<section class="panel"><h2>${title} <span class="muted small num">${x.n} صفقة · ${sgn(x.total_r)}R</span></h2>
+      ${x.strategies.length ? `<table class="sig-table"><thead><tr><th>الاستراتيجية</th><th>صفقات</th><th>فوز</th><th>الصافي</th><th>الملاحظة</th></tr></thead><tbody>
+        ${x.strategies.map((b) => `<tr><td><b>${esc(b.name_ar)}</b></td><td class="num">${b.n}</td><td class="num">${pct(b.win_rate)}</td><td class="num ${b.r >= 0 ? "up" : "down"}">${sgn(b.r)}R</td><td class="small">${esc(b.tips.join(" "))}</td></tr>`).join("")}</tbody></table>`
+        : '<p class="muted">لم تُغلق توصيات في هذه الفترة بعد.</p>'}</section>`;
+    const c = r.corr || { symbols: [] };
+    const cell = (x) => x == null ? "<td>—</td>" : `<td class="num" style="background:${x >= 0 ? `rgba(34,197,94,${Math.abs(x) * 0.45})` : `rgba(239,68,68,${Math.abs(x) * 0.45})`}">${x.toFixed(2)}</td>`;
+    const cot = r.cot || {};
+    v.innerHTML = `<div class="page-head"><h1>التقارير</h1><p class="muted">أخطاء الاستراتيجيات وما يُصلح، ومقارنة الشهر، وارتباط الأسواق، ومراكز الكبار في الذهب. يصلك تقرير الأسبوع كل أحد صباحاً.</p></div>
+      <div class="grid g2">${rep(r.week, "تقرير الأسبوع: الأخطاء وما يُصلح")}${rep(r.month, "مقارنة الشهر: الأقوى والأضعف")}</div>
+      <section class="panel mt"><h2>${ic("radar")} ارتباط الأسواق (${c.days || 60} يوماً)</h2><p class="muted small">قريب من +1: يتحركان معاً، فصفقتان فيهما بالاتجاه نفسه رهان واحد. قريب من −1: عكس بعضهما.</p>
+        <div class="table-wrap"><table class="corr"><thead><tr><th></th>${(c.names || []).map((n) => `<th>${esc(n)}</th>`).join("")}</tr></thead><tbody>
+        ${(c.names || []).map((n, i) => `<tr><th>${esc(n)}</th>${c.matrix[i].map(cell).join("")}</tr>`).join("")}</tbody></table></div></section>
+      <section class="panel mt"><h2>${ic("chart")} الذهب: مراكز كبار المضاربين (COT)</h2>
+        ${cot.error ? `<p class="muted">تعذّر جلب بيانات CFTC الآن.</p>` : `<p>آخر تقرير <b class="num">${esc(cot.date || "")}</b>: صافي مراكز الكبار <b class="num">${(cot.net || 0).toLocaleString("en-US")}</b> عقداً (${(cot.change || 0) >= 0 ? "+" : ""}${(cot.change || 0).toLocaleString("en-US")} عن الأسبوع السابق).</p>
+          <p>مؤشر الازدحام: <b class="num">${cot.index}/100</b> — ${esc(cot.verdict || "")}</p><p class="small muted">المصدر: هيئة تداول السلع الأمريكية (CFTC)، يصدر كل جمعة. قراءة مساعدة فقط، وليست إشارة دخول.</p>`}</section>`;
+  };
+
   VIEWS.roadmap = async (v) => {
-    const r = await fetch("/static/roadmap.json?v=" + Date.now()).then((x) => x.json());
+    const r = await fetch("/static/roadmap.json?v=" + (Date.now() + clockSkew * 1000)).then((x) => x.json());
     const all = r.groups.flatMap((g) => g.items);
     const n = (k) => all.filter((i) => i[0] === k).length;
     const tab = state.rmTab || "all";
@@ -961,7 +1072,7 @@
     bindSignalClicks(log);
     const send = async (text) => {
       if (!text.trim()) return;
-      log.insertAdjacentHTML("beforeend", chatBubble({ role: "me", text, ts: Date.now() / 1000 }));
+      log.insertAdjacentHTML("beforeend", chatBubble({ role: "me", text, ts: (Date.now() + clockSkew * 1000) / 1000 }));
       log.insertAdjacentHTML("beforeend", '<div class="msg bot typing"><div class="bub"><i></i><i></i><i></i></div></div>'); log.scrollTop = log.scrollHeight;
       try { const r = await api("/api/chat", { method: "POST", body: { text } }); log.querySelector(".typing")?.remove();
         r.messages.filter((m) => m.role === "bot").forEach((m) => log.insertAdjacentHTML("beforeend", chatBubble(m))); bindSignalClicks(log); log.scrollTop = log.scrollHeight; }
@@ -1066,7 +1177,7 @@
   VIEWS.journal = async (v) => {
     const j = await api("/api/journal");
     const opts = Object.values(state.instruments).map((i) => `<option value="${i.symbol}">${esc(i.name_ar)}</option>`).join("");
-    const now = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+    const now = new Date((Date.now() + clockSkew * 1000) - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16);
     v.innerHTML = `<div class="grid g4"><div class="card kpi"><div class="label">صفقات حقيقية</div><div class="value">${j.n}</div></div>
       <div class="card kpi"><div class="label">نسبة الفوز</div><div class="value num">${j.n ? pct(j.win_rate) : "—"}</div></div>
       <div class="card kpi"><div class="label">صافي الربح</div><div class="value num ${j.total_pnl >= 0 ? "up" : "down"}">$${fx(j.total_pnl)}</div></div>
@@ -1175,6 +1286,7 @@
 
   VIEWS.ledger = async (v) => {
     const d = await api("/api/ledger");
+    setTimeout(() => { if (!window.AurivexPhone && !v.querySelector("#ledPrint")) v.insertAdjacentHTML("afterbegin", '<div class="row mb"><a class="btn" id="ledPrint" href="/api/ledger/print" target="_blank">تصدير السجل PDF (طباعة)</a></div>'); }, 0);
     const t = d.track_record;
     v.innerHTML = `<div class="grid g3"><div class="card kpi"><div class="label">سلامة السجل</div><div class="value ${d.verify.ok ? "up" : "down"}">${d.verify.ok ? "✓ سليم" : "✕ تم العبث"}</div><div class="sub">${d.verify.entries} قيد مختوم</div></div>
       <div class="card kpi"><div class="label">نسبة الفوز الحقيقية (بعد النشر)</div><div class="value num">${t.n ? pct(t.win_rate) : "—"}</div><div class="sub">${t.n} إشارة مغلقة</div></div>
@@ -1200,13 +1312,19 @@
     }).catch(() => {});
   };
 
+  document.addEventListener("click", async (ev) => {
+    if (!ev.target.closest || !ev.target.closest("#scanNow")) return;
+    try { await api("/api/engine/scan", { method: "POST" }); toast("بدأ المسح الآن"); } catch (err) { toast(err.message, 5000); }
+  });
   VIEWS.settings = async (v) => {
     const e = await api("/api/engine");
     const sc = e.state.scan, va = e.state.validation;
     v.innerHTML = `<div class="grid g2"><div class="card"><h2>المحرك</h2>
         <p>آخر مسح: <b>${sc.last_cycle ? ago(sc.last_cycle) : "لم يكتمل بعد"}</b> · المدة ${sc.last_duration ?? "—"} ث · كل ${Math.round(e.scan_interval / 60)} دقائق</p>
-        <p>المختبر: ${va.running ? `يعمل (${va.done}/${va.total})` : "متوقف"}${va.errors ? ` · ${va.errors} أخطاء` : ""}</p>
-        <p class="small muted">فرق ساعة جهازك عن الوقت الحقيقي: <span class="num">${Math.round(e.clock_offset / 60)}</span> دقيقة (Aurivex يصححه تلقائياً).</p>
+        <p>المختبر: ${va.running ? `يختبر الآن (${va.done}/${va.total})` : `جاهز ✓${va.finished_at ? ` · آخر اختبار شامل ${ago(va.finished_at)}` : ""}`}${va.errors ? ` · ${va.errors} أخطاء` : ""}</p>
+        <p class="small muted">الماسح الأساسي هو السحابة: كل 5 دقائق، والكمبيوتر شغّال أو مطفأ. وهذا الكمبيوتر يمسح أيضاً لشاشته.</p>
+        <div class="row"><button class="btn primary" id="scanNow">${ic("radar", 16)} امسح الآن</button></div>
+        ${Math.abs(e.clock_offset || 0) > 120 ? `<p class="small" style="color:var(--warn)">ساعة هذا الكمبيوتر متأخرة ${Math.round(Math.abs(e.clock_offset) / 60)} دقيقة. Aurivex يستعمل الوقت الحقيقي من الإنترنت، ولتصحيح ساعة ويندوز نفسها شغّل «إصلاح ساعة الجهاز» من مجلد Aurivex على سطح المكتب.</p>` : ""}
         ${sc.errors && sc.errors.length ? `<p class="small down">${sc.errors.map(esc).join("<br>")}</p>` : ""}
         <button class="btn" id="scanNow" ${sc.running ? "disabled" : ""}>امسح الأسواق الآن</button></div>
       <div class="card"><h2>المظهر والحساب</h2><form id="profF" class="row mb"><input name="display" maxlength="40" value="${esc(state.user.display || "")}" aria-label="اسمك" style="max-width:200px"><button class="btn sm">حفظ الاسم</button></form><div class="row"><button class="btn" id="tDark">داكن (سبَج)</button><button class="btn" id="tLight">فاتح (عاجي)</button></div>
@@ -1267,13 +1385,13 @@
       const busy = e.state.scan.running || e.state.validation.running;
       $("#engineBadge").innerHTML = `<span class="dot ${busy ? "busy" : ""}"></span>${e.state.validation.running ? `المختبر ${e.state.validation.done}/${e.state.validation.total}` : e.state.scan.running ? "يمسح الأسواق…" : "المحرك يعمل"}
         <div class="faint">آخر مسح ${e.state.scan.last_cycle ? ago(e.state.scan.last_cycle) : "—"}</div>`;
-      state.now = Date.now() / 1000 + e.clock_offset;
+      if (e.clock_offset != null) clockSkew = e.clock_offset; state.now = realNow();
       $("#clock").textContent = new Date(state.now * 1000).toISOString().slice(11, 16) + " UTC";
     } catch (_) {}
   }
   async function boot() {
     let st;
-    try { st = await fetch("/api/status", { cache: "no-store" }).then((r) => r.json()); }
+    try { st = await fetch("/api/status", { cache: "no-store" }).then((r) => r.json()); clockSkew = +st.clock_offset || 0; }
     catch (_) {
       // server not up yet (just started, or the black window was closed): say so and retry
       document.body.insertAdjacentHTML("beforeend", '<div id="offline" class="login"><div class="login-card" style="text-align:center"><div class="logo" dir="ltr">AURIVEX</div><p>جارٍ الاتصال بمحرك Aurivex…</p><p class="muted small">إذا طال الانتظار، تأكد أن نافذة Aurivex السوداء مفتوحة، أو شغّل الاختصار من سطح المكتب.</p></div></div>');

@@ -135,20 +135,26 @@ def _loop() -> None:
         _stop.wait(INTERVAL)
 
 
+# Cloud first (owner, 2026-12-11): the free cloud scan is the one source for the phones and Telegram,
+# every 5 minutes, whether the PC is on or off. The PC app stays a full local terminal.
+CLOUD_PRIMARY = True
+
+
 def _feed_loop() -> None:
     """Phone feed: check every minute, publish only when the phone-relevant content changed."""
     from . import feed
     _stop.wait(20)
     while not _stop.is_set():
-        try:
-            feed.publish_repo()
-        except Exception:
-            log.warning("phone feed failed", exc_info=True)
-        try:
-            from . import mirror
-            mirror.publish_repo()
-        except Exception:
-            log.warning("phone screens failed", exc_info=True)
+        if not CLOUD_PRIMARY:
+            try:
+                feed.publish_repo()
+            except Exception:
+                log.warning("phone feed failed", exc_info=True)
+            try:
+                from . import mirror
+                mirror.publish_repo()
+            except Exception:
+                log.warning("phone screens failed", exc_info=True)
         _stop.wait(60)
 
 
@@ -161,6 +167,8 @@ def start() -> None:
     _thread = threading.Thread(target=_loop, name="aurivex-cloudsync", daemon=True)
     _thread.start()
     threading.Thread(target=_feed_loop, name="aurivex-phone-feed", daemon=True).start()
+    from . import remote
+    threading.Thread(target=remote.laptop_loop, args=(_stop,), name="aurivex-phone-control", daemon=True).start()
 
 
 def stop_and_release() -> None:

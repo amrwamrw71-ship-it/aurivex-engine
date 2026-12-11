@@ -24,7 +24,7 @@ BASE = ["/api/me", "/api/overview", "/api/signals?status=active", "/api/signals?
         "/api/calendar?impact=Medium", "/api/calendar?impact=Low", "/api/ledger", "/api/lab", "/api/notrade",
         "/api/newcoins", "/api/settings", "/api/riskstate", "/api/calibration", "/api/instruments", "/api/chat",
         "/api/paper", "/api/journal", "/api/scanner", "/api/engine", "/api/telegram", "/api/whatsapp",
-        "/api/alerts?since=0", "/api/quotes", "/api/prices", "/api/users"]
+        "/api/alerts?since=0", "/api/quotes", "/api/prices", "/api/users", "/api/reports", "/api/pricealerts"]
 QUICK = ["الذهب", "الميم", "الكريبتو", "الفوركس", "المؤشرات", "إشارات", "تقرير", "مخاطري", "عملات جديدة", "مساعدة"]
 SKIP_LOCAL = {"/api/phone", "/api/phoneapp", "/api/cloudhost", "/api/users"}   # laptop-only panels
 
@@ -77,7 +77,20 @@ def build() -> dict:
             chat._log = real_log
     finally:
         api.app.dependency_overrides.pop(api.current_user, None)
-    return {"v": 1, "ts": clock.now(), "responses": out, "remote": _remote(u)}
+    from . import remote as _rm
+    return {"v": 1, "ts": clock.now(), "responses": out, "remote": _remote(u), "apk": _apk(), "relay": {"url": _rm.RELAY, "topic": _rm.topic()}}
+
+
+def _apk() -> dict | None:
+    """The newest phone app built on the laptop (the phone offers to update when it is newer)."""
+    try:
+        from .config import ROOT
+        g = (ROOT / "mobile" / "android" / "app" / "build.gradle").read_text(encoding="utf-8")
+        import re
+        v = re.search(r'versionName "([^"]+)"', g).group(1)
+        return {"version": v, "path": "/dl/Aurivex-Android.apk"} if (ROOT / "mobile" / "dist" / "Aurivex-Android.apk").exists() else None
+    except Exception:
+        return None
 
 
 def _remote(u: dict) -> dict | None:
