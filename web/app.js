@@ -698,15 +698,16 @@
       box.className = "panel app-panel";
       const up = P.updated();
       box.innerHTML = `<h2>${ic("phone")} هذا الجوال</h2>
-        <p class="muted small">الشاشات نفسها التي على الكمبيوتر. آخر تحديث وصل: <b>${up ? ago(up) : "—"}</b>. الأسعار والشارت مباشرة من السوق.</p>
+        <p>${P.live ? '<b class="up">● متصل مباشرة بالكمبيوتر: تحكم كامل بكل الأزرار.</b>' : '<b class="muted">○ الكمبيوتر مطفأ: تعرض آخر نسخة من الكمبيوتر أو السحابة، والأسعار والشارت مباشرة. التغييرات تعمل عندما يكون Aurivex مفتوحاً على الكمبيوتر.</b>'}</p>
+        <p class="muted small">آخر تحديث وصل: <b>${up ? ago(up) : "—"}</b>.</p>
         <div class="row"><button class="btn primary" id="phTest">${ic("volume", 16)} جرّب إشعار Aurivex</button>
           <button class="btn" id="phRefresh">${ic("radar", 16)} حدّث الآن</button><button class="btn" id="phUnpair">فك الربط</button></div>
-        <p class="small muted">رصيدك ونسبة المخاطرة في «حسابك وحجم الصفقة» أدناه تُحفظ على هذا الجوال فقط، فيرى كل واحد منكما اللوت المناسب لحسابه. باقي الأزرار تُغيَّر من الكمبيوتر.</p>`;
+        <p class="small muted">كل الشاشات والأزرار هنا نفسها التي على الكمبيوتر.</p>`;
       v.querySelector(".control").prepend(box);
       $("#phTest").onclick = () => P.testNotification();
       $("#phRefresh").onclick = async () => { await P.refresh(); toast("تم التحديث"); route(); };
       $("#phUnpair").onclick = () => { if (confirm("فك ربط هذا الجوال؟")) P.unpair(); };
-      v.querySelectorAll("#appPanel, #waPanel, #renderForm").forEach((x) => x.closest("section") && x.closest("section").classList.add("hidden"));
+      v.querySelectorAll("#appPanel, #renderForm").forEach((x) => x.closest("section") && x.closest("section").classList.add("hidden"));
     }
     const apBox = P ? null : $("#appPanel");
     if (apBox) api("/api/phoneapp").then((a) => {

@@ -24,7 +24,7 @@ BASE = ["/api/me", "/api/overview", "/api/signals?status=active", "/api/signals?
         "/api/calendar?impact=Medium", "/api/calendar?impact=Low", "/api/ledger", "/api/lab", "/api/notrade",
         "/api/newcoins", "/api/settings", "/api/riskstate", "/api/calibration", "/api/instruments", "/api/chat",
         "/api/paper", "/api/journal", "/api/scanner", "/api/engine", "/api/telegram", "/api/whatsapp",
-        "/api/alerts?since=0", "/api/quotes", "/api/prices"]
+        "/api/alerts?since=0", "/api/quotes", "/api/prices", "/api/users"]
 QUICK = ["الذهب", "الميم", "الكريبتو", "الفوركس", "المؤشرات", "إشارات", "تقرير", "مخاطري", "عملات جديدة", "مساعدة"]
 SKIP_LOCAL = {"/api/phone", "/api/phoneapp", "/api/cloudhost", "/api/users"}   # laptop-only panels
 
@@ -77,7 +77,26 @@ def build() -> dict:
             chat._log = real_log
     finally:
         api.app.dependency_overrides.pop(api.current_user, None)
-    return {"v": 1, "ts": clock.now(), "responses": out}
+    return {"v": 1, "ts": clock.now(), "responses": out, "remote": _remote(u)}
+
+
+def _remote(u: dict) -> dict | None:
+    """Laptop only: the live link + a phone session, so the phone controls the real app while the laptop runs."""
+    if os.environ.get("AURIVEX_CLOUD") or os.environ.get("AURIVEX_STATE_DIR"):
+        return None
+    try:
+        from . import auth, tunnel
+        url = tunnel.state.get("url")
+        if not url:
+            return None
+        tok = db.kv_get("phone_session")
+        ok = tok and db.q1("SELECT 1 AS x FROM sessions WHERE token=? AND expires_at>?", (tok, time.time() + 86400))
+        if not ok:
+            tok = auth.session_for_user(u["id"])
+            db.kv_set("phone_session", tok)
+        return {"url": url, "token": tok}
+    except Exception:
+        return None
 
 
 def _digest(m: dict) -> str:
