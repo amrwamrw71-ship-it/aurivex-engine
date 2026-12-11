@@ -13,11 +13,11 @@ from ..config import INSTRUMENT_MAP, Instrument
 from .providers import get_provider
 
 # Cache TTL per timeframe (seconds) — the "quota guardian": never re-download within the TTL.
-TTL = {"5m": 60, "15m": 120, "1h": 300, "4h": 900, "1d": 3600}
-BARS = {"5m": 8000, "15m": 6000, "1h": 12000, "4h": 4000, "1d": 2500}
+TTL = {"1m": 30, "30m": 180, "1w": 6 * 3600, "5m": 60, "15m": 120, "1h": 300, "4h": 900, "1d": 3600}
+BARS = {"1m": 1500, "30m": 3000, "1w": 600, "5m": 8000, "15m": 6000, "1h": 12000, "4h": 4000, "1d": 2500}
 if os.environ.get("AURIVEX_LIGHT"):  # cloud scanner: just enough history for live signals
-    BARS = {"5m": 900, "15m": 900, "1h": 1000, "4h": 700, "1d": 450}
-MAX_STALENESS = {"5m": 4 * 300, "15m": 3 * 900, "1h": 3 * 3600, "4h": 3 * 14400, "1d": 4 * 86400}
+    BARS = {"1m": 600, "30m": 900, "1w": 300, "5m": 900, "15m": 900, "1h": 1000, "4h": 700, "1d": 450}
+MAX_STALENESS = {"1m": 6 * 60, "30m": 3 * 1800, "1w": 9 * 86400, "5m": 4 * 300, "15m": 3 * 900, "1h": 3 * 3600, "4h": 3 * 14400, "1d": 4 * 86400}
 
 
 @dataclass

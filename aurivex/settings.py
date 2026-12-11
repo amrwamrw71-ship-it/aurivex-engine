@@ -19,6 +19,7 @@ ALERT_KINDS = {
     "manage": "TP1: أغلق النصف وانقل الوقف إلى الدخول",
     "cancel": "إلغاء التوصية إذا بطلت شروطها قبل الدخول",
     "brief": "الملخص اليومي صباحاً (الأسواق الأجهز، الأخبار، مزاج الكريبتو)",
+    "health": "تنبيه عند أي عطل (تيليجرام، مصادر البيانات، الماسح السحابي)",
 }
 
 
@@ -27,6 +28,7 @@ def defaults() -> dict:
     return {
         "scanner_on": True,
         "groups": {g: True for g in SCAN_GROUPS},
+        "styles": {"scalp": True, "day": True, "swing": True},
         "strategies": {k: True for k in STRATEGIES},
         "alerts": {k: True for k in ALERT_KINDS},
         "sound": True,
@@ -34,6 +36,7 @@ def defaults() -> dict:
         "min_grade": "C",        # publish only signals whose strategy grade is at least this
         "balance": 1000.0,       # account size used for the suggested lot in every alert
         "risk_pct": 1.0,         # % of the balance lost if the stop is hit
+        "min_quality": 0,        # send only signals with a quality score at least this (0 = all that pass)
         "daily_loss_pct": 3.0,   # stop taking trades for the day after losing this % of the balance
         "max_open_risk_pct": 3.0,  # total risk of all open trades together
     }
@@ -65,6 +68,8 @@ def update(patch: dict) -> dict:
             cur[k] = min(1e9, max(10.0, float(v)))
         elif k == "risk_pct":
             cur[k] = min(5.0, max(0.1, float(v)))
+        elif k == "min_quality":
+            cur[k] = int(min(95, max(0, float(v))))
         elif k in ("daily_loss_pct", "max_open_risk_pct"):
             cur[k] = min(20.0, max(0.5, float(v)))
         elif k == "min_grade" and v in ("A", "B", "C"):
@@ -82,8 +87,17 @@ def enabled_symbols(s: dict | None = None) -> set[str]:
     return out
 
 
-def scan_allowed(symbol: str, strategy: str, grade: str, s: dict | None = None) -> bool:
+def style_allows(tf: str, s: dict) -> bool:
+    from .config import STYLE_TFS
+    styles = s.get("styles") or {}
+    owners = [st for st, tfs in STYLE_TFS.items() if tf in tfs]
+    return not owners or any(styles.get(st, True) for st in owners)
+
+
+def scan_allowed(symbol: str, strategy: str, grade: str, s: dict | None = None, tf: str | None = None) -> bool:
     s = s or get()
+    if tf and not style_allows(tf, s):
+        return False
     if not s["scanner_on"] or symbol not in enabled_symbols(s):
         return False
     if not s["strategies"].get(strategy, True):

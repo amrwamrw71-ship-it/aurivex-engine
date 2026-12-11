@@ -107,7 +107,10 @@ def sync_once() -> bool:
         cloud.export(tmp)
         tg = notify.tg_config()
         Path(tmp, "telegram.json").write_text(json.dumps({"chats": [str(x["id"]) for x in tg["chats"]]}), encoding="utf-8")
-        files = {n: Path(tmp, n).read_bytes() for n in ("validations.json", "settings.json", "users.json", "telegram.json")}
+        from . import feed
+        Path(tmp, "phone.json").write_text(json.dumps({"code": feed.phone_code()}), encoding="utf-8")
+        files = {n: Path(tmp, n).read_bytes() for n in ("validations.json", "settings.json", "users.json", "telegram.json",
+                                                          "phone.json", "dynamic.json")}
     h = hashlib.sha1(b"".join(files[n] for n in sorted(files))).hexdigest()
     if hashes.get("bundle") != h and put_bytes(repo, "state/bundle.enc", vault.seal_files(files), "sync state"):
         hashes["bundle"] = h
@@ -132,13 +135,27 @@ def _loop() -> None:
         _stop.wait(INTERVAL)
 
 
+def _feed_loop() -> None:
+    """Phone feed: check every minute, publish only when the phone-relevant content changed."""
+    from . import feed
+    _stop.wait(20)
+    while not _stop.is_set():
+        try:
+            feed.publish_repo()
+        except Exception:
+            log.warning("phone feed failed", exc_info=True)
+        _stop.wait(60)
+
+
 def start() -> None:
     global _thread
-    if _thread and _thread.is_alive():
+    from .config import PREVIEW
+    if PREVIEW or (_thread and _thread.is_alive()):
         return
     _stop.clear()
     _thread = threading.Thread(target=_loop, name="aurivex-cloudsync", daemon=True)
     _thread.start()
+    threading.Thread(target=_feed_loop, name="aurivex-phone-feed", daemon=True).start()
 
 
 def stop_and_release() -> None:

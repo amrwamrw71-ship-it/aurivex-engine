@@ -41,8 +41,10 @@ def export(out_dir: str) -> dict:
         r["data"] = json.dumps({k: d[k] for k in ("strategy", "objective", "stats", "gate", "grade", "live_params") if k in d})
         slim.append(r)
     users = db.q("SELECT username, display, pw_hash, salt, created_at FROM users ORDER BY id")
+    dyn = db.kv_get("dynamic_coins", []) or []
     files = {"validations.json": json.dumps(slim, ensure_ascii=False, sort_keys=True),
              "users.json": json.dumps(users, ensure_ascii=False, sort_keys=True),
+             "dynamic.json": json.dumps(dyn, ensure_ascii=False, sort_keys=True),
              "settings.json": json.dumps(settings.get(), ensure_ascii=False, sort_keys=True)}
     for name, txt in files.items():
         (out / name).write_text(txt, encoding="utf-8")
@@ -67,6 +69,12 @@ def _import_state(cdir: Path) -> None:
             c.execute("INSERT INTO validations(key,symbol,timeframe,strategy,objective,grade,passed,data,updated_at) "
                       "VALUES(?,?,?,?,?,?,?,?,?)", (r["key"], r["symbol"], r["timeframe"], r["strategy"], r["objective"],
                                                     r["grade"], r["passed"], r["data"], r["updated_at"]))
+    if (cdir / "dynamic.json").exists():
+        db.kv_set("dynamic_coins", json.loads((cdir / "dynamic.json").read_text(encoding="utf-8")))
+        from . import newcoins
+        newcoins.load_dynamic()
+    if (cdir / "phone.json").exists():
+        os.environ["AURIVEX_PHONE_CODE"] = json.loads((cdir / "phone.json").read_text(encoding="utf-8")).get("code", "")
     if (cdir / "settings.json").exists():
         settings.update(json.loads((cdir / "settings.json").read_text(encoding="utf-8")))
     token = os.environ.get("TG_TOKEN", "")
@@ -124,6 +132,14 @@ def run(cloud_dir: str) -> int:
     pricewatch.check_once()
     db.conn().execute("PRAGMA wal_checkpoint(TRUNCATE)")
     changed = _digest() != before
+    state_dir = os.environ.get("AURIVEX_STATE_DIR")
+    if state_dir and os.environ.get("AURIVEX_PHONE_CODE"):
+        try:
+            from . import feed
+            if feed.publish_files(state_dir, source="cloud"):
+                changed = True
+        except Exception as e:
+            print(f"phone feed failed: {type(e).__name__}")
     print(f"scanned {len(jobs)} market/timeframes, published {n_pub}, state changed: {changed}")
     if os.environ.get("GITHUB_OUTPUT"):
         with open(os.environ["GITHUB_OUTPUT"], "a") as fh:

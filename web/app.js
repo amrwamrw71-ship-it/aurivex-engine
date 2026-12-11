@@ -94,14 +94,17 @@
     { id: "home", ic: "home", t: "مركز التحكم", b: "الرئيسية" },
     { id: "watch", ic: "radar", t: "رصد الأسواق", b: "الرصد" },
     { id: "signals", ic: "bolt", t: "الإشارات", b: "الإشارات" },
-    { id: "chart", ic: "chart", t: "الرسم البياني" },
+    { id: "markets", ic: "chart", t: "الأسواق المباشرة", b: "الأسواق" },
+    { id: "chart", ic: "chart", t: "منصة التحليل" },
+    { id: "chat", ic: "send", t: "المحادثة" },
+    { id: "coins", ic: "radar", t: "العملات الجديدة" },
     { id: "calendar", ic: "calendar", t: "التقويم الاقتصادي" },
     { group: "حساباتي" },
     { id: "paper", ic: "paper", t: "التداول التجريبي" },
     { id: "journal", ic: "journal", t: "سجل صفقاتي الحقيقية" },
     { id: "risk", ic: "shield", t: "أدوات المخاطر" },
     { group: "الإثبات" },
-    { id: "ledger", ic: "chain", t: "السجل المختوم", b: "السجل" },
+    { id: "ledger", ic: "chain", t: "السجل المختوم" },
     { id: "lab", ic: "flask", t: "مختبر الاستراتيجيات" },
     { id: "notrade", ic: "ban", t: "لماذا لا صفقة؟" },
     { group: "النظام" },
@@ -110,6 +113,7 @@
     { id: "health", ic: "shield", t: "صحة البيانات والخدمة" },
     { id: "settings", ic: "gear", t: "الإعدادات" },
     { id: "guide", ic: "book", t: "دليل الاستخدام" },
+    { id: "roadmap", ic: "flask", t: "خارطة التطوير (78 اقتراحاً)" },
     { id: "more", ic: "sliders", t: "كل الصفحات", hidden: true, b: "المزيد" },
   ];
   function buildNav() {
@@ -321,7 +325,7 @@
   function nextDecision(o) {
     const off = (state.settings || {}).scanner_on === false;
     const rank = (x) => ({ A: 3, B: 2, C: 1 }[x.grade] || 0) + (x.score || 0);
-    const best = [...o.active].sort((a, b) => rank(b) - rank(a))[0];
+    const best = [...o.active].filter((x) => x.rr >= 1).sort((a, b) => rank(b) - rank(a))[0];
     const quick = `<div class="quick"><a href="#/watch/gold">${ic("radar", 16)} رصد الذهب</a><a href="#/watch/forex">${ic("radar", 16)} الفوركس</a>
       <a href="#/watch/crypto">${ic("radar", 16)} الكريبتو</a><a href="#/watch/meme">${ic("bolt", 16)} الميم</a><a href="#/control">${ic("sliders", 16)} التشغيل والتنبيهات</a></div>`;
     if (best) {
@@ -390,7 +394,7 @@
         <td><span class="cell-sym">${badge(sg.symbol)}<b>${esc(sg.name_ar)}</b></span></td>
         <td><span class="dir-pill ${sg.direction === 1 ? "buy" : "sell"}">${sg.direction === 1 ? "BUY" : "SELL"}</span></td>
         <td class="num">${px(sg.symbol, sg.entry)}</td><td class="num down">${px(sg.symbol, sg.stop)}</td><td class="num up">${px(sg.symbol, tp1)}</td>
-        <td class="num up">${px(sg.symbol, sg.tp2 != null ? sg.tp2 : sg.target)}</td><td class="num">1:${sg.rr}</td><td>${qBadge(sg.quality)}</td><td class="num">${esc(sg.timeframe)}</td>
+        <td class="num up">${px(sg.symbol, sg.tp2 != null ? sg.tp2 : sg.target)}</td><td class="num">${sg.rr < 1 && !closed ? `<span class="tag down" title="صدرت قبل قاعدة: الربح لا يقل عن الخسارة. لا تدخلها">1:${sg.rr} قديمة</span>` : `1:${sg.rr}`}</td><td>${qBadge(sg.quality)}</td><td class="num">${esc(sg.timeframe)}</td>
         <td>${closed && sg.status !== "ACTIVE" ? `<span class="tag ${sg.outcome === "win" ? "up" : "down"}">${sg.outcome === "win" ? "ربح" : "خسارة"} <span class="num">${sgn(sg.r_result)}R</span></span>` : `<span class="muted small">${ago(sg.published_at)}</span>`}</td></tr>`; }).join("")}
       </tbody></table>`;
   }
@@ -404,8 +408,10 @@
     const near = nn.filter((e) => e.minutes <= 120);
     const off = (state.settings || {}).scanner_on === false;
     const rank = (x) => ({ A: 3, B: 2, C: 1 }[x.grade] || 0) + (x.score || 0);
-    const best = [...o.active].sort((a, b) => rank(b) - rank(a))[0];
-    v.innerHTML = `${tickerStrip(o.weather)}
+    const best = [...o.active].filter((x) => x.rr >= 1).sort((a, b) => rank(b) - rank(a))[0];
+    let probs = [];
+    try { probs = (await api("/api/problems")).problems; } catch (_) {}
+    v.innerHTML = `${probs.map((p) => `<div class="banner bad">${ic("alert", 16)}<span><b>${esc(p.title)}</b> ${esc(p.body)}</span></div>`).join("")}${tickerStrip(o.weather)}
       ${near.length ? `<div class="banner warn">${ic("alert", 16)}<span><b>خبر قوي قريب:</b> ${near.map((e) => `«${esc(e.title_ar)}» (${esc(e.currency_ar)}) ${e.minutes >= 0 ? "بعد " + e.minutes + " د" : "صدر قبل " + -e.minutes + " د"}`).join("، ")}. التوصيات متوقفة على الأسواق المتأثرة.</span></div>` : ""}
       <div class="term">
         <section class="term-main panel">
@@ -588,6 +594,14 @@
         <button class="btn ${s.scanner_on ? "" : "primary"} big" id="scanToggle">${ic(s.scanner_on ? "x" : "power", 16)} ${s.scanner_on ? "إيقاف الماسح" : "تشغيل الماسح"}</button>
       </section>
 
+      <section class="panel mt"><h2>${ic("target")} أسلوب التداول</h2>
+        <p class="muted small">اختر الأساليب التي تريد توصياتها. الذهب يعمل على الثلاثة معاً، وعملات الميم على السكالبينج والمضاربة اليومية.</p>
+        <div class="grid g3">${Object.entries({ scalp: ["سكالبينج", "5 و15 دقيقة: دخول وخروج سريع"], day: ["مضاربة يومية", "15 دقيقة وساعة: صفقات خلال اليوم"], swing: ["سوينج", "4 ساعات ويوم: صفقات لعدة أيام"] })
+          .map(([k, [t, h]]) => sw("st:" + k, (s.styles || {})[k] !== false, t, h)).join("")}</div>
+        <label class="sw-row"><span class="sw-text"><b>التوصيات القوية فقط</b><span>لا ترسل إلا التوصيات التي تقييم جودتها هذا الحد أو أعلى</span></span>
+          <select id="mq" style="width:auto">${[[0, "كل ما يجتاز الفحوص"], [65, "جيدة فأعلى (65+)"], [80, "ممتازة فقط (80+)"]].map(([v2, t]) => `<option value="${v2}" ${(s.min_quality || 0) == v2 ? "selected" : ""}>${t}</option>`).join("")}</select></label>
+      </section>
+
       <div class="grid g2 mt">
         <section class="panel"><h2>${ic("radar")} الأسواق التي يمسحها</h2>
           ${d.groups.map((g) => sw("g:" + g.id, s.groups[g.id], esc(g.name_ar), `${g.count} سوق${g.id === "meme" ? " · سكالبينج سريع على 5 و15 دقيقة" : ""}`)).join("")}
@@ -617,6 +631,10 @@
         <label class="sw-row"><span class="sw-text"><b>أقل درجة تُنشر</b><span>A: الأقوى إحصائياً فقط. C: كل ما اجتاز البوابة.</span></span>
           <select id="mg" style="width:auto">${["A", "B", "C"].map((g) => `<option ${s.min_grade === g ? "selected" : ""}>${g}</option>`).join("")}</select></label>
       </section>
+
+      <section class="panel mt app-panel" id="appPanel"></section>
+
+      <section class="panel mt" id="waPanel"></section>
 
       <section class="panel mt" id="tgPanel"><h2>${ic("phone")} الإشعارات على جوالك وجوال صديقك (تيليجرام)</h2>
         ${tg.configured ? `<p>البوت: <b class="num">@${esc(tg.bot)}</b> ${tg.polling ? '<span class="tag up">متصل</span>' : '<span class="tag warn">يتصل…</span>'}</p>
@@ -661,6 +679,7 @@
     $("#scanToggle").onclick = async () => { await saveSettings({ scanner_on: !s.scanner_on }); toast(!s.scanner_on ? "شغّلت الماسح" : "أوقفت الماسح"); route(); };
     bindSwitches(v, async (id, on) => {
       const [k, key] = id.split(":");
+      if (k === "st") return saveSettings({ styles: { [key]: on } });
       if (id === "sound") return saveSettings({ sound: on });
       if (id === "tunnel") { await api("/api/phone/tunnel", { method: "POST", body: { enabled: on } }); toast(on ? "يُجهَّز الرابط…" : "أُوقف الرابط"); return setTimeout(route, on ? 8000 : 300); }
       if (id === "lan") { await api("/api/phone/lan", { method: "POST", body: { enabled: on } }); return toast("سيُطبَّق عند فتح Aurivex من جديد"); }
@@ -671,6 +690,39 @@
       try { await saveSettings({ balance: parseFloat(f.get("balance")), risk_pct: parseFloat(f.get("risk_pct")), daily_loss_pct: parseFloat(f.get("daily_loss_pct")), max_open_risk_pct: parseFloat(f.get("max_open_risk_pct")) }); toast("حُفظ الحساب"); } catch (err) { toast(err.message); } };
     $("#apr").onchange = (e) => saveSettings({ approach_atr: parseFloat(e.target.value) });
     $("#mg").onchange = (e) => saveSettings({ min_grade: e.target.value });
+    $("#mq").onchange = (e) => saveSettings({ min_quality: parseInt(e.target.value, 10) });
+    const apBox = $("#appPanel");
+    if (apBox) api("/api/phoneapp").then((a) => {
+      apBox.innerHTML = `<h2>${ic("phone")} تطبيق Aurivex للجوال (أندرويد)</h2>
+        <div class="grid g2">
+          <div><span class="muted small">رمز الجوال: يُكتب مرة واحدة في التطبيق (لك ولصديقك)</span>
+            <div class="code-big num" dir="ltr">${esc(a.code)}</div>
+            <button class="btn sm" id="copyCode">${ic("check", 14)} نسخ الرمز</button></div>
+          <div>${a.apk ? `<p>ملف التطبيق جاهز: <b class="num">Aurivex-Android.apk</b> <span class="muted">(${a.apk_mb} م.ب · ${ago(a.apk_built)})</span></p>` : '<p class="muted">ملف التطبيق غير موجود بعد.</p>'}
+            <div class="row"><button class="btn primary" id="sendApk" ${a.apk && a.tg_phones ? "" : "disabled"}>${ic("phone", 16)} أرسل التطبيق إلى تيليجرام${a.tg_phones ? ` (${a.tg_phones} جوال)` : ""}</button>
+              <button class="btn" id="pubFeed">${ic("radar", 16)} حدّث الجوال الآن</button></div>
+            <p class="small muted">${a.last_publish ? "آخر تحديث وصل للجوال: " + ago(a.last_publish) : "يتحدث الجوال تلقائياً كل دقيقة عند وجود جديد."}${a.error ? ` · <span class="down">${esc(a.error)}</span>` : ""}</p></div>
+        </div>
+        <ol class="steps-mini"><li>اضغط «أرسل التطبيق إلى تيليجرام»، أو انسخ الملف من مجلد Aurivex على سطح المكتب إلى الجوال.</li>
+          <li>على الجوال افتح الملف ثم «تثبيت». إذا طلب إذناً فاسمح بالتثبيت من هذا المصدر.</li>
+          <li>افتح Aurivex واكتب رمز الجوال أعلاه، ثم اسمح بالإشعارات.</li>
+          <li>من «الإعدادات» في التطبيق اضغط «جرّب» لتسمع صوت Aurivex. صديقك يفعل الشيء نفسه بالرمز نفسه.</li></ol>
+        <p class="small muted">يعمل والكمبيوتر مطفأ: الماسح السحابي ينشر للجوال كل 5 دقائق، والجوال يفحص في الخلفية كل 15 دقيقة تقريباً ويرن بصوت Aurivex.</p>`;
+      const cc = $("#copyCode"); if (cc) cc.onclick = () => navigator.clipboard.writeText(a.code).then(() => toast("نُسخ الرمز"));
+      const sa = $("#sendApk"); if (sa) sa.onclick = async () => { sa.disabled = true; sa.textContent = "يرسل…"; try { const r = await api("/api/phoneapp/send", { method: "POST" }); toast(`أُرسل التطبيق إلى ${r.sent} جوال عبر تيليجرام`, 5000); } catch (err) { toast(err.message, 6000); } route(); };
+      const pf = $("#pubFeed"); if (pf) pf.onclick = async () => { pf.disabled = true; try { const r = await api("/api/phoneapp/publish", { method: "POST" }); toast(r.ok ? "وصل التحديث إلى الجوال" : "تعذّر التحديث الآن", 4000); } catch (err) { toast(err.message, 5000); } route(); };
+    }).catch(() => {});
+    const waBox = $("#waPanel");
+    if (waBox) api("/api/whatsapp").then((w) => {
+      waBox.innerHTML = `<h2>${ic("phone")} واتساب (اختياري)</h2>
+        ${w.phones.length ? `<p>مرتبط: ${w.phones.map((p) => `<b class="num">${esc(p.phone)}</b>`).join("، ")} <button class="btn sm" id="waClear">إلغاء الربط</button></p>` : ""}
+        <ol class="steps-mini"><li>افتح موقع <b class="num">callmebot.com</b> ← قسم WhatsApp، وخذ رقم البوت الحالي من هناك واحفظه في جهات اتصالك.</li>
+          <li>أرسل له من واتساب: <b class="num">I allow callmebot to send me messages</b></li><li>سيرد عليك بمفتاح (APIKEY). اكتب رقمك والمفتاح هنا:</li></ol>
+        <form id="waForm" class="row"><input name="phone" dir="ltr" placeholder="+9665xxxxxxx" style="max-width:200px"><input name="apikey" dir="ltr" placeholder="APIKEY" style="max-width:160px"><button class="btn primary">${ic("check", 16)} اربط واتساب</button></form>
+        <p class="small muted">خدمة مجانية للاستخدام الشخصي من طرف ثالث، ترسل نصاً فقط. تيليجرام وإشعارات التطبيق تبقى الأساس.</p>`;
+      const f = $("#waForm"); if (f) f.onsubmit = async (e) => { e.preventDefault(); const fd = new FormData(f); try { const r = await api("/api/whatsapp", { method: "POST", body: { phone: fd.get("phone"), apikey: fd.get("apikey") } }); toast(r.sent ? "رُبط واتساب ووصلتك رسالة تجربة" : "حُفظ، لكن رسالة التجربة لم تصل. تأكد من المفتاح", 5000); route(); } catch (err) { toast(err.message, 5000); } };
+      const c = $("#waClear"); if (c) c.onclick = async () => { await api("/api/whatsapp", { method: "DELETE" }); route(); };
+    }).catch(() => {});
     $("#tAlert").onclick = () => api("/api/alerts/test", { method: "POST" }).then(pollAlerts);
     $("#nPerm").onclick = async () => { if ("Notification" in window) { await Notification.requestPermission(); route(); } };
     const f = $("#tgForm");
@@ -710,7 +762,7 @@
     const el = document.createElement("div");
     el.className = "alert-card k-" + a.kind;
     el.innerHTML = a.kind === "new_signal" ? `<div class="ac-ic">${hallmark({ id: a.signal_id, grade: "", status: "ACTIVE" }, 40, true)}</div>
-      <div class="ac-body"><b>${esc(a.title)}</b><p>${esc(a.body).replace(/\n/g, "<br>")}</p></div><button class="icon-btn ac-x" aria-label="إغلاق">${ic("x", 14)}</button>` : `<div class="ac-ic">${ic(a.kind === "in_zone" ? "check" : a.kind === "approach" ? "clock" : a.kind === "outcome" ? "target" : a.kind === "news" ? "alert" : "bolt", 20)}</div>
+      <div class="ac-body"><b>${esc(a.title)}</b><p>${esc(a.body).replace(/\n/g, "<br>")}</p></div><button class="icon-btn ac-x" aria-label="إغلاق">${ic("x", 14)}</button>` : `<div class="ac-ic">${ic(a.kind === "health" ? "alert" : a.kind === "cancel" ? "x" : a.kind === "in_zone" ? "check" : a.kind === "approach" ? "clock" : a.kind === "outcome" ? "target" : a.kind === "news" ? "alert" : "bolt", 20)}</div>
       <div class="ac-body"><b>${esc(a.title)}</b><p>${esc(a.body).replace(/\n/g, "<br>")}</p></div><button class="icon-btn ac-x" aria-label="إغلاق">${ic("x", 14)}</button>`;
     el.querySelector(".ac-x").onclick = (e) => { e.stopPropagation(); el.remove(); };
     if (a.signal_id) el.onclick = () => { openSignal(a.signal_id); el.remove(); };
@@ -774,50 +826,145 @@
     draw();
   };
 
+  // ------------------------------------------------------------ analysis platform (pro chart)
+  const CLASS_AR = { metal: "المعادن", forex: "الفوركس", crypto: "الكريبتو", meme: "الميم", index: "المؤشرات", stock: "الأسهم", etf: "الصناديق", commodity: "السلع" };
+  let chartInst = null;
   VIEWS.chart = async (v, arg) => {
-    const [sym = "XAUUSD", tf = "4h"] = (arg || "").split(":").filter(Boolean).length ? arg.split(":") : ["XAUUSD", "4h"];
-    const opts = Object.values(state.instruments).map((i) => `<option value="${i.symbol}" ${i.symbol === sym ? "selected" : ""}>${esc(i.name_ar)} (${i.symbol})</option>`).join("");
-    v.innerHTML = `<div class="row mb"><select id="cs" style="width:auto">${opts}</select>
-      <div class="tabs" style="margin:0">${["5m", "15m", "1h", "4h", "1d"].map((t) => `<button data-tf="${t}" class="${t === tf ? "on" : ""}">${t}</button>`).join("")}</div></div>
-      <div class="grid" style="grid-template-columns:minmax(0,1fr) 300px" id="cwrap"><div class="card pad0"><div class="chart-box" id="cbox"></div></div><div id="cside"></div></div>`;
-    if (window.innerWidth < 860) $("#cwrap").style.gridTemplateColumns = "1fr";
-    $("#cs").onchange = (e) => (location.hash = `#/chart/${e.target.value}:${tf}`);
-    v.querySelectorAll("[data-tf]").forEach((b) => b.onclick = () => (location.hash = `#/chart/${sym}:${b.dataset.tf}`));
-    const d = await api(`/api/chart/${sym}/${tf}`);
-    const el = $("#cbox");
-    const ch = LightweightCharts.createChart(el, {
-      layout: { background: { color: "transparent" }, textColor: cssVar("--text-2"), fontFamily: "JetBrains Mono, monospace" },
-      grid: { vertLines: { color: cssVar("--line") }, horzLines: { color: cssVar("--line") } },
-      rightPriceScale: { borderColor: cssVar("--line") }, timeScale: { borderColor: cssVar("--line"), timeVisible: true },
-      crosshair: { mode: 0 },
+    let [sym = localStorage.getItem("aurivex-chart-sym") || "XAUUSD", tf0] = (arg || "").split(":");
+    if (!state.instruments[sym]) sym = "XAUUSD";
+    localStorage.setItem("aurivex-chart-sym", sym);
+    const ins = Object.values(state.instruments);
+    const groups = {};
+    ins.forEach((i) => (groups[i.asset_class] = groups[i.asset_class] || []).push(i));
+    v.innerHTML = `<div class="ap">
+      <aside class="ap-list panel pad0"><div class="ap-search"><input id="apq" placeholder="ابحث: ذهب، BTC، يورو…" autocomplete="off"></div>
+        <div id="apl">${Object.entries(groups).map(([k, arr]) => `<div class="ap-g">${CLASS_AR[k] || k}</div>${arr.map((i) => `<button class="ap-row ${i.symbol === sym ? "on" : ""}" data-s="${esc(i.symbol)}" data-n="${esc((i.name_ar + " " + i.name_en + " " + i.symbol).toLowerCase())}">${badge(i.symbol)}<span class="ap-n">${esc(i.name_ar)}</span><span class="ap-p num" data-qp="${esc(i.symbol)}">—</span><span class="ap-c num" data-qc="${esc(i.symbol)}"></span></button>`).join("")}`).join("")}</div></aside>
+      <section class="ap-main panel"><header class="ap-title"><div class="row">${badge(sym)}<h2>${esc(state.instruments[sym].name_ar)}</h2><span class="muted num small">${esc(sym)}</span></div><div id="apv" class="row"></div></header>
+        <div id="cp" class="cp-host"></div></section></div>`;
+    const quotes = { data: {} };
+    const pullQuotes = async () => {
+      try { quotes.data = await api("/api/quotes"); } catch (_) { return; }
+      Object.entries(quotes.data).forEach(([k, q]) => {
+        const pe = v.querySelector(`[data-qp="${k}"]`), ce = v.querySelector(`[data-qc="${k}"]`);
+        if (pe) { const old = pe.textContent; pe.textContent = px(k, q.price); if (old !== "—" && old !== pe.textContent) { pe.classList.remove("flash-up", "flash-dn"); void pe.offsetWidth; pe.classList.add(q.price >= parseFloat(old.replace(/,/g, "")) ? "flash-up" : "flash-dn"); } }
+        if (ce) { ce.textContent = (q.chg >= 0 ? "+" : "") + q.chg.toFixed(2) + "%"; ce.className = "ap-c num " + (q.chg >= 0 ? "up" : "down"); }
+      });
+    };
+    pullQuotes();
+    const qt = setInterval(() => { if (!location.hash.startsWith("#/chart")) return clearInterval(qt); pullQuotes(); }, 10000);
+    if (chartInst) chartInst.destroy();
+    const instMap = Object.fromEntries(ins.map((i) => [i.symbol, i]));
+    chartInst = ChartPro.mount($("#cp"), {
+      symbol: sym, tf: tf0, instruments: instMap,
+      load: (s2, t) => api(`/api/candles/${s2}/${t}?n=900`),
+      quote: async (s2) => { const q = quotes.data[s2]; return q ? q.price : null; },
     });
-    state.charts.push(ch);
-    const up = cssVar("--up"), down = cssVar("--down");
-    const cs = ch.addCandlestickSeries({ upColor: up, downColor: down, wickUpColor: up, wickDownColor: down, borderVisible: false,
-      priceFormat: { type: "price", precision: dec(sym), minMove: Math.pow(10, -dec(sym)) } });
-    cs.setData(d.candles);
-    [["ema20", cssVar("--info")], ["ema50", cssVar("--brand")], ["ema200", cssVar("--text-3")]].forEach(([k, c]) => {
-      const s = ch.addLineSeries({ color: c, lineWidth: 1, priceLineVisible: false, lastValueVisible: false }); s.setData(d[k]);
-    });
-    const t0 = d.candles.length ? d.candles[0].time : 0;
-    const markers = d.signals.map((s) => ({ time: Math.floor(new Date(s.bar_time).getTime() / 1000), position: s.direction === 1 ? "belowBar" : "aboveBar",
-      color: s.direction === 1 ? up : down, shape: s.direction === 1 ? "arrowUp" : "arrowDown", text: s.grade })).filter((m) => m.time >= t0).sort((a, b) => a.time - b.time);
-    cs.setMarkers(markers);
-    d.signals.filter((s) => s.status === "ACTIVE").forEach((s) => {
-      cs.createPriceLine({ price: s.entry, color: cssVar("--brand"), lineWidth: 1, lineStyle: 2, title: "دخول" });
-      cs.createPriceLine({ price: s.stop, color: down, lineWidth: 1, lineStyle: 2, title: "وقف" });
-      cs.createPriceLine({ price: s.target, color: up, lineWidth: 1, lineStyle: 2, title: "هدف" });
-    });
-    ch.timeScale().fitContent();
-    new ResizeObserver(() => ch.applyOptions({ width: el.clientWidth, height: el.clientHeight })).observe(el);
-    const w = d.weather;
-    $("#cside").innerHTML = `<div class="card"><div class="row spread"><b>${esc(w.name_ar || sym)}</b><span class="tag"><span class="status-dot s-${esc(w.status)}"></span> ${esc(w.label)}</span></div>
-      <div class="num" style="font-size:22px;margin:6px 0">${w.price != null ? px(sym, w.price) : "—"}</div>
-      <div class="small muted">${esc(w.regime_ar || "")} · RSI ${w.rsi != null ? fx(w.rsi, 0) : "—"} · ADX ${w.adx != null ? fx(w.adx, 0) : "—"}</div>
-      <ul class="small" style="padding-inline-start:18px">${(w.reasons || []).map((r) => `<li>${esc(r)}</li>`).join("")}</ul>
-      <div class="small muted">المتوسطات: <span style="color:var(--info)">20</span> · <span class="brand">50</span> · <span class="faint">200</span></div></div>
-      <h3>إشارات هذا الإطار</h3><div class="grid">${d.signals.slice(0, 6).map(signalCard).join("") || '<div class="card empty small">لا توجد إشارات</div>'}</div>`;
-    bindSignalClicks($("#cside"));
+    $("#apq").oninput = (e) => { const q = e.target.value.trim().toLowerCase(); v.querySelectorAll(".ap-row").forEach((r) => { r.style.display = !q || r.dataset.n.includes(q) ? "" : "none"; }); };
+    v.querySelectorAll(".ap-row").forEach((r) => r.onclick = () => (location.hash = "#/chart/" + r.dataset.s));
+    try {
+      const w = await api("/api/watch?group=all");
+      const x = w.items.find((i) => i.symbol === sym);
+      if (x && $("#apv")) $("#apv").innerHTML = `<span class="tag"><span class="status-dot s-${esc(x.status)}"></span> ${esc(x.label || "")}</span><span class="tag">الجاهزية <b class="num">${fx(x.readiness, 1)}</b>/10</span>${x.bias ? `<span class="tag ${x.bias === 1 ? "up" : "down"}">${x.bias === 1 ? "ميل للشراء" : "ميل للبيع"}</span>` : ""}`;
+    } catch (_) {}
+  };
+
+  // ------------------------------------------------------------ live markets
+  VIEWS.markets = async (v) => {
+    const ins = Object.values(state.instruments);
+    const groups = {};
+    ins.forEach((i) => (groups[i.asset_class] = groups[i.asset_class] || []).push(i));
+    v.innerHTML = `<p class="muted mb">أسعار مباشرة لكل الأسواق، تتحدث كل 10 ثوانٍ. اضغط أي سوق لفتح منصة التحليل.</p>
+      ${Object.entries(groups).map(([k, arr]) => `<section class="mk-sec"><h2>${CLASS_AR[k] || k}</h2><div class="mk-grid">${arr.map((i) => `<a class="mk-card" href="#/chart/${esc(i.symbol)}">
+        <div class="row">${badge(i.symbol)}<div><b>${esc(i.name_ar)}</b><div class="faint small num">${esc(i.symbol)}</div></div></div>
+        <div class="mk-px num" data-qp="${esc(i.symbol)}">—</div><div class="mk-row"><span class="num" data-qc="${esc(i.symbol)}"></span><span class="faint small num" data-qr="${esc(i.symbol)}"></span></div></a>`).join("")}</div></section>`).join("")}`;
+    const pull = async () => {
+      let q; try { q = await api("/api/quotes"); } catch (_) { return; }
+      Object.entries(q).forEach(([k, x]) => {
+        const pe = v.querySelector(`[data-qp="${k}"]`), ce = v.querySelector(`[data-qc="${k}"]`), re = v.querySelector(`[data-qr="${k}"]`);
+        if (pe) { const old = pe.textContent; pe.textContent = px(k, x.price); if (old !== "—" && old !== pe.textContent) { pe.classList.remove("flash-up", "flash-dn"); void pe.offsetWidth; pe.classList.add(x.price >= parseFloat(old.replace(/,/g, "")) ? "flash-up" : "flash-dn"); } }
+        if (ce) { ce.textContent = (x.chg >= 0 ? "▲ " : "▼ ") + Math.abs(x.chg).toFixed(2) + "%"; ce.className = "num " + (x.chg >= 0 ? "up" : "down"); }
+        if (re && x.high != null) re.textContent = `${px(k, x.low)} – ${px(k, x.high)}`;
+      });
+    };
+    await pull();
+    const t = setInterval(() => { if (!location.hash.startsWith("#/markets")) return clearInterval(t); pull(); }, 10000);
+  };
+
+  // ------------------------------------------------------------ chat
+  function chatBubble(m) {
+    const cards = (m.cards || []).map((c) => {
+      if (c.type === "signal") return `<button class="chat-card" data-sig="${esc(c.id)}">${ic("bolt", 16)} افتح بطاقة الصفقة</button>`;
+      if (c.type === "market") return `<a class="chat-mk" href="#/chart/${esc(c.symbol)}">${badge(c.symbol)}<div><b>${esc(c.name_ar)}</b><div class="small muted">${esc((c.why || [])[0] || "")}</div></div>
+        <div class="chat-mk-r"><b class="num">${c.price != null ? px(c.symbol, c.price) : "—"}</b><span class="small">الجاهزية <b class="num">${fx(c.ready, 1)}</b></span>${c.bias ? `<span class="tag ${c.bias === 1 ? "up" : "down"}">${c.bias === 1 ? "ميل للشراء" : "ميل للبيع"}</span>` : ""}</div></a>`;
+      return "";
+    }).join("");
+    return `<div class="msg ${m.role === "me" ? "me" : "bot"}"><div class="bub"><p>${esc(m.text).replace(/\n/g, "<br>")}</p>${cards}<time>${new Date(m.ts * 1000).toLocaleTimeString("ar-EG-u-nu-latn", { hour: "2-digit", minute: "2-digit" })}</time></div></div>`;
+  }
+  function alertBubble(a) {
+    const k = { new_signal: "bolt", in_zone: "check", approach: "clock", manage: "target", outcome: "chain", news: "alert", health: "alert", cancel: "x" }[a.kind] || "bell";
+    return `<div class="msg bot alert-msg k-${esc(a.kind)}"><div class="bub">${ic(k, 16)}<b>${esc(a.title)}</b><p>${esc(a.body).replace(/\n/g, "<br>")}</p>
+      ${a.signal_id ? `<button class="chat-card" data-sig="${esc(a.signal_id)}">${ic("bolt", 14)} بطاقة الصفقة</button>` : ""}<time>${new Date(a.ts * 1000).toLocaleString("ar-EG-u-nu-latn", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</time></div></div>`;
+  }
+  VIEWS.roadmap = async (v) => {
+    const r = await fetch("/static/roadmap.json?v=" + Date.now()).then((x) => x.json());
+    const all = r.groups.flatMap((g) => g.items);
+    const n = (k) => all.filter((i) => i[0] === k).length;
+    const tab = state.rmTab || "all";
+    v.innerHTML = `<div class="page-head"><h1>خارطة التطوير</h1>
+        <p class="muted">${all.length} اقتراحاً مرتبة في ${r.groups.length} أقسام. <b class="up">${n("done")} تعمل الآن</b>، و${n("next")} في الدفعة التالية، و${n("later")} لاحقاً، و${n("ok")} لا تُفعَّل إلا بموافقتك (تكلفة أو تداول حقيقي).</p></div>
+      <div class="seg-tabs">${[["all", "الكل"], ["done", "يعمل الآن"], ["next", "التالي"], ["later", "لاحقاً"], ["ok", "يحتاج موافقتك"]].map(([k, t]) => `<button data-rt="${k}" class="${k === tab ? "on" : ""}">${t}</button>`).join("")}</div>
+      <div class="rm-grid">${r.groups.map((g) => { const items = g.items.filter((i) => tab === "all" || i[0] === tab); if (!items.length) return "";
+        const d = g.items.filter((i) => i[0] === "done").length;
+        return `<section class="panel rm-card"><div class="row spread"><h2>${esc(g.title)}</h2><span class="muted small num">${d}/${g.items.length}</span></div>
+          <div class="rm-bar"><i style="width:${Math.round(d / g.items.length * 100)}%"></i></div>
+          <ul class="rm-list">${items.map(([k, t, h]) => `<li class="rm-${k}"><span class="rm-chip">${esc(r.legend[k])}</span><div><b>${esc(t)}</b><span>${esc(h)}</span></div></li>`).join("")}</ul></section>`; }).join("")}</div>`;
+    v.querySelectorAll("[data-rt]").forEach((b) => b.onclick = () => { state.rmTab = b.dataset.rt; VIEWS.roadmap(v); });
+  };
+
+  VIEWS.chat = async (v) => {
+    const d = await api("/api/chat");
+    const items = [...d.messages.map((m) => ({ ts: m.ts, html: chatBubble(m) })), ...d.alerts.filter((a) => a.title).map((a) => ({ ts: a.ts, html: alertBubble(a) }))].sort((x, y) => x.ts - y.ts);
+    v.innerHTML = `<div class="chat">
+      <div class="chat-log" id="clog">${items.map((x) => x.html).join("") || '<div class="empty-row">هنا تصلك التوصيات والتنبيهات كرسائل. اكتب سؤالك بالأسفل، مثلاً «الذهب».</div>'}</div>
+      <div class="chat-quick">${["الذهب", "الميم", "الكريبتو", "الفوركس", "إشارات", "تقرير", "مخاطري", "عملات جديدة"].map((q) => `<button data-q="${q}">${q}</button>`).join("")}</div>
+      <form class="chat-in" id="cform"><input id="cin" placeholder="اكتب: الذهب، بيتكوين، إشارات، تقرير…" autocomplete="off" maxlength="300"><button class="btn primary">${ic("send", 16)} إرسال</button></form></div>`;
+    const log = $("#clog"); log.scrollTop = log.scrollHeight;
+    bindSignalClicks(log);
+    const send = async (text) => {
+      if (!text.trim()) return;
+      log.insertAdjacentHTML("beforeend", chatBubble({ role: "me", text, ts: Date.now() / 1000 }));
+      log.insertAdjacentHTML("beforeend", '<div class="msg bot typing"><div class="bub"><i></i><i></i><i></i></div></div>'); log.scrollTop = log.scrollHeight;
+      try { const r = await api("/api/chat", { method: "POST", body: { text } }); log.querySelector(".typing")?.remove();
+        r.messages.filter((m) => m.role === "bot").forEach((m) => log.insertAdjacentHTML("beforeend", chatBubble(m))); bindSignalClicks(log); log.scrollTop = log.scrollHeight; }
+      catch (e) { log.querySelector(".typing")?.remove(); toast(e.message); }
+    };
+    $("#cform").onsubmit = (e) => { e.preventDefault(); const t = $("#cin").value; $("#cin").value = ""; send(t); };
+    v.querySelectorAll("[data-q]").forEach((b) => b.onclick = () => send(b.dataset.q));
+  };
+
+  // ------------------------------------------------------------ new coin monitor
+  VIEWS.coins = async (v) => {
+    const draw = async () => {
+      const d = await api("/api/newcoins");
+      const rows = d.rows || [];
+      v.innerHTML = `<section class="panel"><div class="row spread"><div><h2>${ic("radar")} مراقب العملات الجديدة والميم</h2>
+          <p class="muted small" style="margin:4px 0 0">يفحص كل 6 ساعات أنشط العملات على Binance التي لا نتابعها بعد. الموثوقة تدخل النظام تلقائياً (حد أقصى ${d.max})، ويختبرها المختبر قبل أي إشارة.</p></div>
+          <button class="btn primary" id="cscan">${ic("scan", 16)} افحص الآن</button></div>
+        ${d.ts ? `<p class="small faint">آخر فحص ${ago(d.ts)}</p>` : '<p class="small muted">لم يكتمل أول فحص بعد. اضغط «افحص الآن» (يأخذ دقيقة تقريباً).</p>'}</section>
+        <div class="coin-grid mt">${rows.map((r) => `<article class="coin-card v-${esc(r.verdict)}">
+          <header><div class="row"><span class="sym-badge c-${esc(r.cls)}">${esc(r.base.slice(0, 5))}</span><div><b>${esc(r.base)}</b><div class="small faint">${r.cls === "meme" ? "عملة ميم" : "عملة مشفرة"}${r.trending ? " · رائجة الآن" : ""}</div></div></div>
+            <div class="coin-score"><b class="num">${r.score}</b><small>/100</small></div></header>
+          <div class="coin-verdict">${esc(r.verdict_ar)}</div>
+          <div class="coin-px"><b class="num">${Number(r.price).toPrecision(5)}</b><span class="num ${r.chg24 >= 0 ? "up" : "down"}">${r.chg24 >= 0 ? "+" : ""}${Number(r.chg24).toFixed(1)}%</span></div>
+          <ul>${r.good.slice(0, 3).map((g) => `<li class="ok">${ic("check", 13)} ${esc(g)}</li>`).join("")}${r.bad.slice(0, 3).map((g) => `<li class="no">${ic("x", 13)} ${esc(g)}</li>`).join("")}</ul>
+          <footer>${r.added ? `<span class="tag up">داخل النظام</span><button class="btn sm" data-rm="${esc(r.symbol)}">إخراج</button>` : r.verdict === "risky" ? '<span class="tag down">لن تُضاف لحمايتك</span>' : `<button class="btn sm" data-add="${esc(r.symbol)}">${ic("check", 14)} أدخلها النظام</button>`}</footer>
+        </article>`).join("")}</div>
+        ${(d.dynamic || []).length ? `<p class="small muted mt">داخل النظام الآن: ${d.dynamic.map((x) => esc(x.name_en)).join("، ")}</p>` : ""}`;
+      $("#cscan").onclick = async (e) => { e.target.disabled = true; e.target.textContent = "يفحص… (دقيقة)"; try { await api("/api/newcoins/scan", { method: "POST" }); toast("اكتمل الفحص"); } catch (err) { toast(err.message, 5000); } draw(); };
+      v.querySelectorAll("[data-add]").forEach((b) => b.onclick = async () => { try { await api("/api/newcoins/add", { method: "POST", body: { symbol: b.dataset.add } }); toast("أُضيفت، وسيختبرها المختبر"); state.instruments = Object.fromEntries((await api("/api/instruments")).map((i) => [i.symbol, i])); draw(); } catch (err) { toast(err.message, 5000); } });
+      v.querySelectorAll("[data-rm]").forEach((b) => b.onclick = async () => { if (!confirm("إخراج هذه العملة من النظام؟")) return; await api("/api/newcoins/remove", { method: "POST", body: { symbol: b.dataset.rm } }); draw(); });
+    };
+    await draw();
   };
 
   VIEWS.calendar = async (v) => {

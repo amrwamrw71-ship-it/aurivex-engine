@@ -66,7 +66,7 @@ STRATEGIES: dict[str, StrategyInfo] = {
 }
 
 PARAM_GRID = [
-    {"r_target": r, "sl_mult": s} for r in (0.8, 1.0, 1.5, 2.0) for s in (1.0, 1.5)
+    {"r_target": r, "sl_mult": s} for r in (1.0, 1.25, 1.5, 2.0) for s in (1.0, 1.5)
 ]
 
 

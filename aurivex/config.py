@@ -9,6 +9,8 @@ ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = Path(os.environ.get("AURIVEX_DATA_DIR", ROOT / "data"))
 DATA_DIR.mkdir(parents=True, exist_ok=True)
 DB_PATH = Path(os.environ.get("AURIVEX_DB", DATA_DIR / "aurivex.db"))
+# A preview/test copy (AURIVEX_PREVIEW=1) never talks to the outside: no Telegram, WhatsApp, GitHub or tunnel.
+PREVIEW = os.environ.get("AURIVEX_PREVIEW") == "1"
 WEB_DIR = ROOT / "web"
 
 
@@ -73,6 +75,23 @@ INSTRUMENTS: list[Instrument] = [
 ]
 INSTRUMENT_MAP = {i.symbol: i for i in INSTRUMENTS}
 
+def add_instrument(inst: "Instrument") -> bool:
+    """Runtime market (e.g. a new coin approved by the coin monitor). Lists are shared by reference."""
+    if inst.symbol in INSTRUMENT_MAP:
+        return False
+    INSTRUMENTS.append(inst)
+    INSTRUMENT_MAP[inst.symbol] = inst
+    return True
+
+
+def remove_instrument(symbol: str) -> bool:
+    inst = INSTRUMENT_MAP.pop(symbol, None)
+    if inst is None:
+        return False
+    INSTRUMENTS[:] = [i for i in INSTRUMENTS if i.symbol != symbol]
+    return True
+
+
 # One-click watch groups ("رصد") used by the Watch screen, the CLI and the plugin skills.
 WATCH_GROUPS: dict[str, dict] = {
     "gold": {"name_ar": "الذهب والمعادن", "symbols": ["XAUUSD", "XAGUSD"]},
@@ -95,8 +114,13 @@ def group_symbols(group: str) -> list[str]:
 # Macro reference series (not traded, used by the cross-asset agent)
 DXY_SYMBOL = "DX-Y.NYB"
 
-TIMEFRAMES = ["5m", "15m", "1h", "4h", "1d"]
-HIGHER_TF = {"5m": "15m", "15m": "1h", "1h": "4h", "4h": "1d", "1d": "1d"}
+TIMEFRAMES = ["1m", "5m", "15m", "30m", "1h", "4h", "1d", "1w"]          # charts: all of them
+HIGHER_TF = {"1m": "5m", "5m": "15m", "15m": "1h", "30m": "4h", "1h": "4h", "4h": "1d", "1d": "1d", "1w": "1w"}
+
+# Trading styles (the owner picks which to receive): which timeframes each style trades on.
+STYLE_TFS = {"scalp": ["5m", "15m"], "day": ["15m", "1h"], "swing": ["4h", "1d"]}
+STYLE_AR = {"scalp": "سكالبينج (5 و15 دقيقة)", "day": "مضاربة يومية (15 دقيقة وساعة)", "swing": "سوينج (4 ساعات ويوم)"}
+MULTI_STYLE = {"XAUUSD"}   # gold trades every style: scalp, day and swing
 SCAN_TIMEFRAMES = ["1h", "4h"]   # live signal timeframes
 
 # Scalping (meme coins): fast in/out on 5m and 15m bars, on top of the usual 1h/4h.
@@ -106,6 +130,8 @@ SCALP_TFS = ["5m", "15m"]
 
 def timeframes_for(symbol: str, base: list[str]) -> list[str]:
     inst = INSTRUMENT_MAP[symbol]
+    if symbol in MULTI_STYLE:
+        return ["5m", "15m", "1h", "4h", "1d"]
     if inst.asset_class in SCALP_CLASSES:
         return SCALP_TFS + [t for t in base if t not in SCALP_TFS and t != "1d"]
     return base

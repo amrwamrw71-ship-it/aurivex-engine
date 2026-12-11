@@ -283,6 +283,31 @@ def candle_agent(row, d: int) -> Vote:
     return Vote("candle", name, 0, 0.8, False, f"إغلاق متوسط ({pos:.0%} من مدى الشمعة).")
 
 
+def crypto_regime_agent(symbol: str, asset_class: str, d: int, btc_trend: int | None) -> Vote:
+    """Altcoins and meme coins follow Bitcoin: buying them while BTC falls (or selling while it rises)
+    fights the tide."""
+    name = "وكيل نظام الكريبتو (البيتكوين)"
+    if asset_class not in ("crypto", "meme") or symbol == "BTCUSD" or btc_trend is None:
+        return Vote("btc", name, 0, 1.2, False, "غير منطبق على هذا السوق.")
+    if btc_trend == 0:
+        return Vote("btc", name, 0, 1.2, False, "البيتكوين بلا اتجاه واضح على 4 ساعات.")
+    v = 1 if btc_trend == d else -1
+    return Vote("btc", name, v, 1.2, False,
+                f"البيتكوين {'صاعد' if btc_trend == 1 else 'هابط'} على 4 ساعات، وهذا {'يدعم' if v == 1 else 'يعاكس'} الصفقة.")
+
+
+def cooldown_agent(recent: list[dict], now: float, hours: float = 24) -> Vote:
+    """Circuit breaker per strategy+market: after 3 losses in a row, pause it for a day (the market
+    may have changed character; the lab re-checks it daily)."""
+    name = "وكيل التبريد (بعد خسائر متتالية)"
+    last3 = recent[:3]
+    if len(last3) == 3 and all(r["outcome"] == "loss" for r in last3) and now - (last3[0]["closed_at"] or 0) < hours * 3600:
+        left = hours - (now - last3[0]["closed_at"]) / 3600
+        return Vote("cooldown", name, -1, 1.0, True,
+                    f"آخر 3 إشارات لهذه الاستراتيجية على هذا السوق خسرت. متوقفة {left:.0f} ساعة أخرى حتى يهدأ السوق.")
+    return Vote("cooldown", name, 1, 0.5, True, "لا سلسلة خسائر حديثة لهذه الاستراتيجية هنا.")
+
+
 def decide(votes: list[Vote]) -> dict:
     """Chief Intelligence Agent: combine votes into a decision."""
     blocked = [v for v in votes if v.mandatory and v.vote < 0]

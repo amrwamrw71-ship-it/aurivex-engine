@@ -50,6 +50,7 @@ jobs:
           AURIVEX_LIGHT: "1"
           AURIVEX_FORCE: ${{ inputs.force && '1' || '' }}
           AURIVEX_CLOUD_TFS: "all"
+          AURIVEX_STATE_DIR: state
           TG_TOKEN: ${{ secrets.TG_TOKEN }}
         run: |
           python -m aurivex.vault unpack state work > /dev/null
@@ -62,7 +63,7 @@ jobs:
           python -m aurivex.vault pack state work > /dev/null
           git config user.name "aurivex-cloud"
           git config user.email "aurivex-cloud@users.noreply.github.com"
-          git add state/cloud-db.enc
+          git add state/cloud-db.enc state/feed.enc state/ping.json 2>/dev/null || git add state/cloud-db.enc
           git diff --cached --quiet && exit 0
           git commit -qm "scan"
           git pull -q --rebase -X theirs || true

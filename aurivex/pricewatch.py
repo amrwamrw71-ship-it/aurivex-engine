@@ -13,7 +13,7 @@ import threading
 import time
 
 from . import clock, db, notify, settings
-from .config import INSTRUMENT_MAP
+from .config import MIN_RR, INSTRUMENT_MAP
 from .data.providers import last_price
 
 log = logging.getLogger("aurivex.pricewatch")
@@ -93,6 +93,8 @@ def check_once() -> None:
         px = prices[sym]
         if px is None or not sig.get("entry_zone"):
             continue
+        if (sig.get("rr") or 0) < MIN_RR:
+            continue  # published before the reward >= risk rule: never prompt an entry for it
         alert, state[sig["id"]] = step(sig, px, state.get(sig["id"], {}), s["approach_atr"])
         if alert == "approach":
             notify.approach(sig, px)

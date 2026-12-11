@@ -7,7 +7,7 @@ from .indicators import enrich
 from .regime import regime_series, trend_series
 from .structure import structure
 
-TF_SECONDS = {"5m": 300, "15m": 900, "1h": 3600, "4h": 14400, "1d": 86400}
+TF_SECONDS = {"1m": 60, "30m": 1800, "1w": 604800, "5m": 300, "15m": 900, "1h": 3600, "4h": 14400, "1d": 86400}
 
 
 def htf_columns(htf: pd.DataFrame, htf_tf: str, index: pd.DatetimeIndex) -> pd.DataFrame:

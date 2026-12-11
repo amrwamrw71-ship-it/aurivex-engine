@@ -71,8 +71,8 @@ def resample(df: pd.DataFrame, rule: str) -> pd.DataFrame:
 
 class BinanceProvider:
     BASE = "https://data-api.binance.vision/api/v3/klines"
-    TF = {"5m": "5m", "15m": "15m", "1h": "1h", "4h": "4h", "1d": "1d"}
-    MS = {"5m": 300_000, "15m": 900_000, "1h": 3_600_000, "4h": 14_400_000, "1d": 86_400_000}
+    TF = {"1m": "1m", "5m": "5m", "15m": "15m", "30m": "30m", "1h": "1h", "4h": "4h", "1d": "1d", "1w": "1w"}
+    MS = {"1m": 60_000, "30m": 1_800_000, "1w": 604_800_000, "5m": 300_000, "15m": 900_000, "1h": 3_600_000, "4h": 14_400_000, "1d": 86_400_000}
 
     def __init__(self, client: httpx.Client | None = None):
         self.client = client or httpx.Client(timeout=20, headers=UA)
@@ -112,9 +112,11 @@ class BinanceProvider:
 class YahooProvider:
     BASE = "https://query1.finance.yahoo.com/v8/finance/chart/"
     # (yahoo interval, max range) — 4h is resampled from 1h
-    TF = {"5m": ("5m", "59d"), "15m": ("15m", "59d"), "1h": ("60m", "729d"), "4h": ("60m", "729d"), "1d": ("1d", "10y")}
+    TF = {"1m": ("1m", "7d"), "5m": ("5m", "59d"), "15m": ("15m", "59d"), "30m": ("30m", "59d"), "1h": ("60m", "729d"),
+          "4h": ("60m", "729d"), "1d": ("1d", "10y"), "1w": ("1wk", "10y")}
     if __import__("os").environ.get("AURIVEX_LIGHT"):
-        TF = {"5m": ("5m", "5d"), "15m": ("15m", "15d"), "1h": ("60m", "200d"), "4h": ("60m", "200d"), "1d": ("1d", "3y")}
+        TF = {"1m": ("1m", "2d"), "5m": ("5m", "5d"), "15m": ("15m", "15d"), "30m": ("30m", "30d"), "1h": ("60m", "200d"),
+              "4h": ("60m", "200d"), "1d": ("1d", "3y"), "1w": ("1wk", "10y")}
 
     RAW_TTL = 240  # 1h and 4h share one 60m download (fewer requests -> no rate limits)
 
@@ -149,7 +151,7 @@ class YahooProvider:
         if timeframe == "4h":
             df = resample(df, "4h")
         # drop the forming bar
-        step = {"5m": 300, "15m": 900, "1h": 3600, "4h": 14400, "1d": 86400}[timeframe]
+        step = {"1m": 60, "30m": 1800, "1w": 604800, "5m": 300, "15m": 900, "1h": 3600, "4h": 14400, "1d": 86400}[timeframe]
         if len(df) and (df.index[-1].timestamp() + step) > clock.now():
             df = df.iloc[:-1]
         return df[~df.index.duplicated(keep="last")].sort_index()
@@ -163,7 +165,7 @@ class SyntheticProvider:
 
     def fetch(self, inst: Instrument, timeframe: str, bars: int, seed: int = 7) -> pd.DataFrame:
         rng = np.random.default_rng(seed + len(inst.symbol))
-        step = {"5m": "5min", "15m": "15min", "1h": "1h", "4h": "4h", "1d": "1D"}[timeframe]
+        step = {"1m": "1min", "30m": "30min", "1w": "7D", "5m": "5min", "15m": "15min", "1h": "1h", "4h": "4h", "1d": "1D"}[timeframe]
         idx = pd.date_range(end=pd.Timestamp("2026-01-01", tz="UTC"), periods=bars, freq=step, name="time")
         drift = np.sin(np.linspace(0, 12, bars)) * 0.0008
         rets = drift + rng.normal(0, 0.004, bars)

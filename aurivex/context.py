@@ -32,6 +32,14 @@ def dxy_trend() -> int | None:
     return _cached("dxy", 1800, f)
 
 
+def btc_trend() -> int | None:
+    def f():
+        from . import engine
+        r = engine.features("BTCUSD", "4h", max_age=900).iloc[-1]
+        return 1 if r["close"] > r["ema50"] > r["ema200"] else -1 if r["close"] < r["ema50"] < r["ema200"] else 0
+    return _cached("btc", 900, f)
+
+
 def crypto_mood() -> dict | None:
     def f():
         from .pricewatch import fear_greed

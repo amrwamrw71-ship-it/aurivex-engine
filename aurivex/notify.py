@@ -85,15 +85,96 @@ def tg_remove_chat(chat_id: str) -> None:
     tg_save(c)
 
 
+DELIVERY = {"tg_ok": None, "tg_fail": None, "tg_error": "", "wa_ok": None, "wa_fail": None, "wa_error": ""}
+
+
 def tg_send(text: str, chat_id=None) -> int:
+    from .config import PREVIEW
     c = tg_config()
-    if not c["token"]:
+    if PREVIEW or not c["token"]:
         return 0
     targets = [chat_id] if chat_id else [x["id"] for x in c["chats"]]
     sent = 0
     for chat in targets:
         res = _call("sendMessage", token=c["token"], chat_id=chat, text=text, disable_web_page_preview=True)
-        sent += bool(res and res.get("ok"))
+        ok = bool(res and res.get("ok"))
+        sent += ok
+        if ok:
+            DELIVERY["tg_ok"] = clock.now()
+        else:
+            DELIVERY.update(tg_fail=clock.now(), tg_error=(res or {}).get("description", "لا اتصال") if isinstance(res, dict) else "لا اتصال")
+    return sent
+
+
+def tg_send_file(path: str, caption: str) -> int:
+    """Send a file (the phone app) through the bot to every linked phone. Pressed by the owner from the laptop."""
+    from .config import PREVIEW
+    c = tg_config()
+    if PREVIEW or not c["token"] or not c["chats"]:
+        return 0
+    sent = 0
+    import os
+    for x in c["chats"]:
+        try:
+            with open(path, "rb") as fh:
+                r = httpx.post(f"https://api.telegram.org/bot{c['token']}/sendDocument",
+                               data={"chat_id": x["id"], "caption": caption},
+                               files={"document": (os.path.basename(path), fh, "application/vnd.android.package-archive")}, timeout=120)
+            ok = r.status_code == 200 and r.json().get("ok")
+        except Exception:
+            ok = False
+        sent += bool(ok)
+    return sent
+
+
+# ------------------------------------------------------------------ WhatsApp (CallMeBot, free, personal use)
+WA_KEY = "whatsapp"
+
+
+def wa_config() -> dict:
+    c = db.kv_get(WA_KEY, {}) or {}
+    c.setdefault("enabled", False)
+    c.setdefault("phones", [])  # [{"phone": "+9665...", "apikey": "...", "name": "..."}]
+    return c
+
+
+def wa_public() -> dict:
+    c = wa_config()
+    return {"enabled": c["enabled"], "phones": [{"phone": p["phone"][:4] + "•••" + p["phone"][-3:], "name": p.get("name", "")}
+                                                for p in c["phones"]]}
+
+
+def wa_add(phone: str, apikey: str, name: str = "") -> None:
+    c = wa_config()
+    phone = "".join(ch for ch in phone if ch.isdigit() or ch == "+")
+    c["phones"] = [p for p in c["phones"] if p["phone"] != phone] + [{"phone": phone, "apikey": apikey.strip(), "name": name}]
+    c["enabled"] = True
+    db.kv_set(WA_KEY, c)
+
+
+def wa_clear() -> None:
+    db.kv_set(WA_KEY, {"enabled": False, "phones": []})
+
+
+def wa_send(text: str) -> int:
+    from .config import PREVIEW
+    c = wa_config()
+    if PREVIEW or not c["enabled"]:
+        return 0
+    sent = 0
+    for p in c["phones"]:
+        try:
+            r = httpx.get("https://api.callmebot.com/whatsapp.php",
+                          params={"phone": p["phone"], "text": text[:1500], "apikey": p["apikey"]}, timeout=20)
+            ok = r.status_code == 200 and "error" not in r.text.lower()[:300]
+        except Exception as e:
+            ok, r = False, None
+            DELIVERY["wa_error"] = type(e).__name__
+        if ok:
+            sent += 1
+            DELIVERY["wa_ok"] = clock.now()
+        else:
+            DELIVERY.update(wa_fail=clock.now(), wa_error=DELIVERY["wa_error"] or (r.text[:120] if r is not None else ""))
     return sent
 
 
@@ -110,6 +191,8 @@ def push(kind: str, title: str, body: str, symbol: str | None = None, signal_id:
         db.kv_set(FEED_KEY, feed)
     if telegram and s["alerts"].get(kind, True):
         tg_send(f"{title}\n{body}")
+        if kind in ("new_signal", "in_zone", "manage", "cancel", "outcome", "system", "health"):
+            wa_send(f"{title}\n{body}")
     return item
 
 

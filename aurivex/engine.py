@@ -202,6 +202,9 @@ def evaluate_candidate(symbol: str, tf: str, strategy: str, f: pd.DataFrame, can
                               db.q("SELECT symbol, direction FROM signals WHERE status='ACTIVE'"), INSTRUMENT_MAP),
         agents.spike_agent(row),
         agents.candle_agent(row, d),
+        agents.crypto_regime_agent(symbol, inst.asset_class, d, context.btc_trend()),
+        agents.cooldown_agent(db.q("SELECT outcome, closed_at FROM signals WHERE symbol=? AND strategy=? AND status!='ACTIVE' "
+                                   "ORDER BY closed_at DESC LIMIT 3", (symbol, strategy)), clock.now()),
     ]
     decision = agents.decide(votes)
     return {"decision": decision, "rr": rr, "validation": val, "row": row, "direction": d, "news": risk,
@@ -221,7 +224,7 @@ def scan_symbol(symbol: str, tf: str) -> list[dict]:
         params = (val or {}).get("live_params")
         if not val or not val.get("passed") or not params:
             continue
-        if not settings.scan_allowed(symbol, strategy, val.get("grade", "X"), prefs):
+        if not settings.scan_allowed(symbol, strategy, val.get("grade", "X"), prefs, tf):
             continue
         cands = candidates(strategy, f.tail(400), params)
         if cands.empty or cands.index[-1] != last_t:
@@ -238,6 +241,16 @@ def scan_symbol(symbol: str, tf: str) -> list[dict]:
         ev = evaluate_candidate(symbol, tf, strategy, f, cand, last_t)
         dec = ev["decision"]
         if not dec["approved"]:
+            with db.tx() as c:
+                c.execute("INSERT OR IGNORE INTO no_trade(symbol,timeframe,strategy,bar_time,direction,score,data,created_at) "
+                          "VALUES(?,?,?,?,?,?,?,?)", (symbol, tf, strategy, last_t.isoformat(), ev["direction"],
+                                                       dec["score"], json.dumps(dec, ensure_ascii=False), clock.now()))
+            continue
+        from .risk import quality
+        q = quality({"score": dec["score"], "grade": val.get("grade"), "rr": round(float(ev["rr"]), 2),
+                     "stats": val.get("stats"), "timemachine": ev.get("timemachine")})
+        if q["score"] < prefs.get("min_quality", 0):
+            dec = {**dec, "approved": False, "blocked_by": [f"جودة {q['score']}/100 أقل من حدك {prefs['min_quality']}"]}
             with db.tx() as c:
                 c.execute("INSERT OR IGNORE INTO no_trade(symbol,timeframe,strategy,bar_time,direction,score,data,created_at) "
                           "VALUES(?,?,?,?,?,?,?,?)", (symbol, tf, strategy, last_t.isoformat(), ev["direction"],

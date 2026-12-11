@@ -27,16 +27,30 @@ async def lifespan(app: FastAPI):
     if cloudhost.enabled():
         cloudhost.restore()  # Render's disk is empty on every start: bring the state back first
     db.init()
+    try:
+        from . import newcoins
+        newcoins.load_dynamic()
+    except Exception:
+        log.warning("dynamic coins not loaded", exc_info=True)
     clock.sync()
     if config.__dict__.get("RUN_ENGINE", True):
         engine.start_background()
         from . import notify, pricewatch, tunnel
         pricewatch.start()
-        notify.start_poller()
-        if cloudhost.enabled():
+        if config.PREVIEW:
+            from . import quotes
+            quotes.start()   # preview copy: local only (no Telegram poller, tunnel, GitHub sync)
+        elif cloudhost.enabled():
+            notify.start_poller()
             cloudhost.start()
         else:
+            notify.start_poller()
             import os
+            import threading as _th
+            from . import healthwatch, newcoins, quotes
+            quotes.start()
+            healthwatch.start()
+            newcoins.start(_th.Event())
             tunnel.start(int(os.environ.get("AURIVEX_PORT", "8800")))
             from . import cloudsync
             cloudsync.start()
@@ -289,7 +303,7 @@ def scanner(u=Depends(current_user)):
 
 @app.get("/api/chart/{symbol}/{tf}")
 def chart(symbol: str, tf: str, u=Depends(current_user)):
-    if symbol not in INSTRUMENT_MAP or tf not in ("5m", "15m", "1h", "4h", "1d"):
+    if symbol not in INSTRUMENT_MAP or tf not in config.TIMEFRAMES:
         raise HTTPException(404)
     f = engine.features(symbol, tf, max_age=120).tail(500)
     t = [int(x.timestamp()) for x in f.index]  # unit-safe (pandas may store us or ns)
@@ -448,6 +462,147 @@ def telegram_remove(chat_id: str, u=Depends(current_user)):
 @app.post("/api/alerts/test")
 def alerts_test(u=Depends(current_user)):
     return notify.push("system", "🔔 تجربة تنبيه", "هكذا يظهر التنبيه مع الصوت داخل التطبيق.", telegram=False)
+
+
+# --------------------------------------------------------------- live prices + pro chart data
+@app.get("/api/quotes")
+def quotes_all(u=Depends(current_user)):
+    from . import quotes
+    return clean(quotes.snapshot())
+
+
+@app.get("/api/candles/{symbol}/{tf}")
+def candles(symbol: str, tf: str, n: int = 800, u=Depends(current_user)):
+    """Raw OHLCV for the analysis chart (indicators are drawn in the browser) + Aurivex levels."""
+    from .data.market import get_bars
+    if symbol not in INSTRUMENT_MAP or tf not in config.TIMEFRAMES:
+        raise HTTPException(404)
+    df = get_bars(symbol, tf).tail(max(100, min(3000, n)))
+    t = [int(x.timestamp()) for x in df.index]
+    rows = [{"time": a, "open": float(o), "high": float(h), "low": float(lo), "close": float(c), "volume": float(v or 0)}
+            for a, o, h, lo, c, v in zip(t, df["open"], df["high"], df["low"], df["close"], df["volume"])]
+    sigs = _signal_rows("WHERE symbol=? AND (status='ACTIVE' OR timeframe=?)", (symbol, tf), limit=30)
+    return clean({"candles": rows, "signals": sigs, "tf": tf})
+
+
+# --------------------------------------------------------------- new coin monitor
+@app.get("/api/newcoins")
+def newcoins_get(u=Depends(current_user)):
+    from . import newcoins
+    return clean({**newcoins.last(), "dynamic": db.kv_get(newcoins.KEY_DYNAMIC, []) or [], "max": newcoins.MAX_DYNAMIC})
+
+
+@app.post("/api/newcoins/scan")
+def newcoins_scan(u=Depends(current_user)):
+    from . import newcoins
+    return clean(newcoins.scan(auto_add=True))
+
+
+class CoinIn(BaseModel):
+    symbol: str = Field(..., max_length=30)
+
+
+@app.post("/api/newcoins/add")
+def newcoins_add(body: CoinIn, u=Depends(current_user)):
+    from . import newcoins
+    row = next((r for r in newcoins.last().get("rows", []) if r["symbol"] == body.symbol), None)
+    if not row:
+        raise HTTPException(404, "العملة غير موجودة في آخر فحص")
+    if row["verdict"] == "risky":
+        raise HTTPException(400, "هذه العملة صُنّفت «خطرة». لا أدخلها النظام لحمايتك.")
+    return {"ok": newcoins.add(row)}
+
+
+@app.post("/api/newcoins/remove")
+def newcoins_remove(body: CoinIn, u=Depends(current_user)):
+    from . import newcoins
+    return {"ok": newcoins.remove(body.symbol)}
+
+
+# --------------------------------------------------------------- chat
+class ChatIn(BaseModel):
+    text: str = Field(..., max_length=300)
+
+
+@app.get("/api/chat")
+def chat_get(u=Depends(current_user)):
+    from . import chat
+    return clean({"messages": chat.history(), "alerts": notify.feed_since(0)[-60:]})
+
+
+@app.post("/api/chat")
+def chat_post(body: ChatIn, u=Depends(current_user)):
+    from . import chat
+    return clean({"messages": chat.answer(body.text, u["id"])})
+
+
+# --------------------------------------------------------------- WhatsApp + problems
+class WaIn(BaseModel):
+    phone: str = Field(..., min_length=6, max_length=20)
+    apikey: str = Field(..., min_length=3, max_length=40)
+    name: str | None = Field(None, max_length=30)
+
+
+@app.get("/api/whatsapp")
+def wa_get(u=Depends(current_user)):
+    return {**notify.wa_public(), "delivery": {k: v for k, v in notify.DELIVERY.items() if k.startswith("wa")}}
+
+
+@app.post("/api/whatsapp")
+def wa_post(body: WaIn, request: Request, u=Depends(current_user)):
+    if client_host(request) not in LOCAL_HOSTS:
+        raise HTTPException(403, "هذا الإعداد من الكمبيوتر فقط")
+    notify.wa_add(body.phone, body.apikey, body.name or "")
+    n = notify.wa_send("✅ Aurivex: تم ربط واتساب. ستصلك التوصيات والتنبيهات هنا.")
+    return {"ok": True, "sent": n}
+
+
+@app.delete("/api/whatsapp")
+def wa_delete(request: Request, u=Depends(current_user)):
+    if client_host(request) not in LOCAL_HOSTS:
+        raise HTTPException(403, "هذا الإعداد من الكمبيوتر فقط")
+    notify.wa_clear()
+    return {"ok": True}
+
+
+@app.get("/api/problems")
+def problems(u=Depends(current_user)):
+    from . import healthwatch
+    return {"problems": healthwatch.problems_now}
+
+
+@app.get("/api/phoneapp")
+def phoneapp(u=Depends(current_user)):
+    from . import cloudsync, feed
+    repo = db.kv_get(cloudsync.ENGINE_KEY)
+    apk = config.ROOT / "mobile" / "dist" / "Aurivex-Android.apk"
+    tg = notify.tg_config()
+    return {"code": feed.phone_code(), "repo": repo, "apk": apk.exists(),
+            "apk_mb": round(apk.stat().st_size / 1e6, 1) if apk.exists() else None,
+            "apk_built": apk.stat().st_mtime + clock.offset() if apk.exists() else None,
+            "apk_path": str(apk), "tg_phones": len(tg["chats"]) if tg["token"] else 0,
+            "last_publish": (feed._state["last_publish"] or 0) + clock.offset() if feed._state["last_publish"] else None,
+            "error": feed._state["error"]}
+
+
+@app.post("/api/phoneapp/publish")
+def phoneapp_publish(u=Depends(current_user)):
+    from . import feed
+    return {"ok": feed.publish_repo(force=True)}
+
+
+@app.post("/api/phoneapp/send")
+def phoneapp_send(request: Request, u=Depends(current_user)):
+    """The owner presses this on the laptop: the bot sends the app file to the linked phones."""
+    if client_host(request) not in ("127.0.0.1", "::1", "localhost"):
+        raise HTTPException(403, "من الكمبيوتر فقط")
+    apk = config.ROOT / "mobile" / "dist" / "Aurivex-Android.apk"
+    if not apk.exists():
+        raise HTTPException(404, "ملف التطبيق غير موجود بعد")
+    n = notify.tg_send_file(str(apk), "📲 تطبيق Aurivex للجوال. اضغط الملف ثم «تثبيت». بعد الفتح اكتب رمز الجوال الظاهر في الكمبيوتر.")
+    if not n:
+        raise HTTPException(502, "لم يُرسل: تأكد أن بوت تيليجرام مربوط بجوالك")
+    return {"sent": n}
 
 
 @app.get("/api/riskstate")
