@@ -827,3 +827,9 @@ body { font-family: "Tajawal", "Space Grotesk", system-ui, sans-serif; }
 .pf-b { display: grid; gap: 2px; text-align: start; padding: 12px 14px; border-radius: 16px; border: 1.5px solid transparent; background: var(--surface-2); color: var(--text); font: inherit; cursor: pointer; }
 .pf-b b { font-size: 15px; } .pf-b span { font-size: 12px; color: var(--text-3); }
 .pf-b.on { border-color: var(--violet, #a99bff); background: color-mix(in srgb, var(--violet, #a99bff) 14%, var(--surface-2)); }
+
+/* v1.7.4 layout fixes */
+.view { min-width: 0; } main { min-width: 0; }
+.rm-grid, .grid { min-width: 0; } .grid > *, .panel { min-width: 0; }
+.table-wrap { max-width: 100%; overflow-x: auto; }
+table.corr th:first-child { position: sticky; inset-inline-start: 0; background: var(--surface); z-index: 1; }

@@ -220,7 +220,16 @@ def feed_since(since: int = 0) -> list[dict]:
 
 
 def _fmt(v: float) -> str:
-    return f"{v:.8g}" if abs(v) < 1 else f"{v:,.5g}" if abs(v) < 100 else f"{v:,.2f}"
+    """Plain decimals everywhere (0.000001870, never 1.87e-06)."""
+    v = float(v)
+    a = abs(v)
+    if a == 0:
+        return "0"
+    if a < 1:
+        import math
+        dec = min(12, max(4, -int(math.floor(math.log10(a))) + 3))
+        return f"{v:.{dec}f}"
+    return f"{v:,.5g}" if a < 100 else f"{v:,.2f}"
 
 
 # ------------------------------------------------------------------ alert kinds

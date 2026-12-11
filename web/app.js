@@ -592,7 +592,7 @@
       </div>
       <div class="card mt"><h3>لصديقك</h3><p>ينسخ مجلد <span class="num">04-engineering</span> كاملاً إلى جهازه، ثم يضغط بالزر الأيمن على <span class="num">install-desktop.ps1</span> ويختار «Run with PowerShell». يُنشأ له اختصار على سطح المكتب، وتكون بياناته وحسابه التجريبي منفصلة عن بياناتك.</p>
       <h3>التنبيهات على جوالك وجوال صديقك</h3><p>من صفحة «التشغيل والتنبيهات»: الصق رمز بوت تيليجرام، ثم أرسل رمز الربط من كل جوال. تصلك كل إشارة بتفاصيلها، ثم «استعد» عندما يقترب السعر من الدخول، ثم «ادخل الآن» عندما يصل، وكلها بصوت. ومن الجوال أرسل للبوت: الذهب أو الميم أو إشارات أو تقرير أو إيقاف أو تشغيل.</p>
-      <p class="muted small">التنبيهات تعمل ما دام Aurivex مفتوحاً على الكمبيوتر والإنترنت متصل. اترك الكمبيوتر يعمل في أوقات التداول.</p></div>
+      <p class="muted small">التنبيهات تعمل من السحابة كل 5 دقائق، والكمبيوتر شغّال أو مطفأ.</p></div>
       <div class="notice warn mt small">تحليل آلي وليس نصيحة استثمارية. الأداء السابق لا يضمن النتائج. لا تخاطر بمال لا تتحمل خسارته.</div></div>`;
   };
 
@@ -702,7 +702,7 @@
             <li>أرسل له <b class="num">/newbot</b>، ثم اختر اسماً، ثم اسم مستخدم ينتهي بـ <b class="num">bot</b> مثل <span class="num">amr_aurivex_bot</span>.</li>
             <li>سيرسل لك رمزاً طويلاً يشبه <span class="num">1234567890:AA…</span>. انسخه والصقه هنا:</li></ol>
           <form id="tgForm" class="row"><input name="token" dir="ltr" placeholder="1234567890:AA…" autocomplete="off" style="flex:1;min-width:240px"><button class="btn primary">${ic("check", 16)} اربط البوت</button></form>`}
-        <p class="small muted mt">الإشعارات تصل ما دام Aurivex مفتوحاً على الكمبيوتر والإنترنت متصل. البوت خاص بك: لا يستقبل منه إلا من أرسل رمز الربط.</p>
+        <p class="small muted mt">الإشعارات تصل من السحابة كل 5 دقائق، والكمبيوتر شغّال أو مطفأ. البوت خاص بك: لا يستقبل منه إلا من أرسل رمز الربط.</p>
       </section>
 
       <section class="panel mt" id="cloudPanel"><h2>${ic("power")} يعمل واللابتوب مطفأ (سيرفر Render المجاني)</h2>
@@ -813,7 +813,7 @@
           <li>على الجوال افتح الملف ثم «تثبيت». إذا طلب إذناً فاسمح بالتثبيت من هذا المصدر.</li>
           <li>افتح Aurivex واكتب رمز الجوال أعلاه، ثم اسمح بالإشعارات.</li>
           <li>من «الإعدادات» في التطبيق اضغط «جرّب» لتسمع صوت Aurivex. صديقك يفعل الشيء نفسه بالرمز نفسه.</li></ol>
-        <p class="small muted">يعمل والكمبيوتر مطفأ: الماسح السحابي ينشر للجوال (GitHub يشغله فعلياً كل ساعة إلى ساعتين)، والجوال يفحص في الخلفية كل 15 دقيقة تقريباً ويرن بصوت Aurivex. لأسرع تنبيهات اترك الكمبيوتر شغّالاً على الشاحن.</p>`;
+        <p class="small muted">يعمل والكمبيوتر مطفأ: الماسح السحابي يمسح وينشر للجوال كل 5 دقائق، والجوال يفحص في الخلفية كل 15 دقيقة تقريباً ويرن بصوت Aurivex.</p>`;
       const cc = $("#copyCode"); if (cc) cc.onclick = () => navigator.clipboard.writeText(a.code).then(() => toast("نُسخ الرمز"));
       const link = (a.dl || [])[0];
       if (a.apk && link) {
@@ -1328,7 +1328,7 @@
         ${sc.errors && sc.errors.length ? `<p class="small down">${sc.errors.map(esc).join("<br>")}</p>` : ""}
         <button class="btn" id="scanNow" ${sc.running ? "disabled" : ""}>امسح الأسواق الآن</button></div>
       <div class="card"><h2>المظهر والحساب</h2><form id="profF" class="row mb"><input name="display" maxlength="40" value="${esc(state.user.display || "")}" aria-label="اسمك" style="max-width:200px"><button class="btn sm">حفظ الاسم</button></form><div class="row"><button class="btn" id="tDark">داكن (سبَج)</button><button class="btn" id="tLight">فاتح (عاجي)</button></div>
-        <p class="small muted mt">تنبيهات تيليجرام: ${e.telegram ? '<span class="up">مفعّلة</span>' : "غير مفعّلة. أضف AURIVEX_TELEGRAM_TOKEN وAURIVEX_TELEGRAM_CHATS في ملف .env"}</p>
+        <p class="small muted mt">تنبيهات تيليجرام: ${e.telegram ? '<span class="up">مفعّلة</span>' : "غير مفعّلة بعد. اربط بوتك من «التشغيل والتنبيهات» ← «الإشعارات على جوالك (تيليجرام)»."}</p>
         <p class="small muted">التثبيت على الجوال: افتح الرابط في المتصفح ثم اختر «إضافة إلى الشاشة الرئيسية».</p>
         <button class="btn" id="logout">تسجيل الخروج</button></div></div>
       <div class="grid g2 mt"><div class="card"><h2>الحسابات</h2><div id="ulist" class="small muted mb">…</div>
