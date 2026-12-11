@@ -1,7 +1,8 @@
 name: Aurivex scan
-# Every 5 minutes (GitHub may start it a few minutes late). The code here is public; everything
-# private (strategies, switches, accounts, phones, the cloud ledger) is ENCRYPTED in state/*.enc
-# with the STATE_KEY secret. Does nothing while the laptop runs Aurivex (fresh heartbeat).
+# The code here is public; everything private is ENCRYPTED in state/*.enc (secret STATE_KEY).
+# GitHub starts scheduled runs late (often every 1-2 hours), so each run keeps scanning every
+# 5 minutes for about 110 minutes; the next run (queued, one at a time) takes over after it.
+# While the laptop runs Aurivex (fresh heartbeat) every round is skipped in seconds.
 on:
   schedule:
     - cron: "*/5 * * * *"
@@ -19,30 +20,16 @@ permissions:
 jobs:
   scan:
     runs-on: ubuntu-latest
-    timeout-minutes: 6
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
-      - name: Is the laptop on?
-        id: hb
-        run: |
-          python3 - >> "$GITHUB_OUTPUT" <<'PY'
-          import json, os, time
-          ts = 0
-          p = "state/heartbeat.json"
-          if os.path.exists(p):
-              ts = float(json.load(open(p)).get("ts", 0))
-          print("skip=" + ("true" if time.time() - ts < 1500 else "false"))
-          PY
-      - if: steps.hb.outputs.skip != 'true' || inputs.force
-        uses: actions/setup-python@v5
+      - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
           cache: pip
           cache-dependency-path: requirements-cloud.txt
-      - if: steps.hb.outputs.skip != 'true' || inputs.force
-        run: pip install -q -r requirements-cloud.txt
-      - if: steps.hb.outputs.skip != 'true' || inputs.force
-        id: scan
+      - run: pip install -q -r requirements-cloud.txt
+      - name: Scan every 5 minutes
         env:
           PYTHONPATH: ${{ github.workspace }}
           STATE_KEY: ${{ secrets.STATE_KEY }}
@@ -53,18 +40,29 @@ jobs:
           AURIVEX_STATE_DIR: state
           TG_TOKEN: ${{ secrets.TG_TOKEN }}
         run: |
-          python -m aurivex.vault unpack state work > /dev/null
-          python -m aurivex cloud-scan work > /dev/null 2>&1
-      - if: steps.scan.outputs.changed == 'true'
-        env:
-          PYTHONPATH: ${{ github.workspace }}
-          STATE_KEY: ${{ secrets.STATE_KEY }}
-        run: |
-          python -m aurivex.vault pack state work > /dev/null
           git config user.name "aurivex-cloud"
           git config user.email "aurivex-cloud@users.noreply.github.com"
-          git add state/cloud-db.enc state/feed.enc state/ping.json 2>/dev/null || git add state/cloud-db.enc
-          git diff --cached --quiet && exit 0
-          git commit -qm "scan"
-          git pull -q --rebase -X theirs || true
-          git push -q
+          end=$(( $(date +%s) + 110*60 ))
+          while [ "$(date +%s)" -lt "$end" ]; do
+            start=$(date +%s)
+            git reset -q --hard HEAD
+            git pull -q --rebase -X theirs || true
+            skip=$(python3 -c "import json,os,time; p='state/heartbeat.json'; ts=float(json.load(open(p)).get('ts',0)) if os.path.exists(p) else 0; print('yes' if time.time()-ts < 1500 else 'no')")
+            if [ "$skip" = "no" ] || [ -n "$AURIVEX_FORCE" ]; then
+              rm -rf work
+              python -m aurivex.vault unpack state work > /dev/null
+              : > "$GITHUB_OUTPUT"
+              python -m aurivex cloud-scan work > /dev/null 2>&1 || true
+              if grep -q "changed=true" "$GITHUB_OUTPUT"; then
+                python -m aurivex.vault pack state work > /dev/null
+                git add state/cloud-db.enc state/feed.enc state/ping.json 2>/dev/null || git add state/cloud-db.enc
+                if ! git diff --cached --quiet; then
+                  git commit -qm "scan"
+                  for i in 1 2 3; do git push -q && break; git pull -q --rebase -X theirs || true; done
+                fi
+              fi
+            fi
+            [ -n "$AURIVEX_FORCE" ] && break
+            left=$(( 300 - ($(date +%s) - start) ))
+            [ "$left" -gt 0 ] && sleep "$left"
+          done
