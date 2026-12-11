@@ -55,7 +55,7 @@ jobs:
               python -m aurivex cloud-scan work > /dev/null 2>&1 || true
               if grep -q "changed=true" "$GITHUB_OUTPUT"; then
                 python -m aurivex.vault pack state work > /dev/null
-                git add state/cloud-db.enc state/feed.enc state/ping.json 2>/dev/null || git add state/cloud-db.enc
+                git add -A state
                 if ! git diff --cached --quiet; then
                   git commit -qm "scan"
                   for i in 1 2 3; do git push -q && break; git pull -q --rebase -X theirs || true; done

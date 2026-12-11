@@ -136,7 +136,11 @@ def run(cloud_dir: str) -> int:
     if state_dir and os.environ.get("AURIVEX_PHONE_CODE"):
         try:
             from . import feed
-            if feed.publish_files(state_dir, source="cloud"):
+            fed = feed.publish_files(state_dir, source="cloud")
+            if fed:
+                changed = True
+            from . import mirror
+            if mirror.due(state_dir, fed) and mirror.publish_files(state_dir):
                 changed = True
         except Exception as e:
             print(f"phone feed failed: {type(e).__name__}")

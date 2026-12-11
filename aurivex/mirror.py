@@ -1,0 +1,143 @@
+"""Phone mirror: the phone app runs the SAME screens as the desktop app.
+
+The laptop (or the cloud scan) answers every read-only screen request of the desktop app once, packs the
+answers into one JSON, encrypts it with the phone pairing code and publishes it as state/mirror.enc.
+The phone app runs the desktop web files unchanged and answers their requests from this mirror; live
+prices and charts are fetched directly by the phone. Writes (settings, Telegram, lab runs) stay on the
+laptop. Nothing here can place a trade.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import logging
+import os
+import time
+
+from . import clock, db
+
+log = logging.getLogger("aurivex.mirror")
+_state = {"digest": None, "last": 0.0}
+
+BASE = ["/api/me", "/api/overview", "/api/signals?status=active", "/api/signals?status=closed", "/api/signals?status=all",
+        "/api/watch/groups", "/api/watch?group=all", "/api/health", "/api/problems", "/api/calendar?impact=High",
+        "/api/calendar?impact=Medium", "/api/calendar?impact=Low", "/api/ledger", "/api/lab", "/api/notrade",
+        "/api/newcoins", "/api/settings", "/api/riskstate", "/api/calibration", "/api/instruments", "/api/chat",
+        "/api/paper", "/api/journal", "/api/scanner", "/api/engine", "/api/telegram", "/api/whatsapp",
+        "/api/alerts?since=0", "/api/quotes", "/api/prices"]
+QUICK = ["الذهب", "الميم", "الكريبتو", "الفوركس", "المؤشرات", "إشارات", "تقرير", "مخاطري", "عملات جديدة", "مساعدة"]
+SKIP_LOCAL = {"/api/phone", "/api/phoneapp", "/api/cloudhost", "/api/users"}   # laptop-only panels
+
+
+def _owner() -> dict | None:
+    return db.q1("SELECT id, username, display FROM users ORDER BY id LIMIT 1")
+
+
+def build() -> dict:
+    from fastapi.testclient import TestClient
+    from . import api
+    from .config import WATCH_GROUPS
+    u = _owner()
+    if not u:
+        return {}
+    api.app.dependency_overrides[api.current_user] = lambda: u
+    out: dict[str, object] = {}
+    try:
+        c = TestClient(api.app)
+        paths = list(BASE) + [f"/api/watch?group={g}" for g in WATCH_GROUPS if g != "all"]
+        for p in paths:
+            try:
+                r = c.get(p)
+                if r.status_code == 200:
+                    out[p] = r.json()
+            except Exception:
+                log.debug("mirror %s failed", p, exc_info=True)
+        ids = []
+        for key in ("/api/signals?status=active", "/api/signals?status=closed"):
+            ids += [s["id"] for s in (out.get(key) or [])[:40] if isinstance(s, dict) and s.get("id")]
+        for sid in dict.fromkeys(ids):
+            try:
+                for suffix in ("", "/timemachine"):
+                    r = c.get(f"/api/signals/{sid}{suffix}")
+                    if r.status_code == 200:
+                        out[f"/api/signals/{sid}{suffix}"] = r.json()
+            except Exception:
+                pass
+        # ready answers for the chat's quick buttons (without writing them into the laptop's chat history)
+        from . import chat
+        real_log = chat._log
+        chat._log = lambda role, text, cards=None: {"role": role, "ts": clock.now(), "text": text, "cards": cards or []}
+        try:
+            for q in QUICK:
+                try:
+                    out["chat:" + q] = {"messages": api.clean(chat.answer(q, u["id"]))}
+                except Exception:
+                    pass
+        finally:
+            chat._log = real_log
+    finally:
+        api.app.dependency_overrides.pop(api.current_user, None)
+    return {"v": 1, "ts": clock.now(), "responses": out}
+
+
+def _digest(m: dict) -> str:
+    r = dict(m.get("responses", {}))
+    for k in ("/api/quotes", "/api/prices", "/api/health", "/api/engine", "/api/scanner"):
+        r.pop(k, None)
+    return hashlib.sha1(json.dumps(r, sort_keys=True, default=str).encode()).hexdigest()
+
+
+def encrypted(m: dict) -> bytes:
+    """Fernet(phone key) over zlib-compressed JSON (the phone inflates it with DecompressionStream)."""
+    import zlib
+    from cryptography.fernet import Fernet
+    from . import feed
+    raw = zlib.compress(json.dumps(m, ensure_ascii=False, separators=(",", ":"), default=str).encode(), 9)
+    return Fernet(feed.key_for(feed.phone_code())).encrypt(raw)
+
+
+def publish_repo(force: bool = False) -> bool:
+    """Laptop: push state/mirror.enc when screens changed, or every 10 minutes."""
+    from . import cloudsync
+    from .config import PREVIEW
+    repo = db.kv_get(cloudsync.ENGINE_KEY)
+    if PREVIEW or not repo or not cloudsync.gh_exe():
+        return False
+    if not force and time.time() - _state["last"] < 300:
+        return False
+    m = build()
+    if not m:
+        return False
+    d = _digest(m)
+    if not force and d == _state["digest"] and time.time() - _state["last"] < 600:
+        return False
+    ok = cloudsync.put_bytes(repo, "state/mirror.enc", encrypted(m), "phone screens")
+    if ok:
+        _state.update(digest=d, last=time.time())
+    return ok
+
+
+def due(state_dir: str, feed_changed: bool) -> bool:
+    """Cloud: rebuild the screens when the feed changed, or every 15 minutes."""
+    p = os.path.join(state_dir, "mirror.enc")
+    if feed_changed or not os.path.exists(p):
+        return True
+    try:
+        import zlib
+        from cryptography.fernet import Fernet
+        from . import feed
+        m = json.loads(zlib.decompress(Fernet(feed.key_for(feed.phone_code())).decrypt(open(p, "rb").read())))
+        return clock.now() - float(m.get("ts", 0)) > 900
+    except Exception:
+        return True
+
+
+def publish_files(state_dir: str) -> bool:
+    """Cloud: write state/mirror.enc next to the feed."""
+    m = build()
+    if not m:
+        return False
+    p = os.path.join(state_dir, "mirror.enc")
+    with open(p, "wb") as fh:
+        fh.write(encrypted(m))
+    return True

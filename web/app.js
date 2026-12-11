@@ -583,7 +583,9 @@
   }
 
   VIEWS.control = async (v) => {
-    const [d, tg, ph, ch] = await Promise.all([api("/api/settings"), api("/api/telegram"), api("/api/phone"), api("/api/cloudhost").catch(() => ({}))]);
+    const P = window.AurivexPhone;
+    const [d, tg, ph, ch] = await Promise.all([api("/api/settings"), api("/api/telegram").catch(() => ({ chats: [] })),
+      api("/api/phone").catch(() => ({ urls: [], tunnel: {} })), api("/api/cloudhost").catch(() => ({}))]);
     const s = d.settings; state.settings = s;
     const notifOk = "Notification" in window && Notification.permission === "granted";
     v.innerHTML = `<div class="control">
@@ -691,7 +693,22 @@
     $("#apr").onchange = (e) => saveSettings({ approach_atr: parseFloat(e.target.value) });
     $("#mg").onchange = (e) => saveSettings({ min_grade: e.target.value });
     $("#mq").onchange = (e) => saveSettings({ min_quality: parseInt(e.target.value, 10) });
-    const apBox = $("#appPanel");
+    if (P) {
+      const box = document.createElement("section");
+      box.className = "panel app-panel";
+      const up = P.updated();
+      box.innerHTML = `<h2>${ic("phone")} هذا الجوال</h2>
+        <p class="muted small">الشاشات نفسها التي على الكمبيوتر. آخر تحديث وصل: <b>${up ? ago(up) : "—"}</b>. الأسعار والشارت مباشرة من السوق.</p>
+        <div class="row"><button class="btn primary" id="phTest">${ic("volume", 16)} جرّب إشعار Aurivex</button>
+          <button class="btn" id="phRefresh">${ic("radar", 16)} حدّث الآن</button><button class="btn" id="phUnpair">فك الربط</button></div>
+        <p class="small muted">رصيدك ونسبة المخاطرة في «حسابك وحجم الصفقة» أدناه تُحفظ على هذا الجوال فقط، فيرى كل واحد منكما اللوت المناسب لحسابه. باقي الأزرار تُغيَّر من الكمبيوتر.</p>`;
+      v.querySelector(".control").prepend(box);
+      $("#phTest").onclick = () => P.testNotification();
+      $("#phRefresh").onclick = async () => { await P.refresh(); toast("تم التحديث"); route(); };
+      $("#phUnpair").onclick = () => { if (confirm("فك ربط هذا الجوال؟")) P.unpair(); };
+      v.querySelectorAll("#appPanel, #waPanel, #renderForm").forEach((x) => x.closest("section") && x.closest("section").classList.add("hidden"));
+    }
+    const apBox = P ? null : $("#appPanel");
     if (apBox) api("/api/phoneapp").then((a) => {
       apBox.innerHTML = `<h2>${ic("phone")} تطبيق Aurivex للجوال (أندرويد)</h2>
         <div class="grid g2">

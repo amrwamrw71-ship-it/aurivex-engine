@@ -340,8 +340,8 @@ def notrade(u=Depends(current_user)):
     rows = db.q("SELECT * FROM no_trade ORDER BY created_at DESC LIMIT 60")
     for r in rows:
         r["data"] = json.loads(r["data"])
-        r["name_ar"] = INSTRUMENT_MAP[r["symbol"]].name_ar
-        r["strategy_ar"] = STRATEGIES[r["strategy"]].name_ar
+        r["name_ar"] = INSTRUMENT_MAP[r["symbol"]].name_ar if r["symbol"] in INSTRUMENT_MAP else r["symbol"].replace("USD", "")
+        r["strategy_ar"] = STRATEGIES[r["strategy"]].name_ar if r["strategy"] in STRATEGIES else r["strategy"]
     return clean(rows)
 
 
@@ -642,6 +642,8 @@ def riskstate(u=Depends(current_user)):
     act = db.q("SELECT symbol, direction FROM signals WHERE status='ACTIVE'")
     load: dict[str, int] = {}
     for s in act:
+        if s["symbol"] not in INSTRUMENT_MAP:
+            continue  # a coin the monitor removed
         for k, v in legs(s["symbol"], INSTRUMENT_MAP[s["symbol"]].asset_class, s["direction"]).items():
             load[k] = load.get(k, 0) + v
     st.update(active_signals=len(act), max_active=MAX_ACTIVE,
@@ -802,7 +804,7 @@ def lab(u=Depends(current_user)):
     out = []
     for r in rows:
         d = json.loads(r["data"])
-        out.append({"key": r["key"], "symbol": r["symbol"], "name_ar": INSTRUMENT_MAP[r["symbol"]].name_ar,
+        out.append({"key": r["key"], "symbol": r["symbol"], "name_ar": INSTRUMENT_MAP[r["symbol"]].name_ar if r["symbol"] in INSTRUMENT_MAP else r["symbol"].replace("USD", ""),
                     "timeframe": r["timeframe"], "strategy": r["strategy"], "strategy_ar": STRATEGIES[r["strategy"]].name_ar,
                     "grade": r["grade"], "passed": bool(r["passed"]), "stats": d["stats"], "gate": d["gate"],
                     "live_params": d["live_params"], "objective": r["objective"], "updated_at": r["updated_at"]})

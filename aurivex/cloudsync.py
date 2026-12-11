@@ -144,6 +144,11 @@ def _feed_loop() -> None:
             feed.publish_repo()
         except Exception:
             log.warning("phone feed failed", exc_info=True)
+        try:
+            from . import mirror
+            mirror.publish_repo()
+        except Exception:
+            log.warning("phone screens failed", exc_info=True)
         _stop.wait(60)
 
 
