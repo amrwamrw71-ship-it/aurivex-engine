@@ -67,7 +67,7 @@ def fetch(since: str = "12h") -> list[dict]:
     return out
 
 
-ACTIONS = {"newcoins_scan", "engine_scan", "alerts_test", "newcoins_add", "newcoins_remove"}
+ACTIONS = {"newcoins_scan", "engine_scan", "alerts_test", "newcoins_add", "newcoins_remove", "wa_add", "wa_clear"}
 _actions: list[dict] = []
 
 
@@ -90,7 +90,8 @@ def apply_pending() -> int:
         if c["_id"] in done:
             continue
         if c.get("action") in ACTIONS:
-            _actions.append({"action": c["action"], "symbol": c.get("symbol")})
+            _actions.append({"action": c["action"], "symbol": c.get("symbol"),
+                             "phone": str(c.get("phone") or "")[:20], "apikey": str(c.get("apikey") or "")[:40]})
         patch = {k: v for k, v in (c.get("patch") or {}).items() if k in ALLOWED}
         if patch:
             settings.update(patch)
@@ -123,6 +124,10 @@ def laptop_loop(stop) -> None:
                     newcoins.scan()
                 elif a["action"] == "alerts_test":
                     notify.push("system", "🔔 تجربة تنبيه من الجوال", "وصل أمرك، والتنبيهات تعمل.", telegram=False)
+                elif a["action"] == "wa_add" and a.get("phone") and a.get("apikey"):
+                    notify.wa_add(a["phone"], a["apikey"])
+                elif a["action"] == "wa_clear":
+                    notify.wa_clear()
         except Exception:
             log.debug("remote apply failed", exc_info=True)
         stop.wait(30)

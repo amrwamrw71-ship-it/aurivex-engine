@@ -77,6 +77,8 @@ def _import_state(cdir: Path) -> None:
         db.kv_set("dynamic_coins", list(merged.values())[:8])
         from . import newcoins
         newcoins.load_dynamic()
+    if (cdir / "whatsapp.json").exists() and not (db.kv_get("whatsapp", {}) or {}).get("phones"):
+        db.kv_set("whatsapp", json.loads((cdir / "whatsapp.json").read_text(encoding="utf-8")))
     if (cdir / "phone.json").exists():
         os.environ["AURIVEX_PHONE_CODE"] = json.loads((cdir / "phone.json").read_text(encoding="utf-8")).get("code", "")
     if (cdir / "settings.json").exists():
@@ -96,7 +98,8 @@ def _digest() -> str:
              json.dumps(db.q("SELECT seq, hash FROM ledger ORDER BY seq")),
              json.dumps(db.kv_get("pricewatch_state", {}), sort_keys=True),
              json.dumps(db.kv_get("remote_patch", {}), sort_keys=True), json.dumps(db.kv_get("remote_applied", [])),
-             json.dumps(db.kv_get("cloud_coins_ts", 0)), json.dumps(db.kv_get("dynamic_coins", []), sort_keys=True)]
+             json.dumps(db.kv_get("cloud_coins_ts", 0)), json.dumps(db.kv_get("dynamic_coins", []), sort_keys=True),
+             json.dumps(db.kv_get("whatsapp", {}), sort_keys=True)]
     return hashlib.sha1("|".join(parts).encode()).hexdigest()
 
 
@@ -178,6 +181,11 @@ def _run_actions(actions: list[dict]) -> None:
                 row = next((r for r in (newcoins.last().get("rows") or []) if r["symbol"] == a["symbol"]), None)
                 if row and row.get("verdict") != "risky":
                     newcoins.add(row)
+            elif a["action"] == "wa_add" and a.get("phone") and a.get("apikey"):
+                notify.wa_add(a["phone"], a["apikey"])
+                notify.wa_send("✅ Aurivex: تم ربط واتساب من الجوال. ستصلك التوصيات والتنبيهات هنا.")
+            elif a["action"] == "wa_clear":
+                notify.wa_clear()
             elif a["action"] == "alerts_test":
                 notify.push("system", "🔔 تجربة تنبيه من الجوال", "وصل أمرك إلى السحابة، والتنبيهات تعمل.")
         except Exception as e:
