@@ -753,3 +753,7 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--b
 .rm-done .rm-chip { background: rgba(34,197,94,.14); color: var(--up, #22C55E); }
 .rm-next .rm-chip { background: rgba(201,162,39,.16); color: var(--brand, #C9A227); }
 .rm-ok .rm-chip { background: rgba(239,68,68,.12); color: var(--down, #EF4444); }
+
+.app-panel .qr-wrap { margin-top: 12px; display: flex; gap: 14px; align-items: center; }
+.app-panel .qr-box { background: #fff; border-radius: 14px; padding: 8px; line-height: 0; flex: none; }
+.app-panel .qr-box svg { width: 148px; height: 148px; }

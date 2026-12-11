@@ -571,6 +571,26 @@ def problems(u=Depends(current_user)):
     return {"problems": healthwatch.problems_now}
 
 
+def _download_links() -> list[dict]:
+    """Where a phone can fetch the app file right now: the public tunnel link, or the home Wi-Fi."""
+    import os
+    import socket
+    from . import tunnel
+    out = []
+    if tunnel.state.get("url"):
+        out.append({"kind": "tunnel", "url": tunnel.state["url"] + "/dl/Aurivex-Android.apk"})
+    if os.environ.get("AURIVEX_LAN") == "1" or os.environ.get("AURIVEX_HOST") == "0.0.0.0":
+        try:
+            for info in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET):
+                ip = info[4][0]
+                if not ip.startswith(("127.", "169.254.")):
+                    out.append({"kind": "lan", "url": f"http://{ip}:{os.environ.get('AURIVEX_PORT', '8800')}/dl/Aurivex-Android.apk"})
+                    break
+        except Exception:
+            pass
+    return out
+
+
 @app.get("/api/phoneapp")
 def phoneapp(u=Depends(current_user)):
     from . import cloudsync, feed
@@ -581,6 +601,7 @@ def phoneapp(u=Depends(current_user)):
             "apk_mb": round(apk.stat().st_size / 1e6, 1) if apk.exists() else None,
             "apk_built": apk.stat().st_mtime + clock.offset() if apk.exists() else None,
             "apk_path": str(apk), "tg_phones": len(tg["chats"]) if tg["token"] else 0,
+            "dl": _download_links(),
             "last_publish": (feed._state["last_publish"] or 0) + clock.offset() if feed._state["last_publish"] else None,
             "error": feed._state["error"]}
 
@@ -589,6 +610,14 @@ def phoneapp(u=Depends(current_user)):
 def phoneapp_publish(u=Depends(current_user)):
     from . import feed
     return {"ok": feed.publish_repo(force=True)}
+
+
+@app.get("/dl/Aurivex-Android.apk")
+def phoneapp_download():
+    apk = config.ROOT / "mobile" / "dist" / "Aurivex-Android.apk"
+    if not apk.exists():
+        raise HTTPException(404, "not built yet")
+    return FileResponse(apk, media_type="application/vnd.android.package-archive", filename="Aurivex-Android.apk")
 
 
 @app.post("/api/phoneapp/send")

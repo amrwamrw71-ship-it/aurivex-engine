@@ -70,7 +70,11 @@ def publish_code(login: str) -> str:
                                      encoding="utf-8")
         _git(["add", "-A"], str(t))
         _git(["-c", "user.name=aurivex", "-c", "user.email=aurivex@users.noreply.github.com", "commit", "-qm", "Aurivex engine update"], str(t))
-        r = _git(["push", "-q", "origin", "HEAD:main"], str(t))
+        for _ in range(4):   # the laptop and the cloud also write state/ files: rebase onto them and retry
+            r = _git(["push", "-q", "origin", "HEAD:main"], str(t))
+            if r.returncode == 0:
+                break
+            _git(["pull", "-q", "--rebase", "origin", "main"], str(t))
         if r.returncode != 0:
             raise RuntimeError("git push failed: " + r.stderr[:200])
     return f"https://github.com/{repo}"

@@ -701,7 +701,8 @@
           <div>${a.apk ? `<p>ملف التطبيق جاهز: <b class="num">Aurivex-Android.apk</b> <span class="muted">(${a.apk_mb} م.ب · ${ago(a.apk_built)})</span></p>` : '<p class="muted">ملف التطبيق غير موجود بعد.</p>'}
             <div class="row"><button class="btn primary" id="sendApk" ${a.apk && a.tg_phones ? "" : "disabled"}>${ic("phone", 16)} أرسل التطبيق إلى تيليجرام${a.tg_phones ? ` (${a.tg_phones} جوال)` : ""}</button>
               <button class="btn" id="pubFeed">${ic("radar", 16)} حدّث الجوال الآن</button></div>
-            <p class="small muted">${a.last_publish ? "آخر تحديث وصل للجوال: " + ago(a.last_publish) : "يتحدث الجوال تلقائياً كل دقيقة عند وجود جديد."}${a.error ? ` · <span class="down">${esc(a.error)}</span>` : ""}</p></div>
+            <p class="small muted">${a.last_publish ? "آخر تحديث وصل للجوال: " + ago(a.last_publish) : "يتحدث الجوال تلقائياً كل دقيقة عند وجود جديد."}${a.error ? ` · <span class="down">${esc(a.error)}</span>` : ""}</p>
+            <div id="apkQr" class="qr-wrap hidden"></div></div>
         </div>
         <ol class="steps-mini"><li>اضغط «أرسل التطبيق إلى تيليجرام»، أو انسخ الملف من مجلد Aurivex على سطح المكتب إلى الجوال.</li>
           <li>على الجوال افتح الملف ثم «تثبيت». إذا طلب إذناً فاسمح بالتثبيت من هذا المصدر.</li>
@@ -709,6 +710,16 @@
           <li>من «الإعدادات» في التطبيق اضغط «جرّب» لتسمع صوت Aurivex. صديقك يفعل الشيء نفسه بالرمز نفسه.</li></ol>
         <p class="small muted">يعمل والكمبيوتر مطفأ: الماسح السحابي ينشر للجوال كل 5 دقائق، والجوال يفحص في الخلفية كل 15 دقيقة تقريباً ويرن بصوت Aurivex.</p>`;
       const cc = $("#copyCode"); if (cc) cc.onclick = () => navigator.clipboard.writeText(a.code).then(() => toast("نُسخ الرمز"));
+      const link = (a.dl || [])[0];
+      if (a.apk && link) {
+        const drawQr = () => {
+          const q = window.qrcode(0, "M"); q.addData(link.url); q.make();
+          const box = $("#apkQr"); if (!box) return;
+          box.innerHTML = `<div class="qr-box">${q.createSvgTag(4, 2)}</div><p class="small"><b>أسرع طريقة:</b> صوّر هذا الرمز بكاميرا الجوال، فينزل ملف التطبيق مباشرة${link.kind === "lan" ? " (الجوال على نفس الواي فاي)" : ""}. ثم اضغط الملف ← «تثبيت».</p>`;
+          box.classList.remove("hidden");
+        };
+        if (window.qrcode) drawQr(); else { const sc = document.createElement("script"); sc.src = "/static/vendor/qrcode.js"; sc.onload = drawQr; document.head.appendChild(sc); }
+      }
       const sa = $("#sendApk"); if (sa) sa.onclick = async () => { sa.disabled = true; sa.textContent = "يرسل…"; try { const r = await api("/api/phoneapp/send", { method: "POST" }); toast(`أُرسل التطبيق إلى ${r.sent} جوال عبر تيليجرام`, 5000); } catch (err) { toast(err.message, 6000); } route(); };
       const pf = $("#pubFeed"); if (pf) pf.onclick = async () => { pf.disabled = true; try { const r = await api("/api/phoneapp/publish", { method: "POST" }); toast(r.ok ? "وصل التحديث إلى الجوال" : "تعذّر التحديث الآن", 4000); } catch (err) { toast(err.message, 5000); } route(); };
     }).catch(() => {});

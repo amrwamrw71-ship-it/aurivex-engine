@@ -155,6 +155,20 @@ def _watch_snapshot() -> dict | None:
             "names": {g: WATCH_GROUPS[g]["name_ar"] for g in groups}}
 
 
+def carry_over(feed: dict, prev: dict | None) -> None:
+    """Cloud side: signals the laptop published that are still valid stay on the phones (marked 'carried':
+    the cloud cannot follow them; the laptop finishes their tracking when it runs again)."""
+    if not prev:
+        return
+    now = clock.now()
+    have = {s["id"] for s in feed["active"]}
+    for s in prev.get("active", []):
+        if s["id"] in have or s.get("legacy") or not s.get("valid_until") or s["valid_until"] <= now:
+            continue
+        if prev.get("source") == "laptop" or s.get("carried"):
+            feed["active"].append(dict(s, carried=True))
+
+
 def digest(feed: dict) -> str:
     """What counts as 'changed' for the phone (prices and watch drift do not wake phones up)."""
     key = [[(s["id"], s["status"]) for s in feed["active"]], [(s["id"], s["status"]) for s in feed["closed"]],
@@ -178,6 +192,7 @@ def publish_files(state_dir: str, source: str = "cloud", include_watch: bool = F
         except Exception:
             prev = None
     feed = build(source, include_watch=include_watch, previous=prev)
+    carry_over(feed, prev)
     if prev and digest(prev) == digest(feed):
         return False
     seq = 0
