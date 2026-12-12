@@ -1,52 +1,84 @@
 name: MT5 bridge probe
-# Free test: install the official MetaTrader 5 terminal on a GitHub Windows runner and log in to the linked MT5
-# accounts. Prints only CONNECTED / LOGIN FAILED (no secrets, no balances). Started by hand.
+# Free test: install Headway's own MetaTrader 5 build on a GitHub Windows runner, start it logged in with the
+# Aurivex file-bridge EA, and report only CONNECTED / NOT LOGGED IN (no password, no balance, account number masked).
+# Started by hand. It never sends an order: the EA trades only when a command file is written, and this probe writes none.
 on:
   workflow_dispatch:
+    inputs:
+      minutes:
+        description: "Keep the terminal running this many minutes after login (status every minute)"
+        default: "3"
 permissions:
   contents: read
 jobs:
   probe:
     runs-on: windows-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Install MetaTrader 5 (official installer, silent)
+      - run: pip install -q -r requirements-cloud.txt
+      - name: Install Headway MetaTrader 5 (official broker build, silent) into C:\MT5
         shell: pwsh
         run: |
-          foreach ($i in 1..5) { try { Invoke-WebRequest "https://download.mql5.com/cdn/web/metaquotes.software.corp/mt5/mt5setup.exe" -OutFile mt5setup.exe -UserAgent "Mozilla/5.0"; break } catch { "download retry $i"; Start-Sleep -Seconds 15 } }
+          $url = "https://download.mql5.com/cdn/web/jarocel.pty.ltd/mt5/headway5setup.exe"
+          foreach ($i in 1..5) { try { Invoke-WebRequest $url -OutFile mt5setup.exe -UserAgent "Mozilla/5.0"; break } catch { "download retry $i"; Start-Sleep -Seconds 15 } }
           Start-Process .\mt5setup.exe -ArgumentList "/auto" -Wait
-          Start-Sleep -Seconds 20
-          Get-ChildItem "C:\Program Files\MetaTrader 5" -ErrorAction SilentlyContinue | Select-Object -First 5 | ForEach-Object { $_.Name }
-      - run: pip install -q MetaTrader5 -r requirements-cloud.txt
-      - name: Compile the Aurivex bridge EA (file bridge, no Python IPC)
+          foreach ($i in 1..30) { $t = Get-ChildItem "C:\Program Files" -Recurse -Filter terminal64.exe -ErrorAction SilentlyContinue | Select-Object -First 1; if ($t) { break }; Start-Sleep 10 }
+          if (-not $t) { "terminal64.exe not found"; exit 1 }
+          "installed at: " + $t.DirectoryName
+          Get-Process terminal64 -ErrorAction SilentlyContinue | Stop-Process -Force
+          Start-Sleep 5
+          Copy-Item $t.DirectoryName "C:\MT5" -Recurse -Force
+          "C:\MT5 files: " + ((Get-ChildItem C:\MT5 -Filter *.exe).Name -join ", ")
+      - name: Compile the Aurivex bridge EA
         shell: pwsh
         run: |
-          $root = "C:\Program Files\MetaTrader 5"
-          New-Item -ItemType Directory -Force "$root\MQL5\Experts" | Out-Null
-          Copy-Item "deploy\mt5-bridge\AurivexBridge.mq5" "$root\MQL5\Experts\AurivexBridge.mq5"
-          Start-Process "$root\metaeditor64.exe" -ArgumentList '/portable','/compile:"MQL5\Experts\AurivexBridge.mq5"','/log:"MQL5\Experts\compile.log"' -WorkingDirectory $root -Wait
-          Get-Content "$root\MQL5\Experts\compile.log" -Encoding Unicode -ErrorAction SilentlyContinue | Select-String "result|error" | Select-Object -Last 3
-          "ex5: " + (Test-Path "$root\MQL5\Experts\AurivexBridge.ex5")
+          New-Item -ItemType Directory -Force C:\MT5\MQL5\Experts | Out-Null
+          Copy-Item deploy\mt5-bridge\AurivexBridge.mq5 C:\MT5\MQL5\Experts\AurivexBridge.mq5
+          & C:\MT5\metaeditor64.exe /portable /compile:C:\MT5\MQL5\Experts\AurivexBridge.mq5 /log:C:\MT5\compile.log | Out-Null
+          Start-Sleep 5
+          if (Test-Path C:\MT5\compile.log) { Get-Content C:\MT5\compile.log -Encoding Unicode | Select-String "result|error|warning" | Select-Object -Last 5 }
+          $ok = Test-Path C:\MT5\MQL5\Experts\AurivexBridge.ex5
+          "ex5 built: $ok"
+          if (-not $ok) { exit 1 }
+          exit 0
       - name: Start the terminal logged in with the EA (startup file on the runner disk only)
         shell: pwsh
         env:
           STATE_KEY: ${{ secrets.STATE_KEY }}
           PYTHONPATH: ${{ github.workspace }}
           PYTHONIOENCODING: utf-8
+          MINUTES: ${{ inputs.minutes }}
         run: |
-          $root = "C:\Program Files\MetaTrader 5"
           python -m aurivex.vault unpack state work | Out-Null
           python -m aurivex.mt5bridge ini work/aurivex-cloud.db "$env:RUNNER_TEMP\login.ini"
-          Start-Process "$root\terminal64.exe" -ArgumentList '/portable',"/config:$env:RUNNER_TEMP\login.ini" -WorkingDirectory $root
+          if ($LASTEXITCODE -ne 0) { "no MT5 account with login/password/server in the vault"; exit 1 }
+          Start-Process C:\MT5\terminal64.exe -ArgumentList '/portable',"/config:$env:RUNNER_TEMP\login.ini" -WorkingDirectory C:\MT5
           $f = "$env:APPDATA\MetaQuotes\Terminal\Common\Files\aurivex_status.txt"
-          foreach ($i in 1..24) { Start-Sleep -Seconds 10; if (Test-Path $f) { break } }
-          if (Test-Path $f) {
-            $line = (Get-Content $f -TotalCount 1)
-            $c = ($line -split ";" | Where-Object { $_ -match "^(connected|trade_allowed|currency|positions)=" }) -join " "
-            "BRIDGE STATUS: $c"
-            if ($line -match "login=0") { "BRIDGE: terminal up but NOT logged in" } else { "BRIDGE: logged in" }
-          } else { "BRIDGE: no status file (EA did not start)" }
+          foreach ($i in 1..30) { Start-Sleep -Seconds 10; if (Test-Path $f) { break } }
+          Start-Sleep 20
+          Remove-Item "$env:RUNNER_TEMP\login.ini" -Force -ErrorAction SilentlyContinue
+          function Show-Status {
+            if (Test-Path $f) {
+              $line = (Get-Content $f -TotalCount 1)
+              $c = ($line -split ";" | Where-Object { $_ -match "^(connected|trade_allowed|currency|positions|time)=" }) -join " "
+              $who = if ($line -match "login=0;") { "NOT logged in" } else { "LOGGED IN" }
+              "BRIDGE: $who  $c"
+            } else { "BRIDGE: no status file (EA did not start)" }
+          }
+          Show-Status
+          $m = [int]("0" + $env:MINUTES)
+          foreach ($i in 1..$m) { Start-Sleep 60; Show-Status }
+      - name: Terminal journal (account numbers masked)
+        if: always()
+        shell: pwsh
+        run: |
+          $files = @(Get-ChildItem C:\MT5\logs\*.log -ErrorAction SilentlyContinue) + @(Get-ChildItem C:\MT5\MQL5\Logs\*.log -ErrorAction SilentlyContinue)
+          foreach ($l in $files) {
+            "== " + $l.Name
+            Get-Content $l.FullName -Encoding Unicode -ErrorAction SilentlyContinue | Select-Object -Last 40 | ForEach-Object { $_ -replace '\d{6,}', '#####' -replace 'balance[^,;]*', 'balance ***' }
+          }
+          Get-Process terminal64 -ErrorAction SilentlyContinue | Stop-Process -Force
