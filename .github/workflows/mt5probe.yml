@@ -36,6 +36,10 @@ jobs:
       - name: Compile the Aurivex bridge EA
         shell: pwsh
         run: |
+          Start-Process C:\MT5\terminal64.exe -ArgumentList '/portable' -WorkingDirectory C:\MT5   # first run unpacks MQL5\
+          Start-Sleep 45
+          Get-Process terminal64 -ErrorAction SilentlyContinue | Stop-Process -Force
+          Start-Sleep 5
           New-Item -ItemType Directory -Force C:\MT5\MQL5\Experts | Out-Null
           Copy-Item deploy\mt5-bridge\AurivexBridge.mq5 C:\MT5\MQL5\Experts\AurivexBridge.mq5
           & C:\MT5\metaeditor64.exe /portable /compile:C:\MT5\MQL5\Experts\AurivexBridge.mq5 /log:C:\MT5\compile.log | Out-Null

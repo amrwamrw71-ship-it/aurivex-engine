@@ -7,10 +7,55 @@
 //| results appended to aurivex_out.txt                               |
 //+------------------------------------------------------------------+
 #property strict
-#include <Trade\Trade.mqh>
-CTrade trade;
+// No #include: plain OrderSend, so it compiles on a fresh terminal without the standard library.
+uint   g_retcode = 0;
+ulong  g_order = 0;
+double g_price = 0;
 
-int OnInit() { EventSetTimer(2); trade.SetDeviationInPoints(50); return(INIT_SUCCEEDED); }
+ENUM_ORDER_TYPE_FILLING Filling(string sym)
+{
+   long m = SymbolInfoInteger(sym, SYMBOL_FILLING_MODE);
+   if((m & SYMBOL_FILLING_FOK) == SYMBOL_FILLING_FOK) return ORDER_FILLING_FOK;
+   if((m & SYMBOL_FILLING_IOC) == SYMBOL_FILLING_IOC) return ORDER_FILLING_IOC;
+   return ORDER_FILLING_RETURN;
+}
+
+bool Send(MqlTradeRequest &rq)
+{
+   MqlTradeResult rs; ZeroMemory(rs);
+   bool ok = OrderSend(rq, rs);
+   g_retcode = rs.retcode; g_order = (rs.order != 0 ? rs.order : rs.deal); g_price = rs.price;
+   return ok && (rs.retcode == TRADE_RETCODE_DONE || rs.retcode == TRADE_RETCODE_PLACED || rs.retcode == TRADE_RETCODE_DONE_PARTIAL);
+}
+
+bool Market(bool buy, string sym, double vol, double sl, double tp, string cmt, ulong position = 0)
+{
+   MqlTradeRequest rq; ZeroMemory(rq);
+   rq.action = TRADE_ACTION_DEAL; rq.symbol = sym; rq.volume = vol; rq.deviation = 50; rq.comment = cmt;
+   rq.type = buy ? ORDER_TYPE_BUY : ORDER_TYPE_SELL;
+   rq.price = buy ? SymbolInfoDouble(sym, SYMBOL_ASK) : SymbolInfoDouble(sym, SYMBOL_BID);
+   rq.sl = sl; rq.tp = tp; rq.position = position; rq.type_filling = Filling(sym);
+   return Send(rq);
+}
+
+bool ClosePos(ulong ticket, double vol)
+{
+   if(!PositionSelectByTicket(ticket)) { g_retcode = 0; return false; }
+   string sym = PositionGetString(POSITION_SYMBOL);
+   bool isBuy = (PositionGetInteger(POSITION_TYPE) == POSITION_TYPE_BUY);
+   if(vol <= 0) vol = PositionGetDouble(POSITION_VOLUME);
+   return Market(!isBuy, sym, vol, 0, 0, "aurivex close", ticket);
+}
+
+bool ModifyPos(ulong ticket, double sl, double tp)
+{
+   if(!PositionSelectByTicket(ticket)) { g_retcode = 0; return false; }
+   MqlTradeRequest rq; ZeroMemory(rq);
+   rq.action = TRADE_ACTION_SLTP; rq.position = ticket; rq.symbol = PositionGetString(POSITION_SYMBOL); rq.sl = sl; rq.tp = tp;
+   return Send(rq);
+}
+
+int OnInit() { EventSetTimer(2); WriteStatus(); return(INIT_SUCCEEDED); }
 void OnDeinit(const int reason) { EventKillTimer(); }
 
 void WriteStatus()
@@ -61,15 +106,15 @@ void RunCommands()
       {
          string sym = p[1]; double vol = StringToDouble(p[2]), sl = StringToDouble(p[3]), tp = StringToDouble(p[4]);
          SymbolSelect(sym, true);
-         ok = (p[0] == "BUY") ? trade.Buy(vol, sym, 0.0, sl, tp, p[5]) : trade.Sell(vol, sym, 0.0, sl, tp, p[5]);
-         Reply(StringFormat("%s;%s;ok=%d;retcode=%u;ticket=%I64u;price=%.5f;msg=%s", p[0], p[5], (int)ok, trade.ResultRetcode(), trade.ResultOrder(), trade.ResultPrice(), trade.ResultRetcodeDescription()));
+         ok = Market(p[0] == "BUY", sym, vol, sl, tp, p[5]);
+         Reply(StringFormat("%s;%s;ok=%d;retcode=%u;ticket=%I64u;price=%.5f", p[0], p[5], (int)ok, g_retcode, g_order, g_price));
       }
       else if(p[0] == "CLOSE" && k >= 2)
-      { ok = trade.PositionClose((ulong)StringToInteger(p[1])); Reply(StringFormat("CLOSE;%s;ok=%d;retcode=%u;msg=%s", p[1], (int)ok, trade.ResultRetcode(), trade.ResultRetcodeDescription())); }
+      { ok = ClosePos((ulong)StringToInteger(p[1]), 0); Reply(StringFormat("CLOSE;%s;ok=%d;retcode=%u", p[1], (int)ok, g_retcode)); }
       else if(p[0] == "MODIFY" && k >= 4)
-      { ok = trade.PositionModify((ulong)StringToInteger(p[1]), StringToDouble(p[2]), StringToDouble(p[3])); Reply(StringFormat("MODIFY;%s;ok=%d;retcode=%u", p[1], (int)ok, trade.ResultRetcode())); }
+      { ok = ModifyPos((ulong)StringToInteger(p[1]), StringToDouble(p[2]), StringToDouble(p[3])); Reply(StringFormat("MODIFY;%s;ok=%d;retcode=%u", p[1], (int)ok, g_retcode)); }
       else if(p[0] == "PARTIAL" && k >= 3)
-      { ok = trade.PositionClosePartial((ulong)StringToInteger(p[1]), StringToDouble(p[2])); Reply(StringFormat("PARTIAL;%s;ok=%d;retcode=%u", p[1], (int)ok, trade.ResultRetcode())); }
+      { ok = ClosePos((ulong)StringToInteger(p[1]), StringToDouble(p[2])); Reply(StringFormat("PARTIAL;%s;ok=%d;retcode=%u", p[1], (int)ok, g_retcode)); }
    }
 }
 
