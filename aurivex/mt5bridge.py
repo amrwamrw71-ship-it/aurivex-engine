@@ -27,7 +27,9 @@ def probe(db_path: str, terminal: str) -> int:
     accs = _accounts(db_path)
     print(f"accounts to try: {len(accs)}", flush=True)
     for a in accs:
-        ok = mt5.initialize(path=terminal, login=int(a["login"]), password=a["password"], server=a["server"], timeout=120000)
+        ok = mt5.initialize(path=terminal, portable=True, timeout=180000)
+        if ok:   # attach to the running terminal first, then log in (a fresh terminal needs this order)
+            ok = mt5.login(int(a["login"]), password=a["password"], server=a["server"], timeout=120000)
         if not ok:
             code, msg = mt5.last_error()
             print(f"account {a['id']}: LOGIN FAILED code={code} {msg}", flush=True)
