@@ -1,13 +1,19 @@
 //+------------------------------------------------------------------+
 //| Aurivex bridge EA: talks to Aurivex through plain files in the   |
-//| terminal's Common\Files folder (no Python IPC, no DLL).          |
-//| status: aurivex_status.txt every 2 s. Commands: aurivex_cmd.txt  |
-//|   BUY|SELL;symbol;volume;sl;tp;clientId   CLOSE;ticket           |
-//|   MODIFY;ticket;sl;tp   PARTIAL;ticket;volume                     |
-//| results appended to aurivex_out.txt                               |
+//| terminal's Common\Files folder (no Python IPC, no DLL, no        |
+//| #include, so it compiles on a fresh terminal).                   |
+//| status: aurivex_status.txt every second (account + positions).   |
+//| commands: aurivex_cmd.txt, one per line, "rid;CMD;args":         |
+//|   PING                       -> alive check, never trades        |
+//|   SPEC;symbol                -> contract/tick/volume + bid/ask   |
+//|   SYMBOLS;text               -> symbol names containing text     |
+//|   BUY|SELL;symbol;volume;sl;tp;comment                            |
+//|   CLOSE;ticket   MODIFY;ticket;sl;tp   PARTIAL;ticket;volume      |
+//|   DEAL;positionTicket        -> exit price of a closed position  |
+//| replies appended to aurivex_out.txt as "rid;CMD;key=value;..."   |
 //+------------------------------------------------------------------+
-#property strict
-// No #include: plain OrderSend, so it compiles on a fresh terminal without the standard library.
+#define MAGIC 20261212
+
 uint   g_retcode = 0;
 ulong  g_order = 0;
 double g_price = 0;
@@ -31,7 +37,7 @@ bool Send(MqlTradeRequest &rq)
 bool Market(bool buy, string sym, double vol, double sl, double tp, string cmt, ulong position = 0)
 {
    MqlTradeRequest rq; ZeroMemory(rq);
-   rq.action = TRADE_ACTION_DEAL; rq.symbol = sym; rq.volume = vol; rq.deviation = 50; rq.comment = cmt;
+   rq.action = TRADE_ACTION_DEAL; rq.symbol = sym; rq.volume = vol; rq.deviation = 50; rq.comment = cmt; rq.magic = MAGIC;
    rq.type = buy ? ORDER_TYPE_BUY : ORDER_TYPE_SELL;
    rq.price = buy ? SymbolInfoDouble(sym, SYMBOL_ASK) : SymbolInfoDouble(sym, SYMBOL_BID);
    rq.sl = sl; rq.tp = tp; rq.position = position; rq.type_filling = Filling(sym);
@@ -51,32 +57,31 @@ bool ModifyPos(ulong ticket, double sl, double tp)
 {
    if(!PositionSelectByTicket(ticket)) { g_retcode = 0; return false; }
    MqlTradeRequest rq; ZeroMemory(rq);
-   rq.action = TRADE_ACTION_SLTP; rq.position = ticket; rq.symbol = PositionGetString(POSITION_SYMBOL); rq.sl = sl; rq.tp = tp;
+   rq.action = TRADE_ACTION_SLTP; rq.position = ticket; rq.symbol = PositionGetString(POSITION_SYMBOL); rq.sl = sl; rq.tp = tp; rq.magic = MAGIC;
    return Send(rq);
 }
 
-int OnInit() { EventSetTimer(2); WriteStatus(); return(INIT_SUCCEEDED); }
-void OnDeinit(const int reason) { EventKillTimer(); }
-
 void WriteStatus()
 {
-   int h = FileOpen("aurivex_status.txt", FILE_WRITE | FILE_TXT | FILE_COMMON | FILE_ANSI);
+   int h = FileOpen("aurivex_status.tmp", FILE_WRITE | FILE_TXT | FILE_COMMON | FILE_ANSI);
    if(h == INVALID_HANDLE) return;
-   FileWriteString(h, StringFormat("login=%I64d;server=%s;connected=%d;trade_allowed=%d;balance=%.2f;equity=%.2f;margin_free=%.2f;currency=%s;leverage=%I64d;positions=%d;time=%s\n",
+   FileWriteString(h, StringFormat("login=%I64d;server=%s;connected=%d;trade_allowed=%d;balance=%.2f;equity=%.2f;margin_free=%.2f;currency=%s;leverage=%I64d;positions=%d;time=%s;local=%I64d\n",
       AccountInfoInteger(ACCOUNT_LOGIN), AccountInfoString(ACCOUNT_SERVER), (int)TerminalInfoInteger(TERMINAL_CONNECTED),
-      (int)TerminalInfoInteger(TERMINAL_TRADE_ALLOWED), AccountInfoDouble(ACCOUNT_BALANCE), AccountInfoDouble(ACCOUNT_EQUITY),
+      (int)(TerminalInfoInteger(TERMINAL_TRADE_ALLOWED) && MQLInfoInteger(MQL_TRADE_ALLOWED)), AccountInfoDouble(ACCOUNT_BALANCE), AccountInfoDouble(ACCOUNT_EQUITY),
       AccountInfoDouble(ACCOUNT_MARGIN_FREE), AccountInfoString(ACCOUNT_CURRENCY), AccountInfoInteger(ACCOUNT_LEVERAGE),
-      PositionsTotal(), TimeToString(TimeCurrent(), TIME_DATE | TIME_SECONDS)));
+      PositionsTotal(), TimeToString(TimeCurrent(), TIME_DATE | TIME_SECONDS), (long)TimeLocal()));
    for(int i = 0; i < PositionsTotal(); i++)
    {
       ulong t = PositionGetTicket(i);
       if(t == 0) continue;
-      FileWriteString(h, StringFormat("pos=%I64u;symbol=%s;type=%d;volume=%.2f;open=%.5f;sl=%.5f;tp=%.5f;price=%.5f;profit=%.2f;comment=%s\n",
+      FileWriteString(h, StringFormat("pos=%I64u;symbol=%s;type=%d;volume=%.2f;open=%.5f;sl=%.5f;tp=%.5f;price=%.5f;profit=%.2f;magic=%I64d;comment=%s\n",
          t, PositionGetString(POSITION_SYMBOL), (int)PositionGetInteger(POSITION_TYPE), PositionGetDouble(POSITION_VOLUME),
          PositionGetDouble(POSITION_PRICE_OPEN), PositionGetDouble(POSITION_SL), PositionGetDouble(POSITION_TP),
-         PositionGetDouble(POSITION_PRICE_CURRENT), PositionGetDouble(POSITION_PROFIT), PositionGetString(POSITION_COMMENT)));
+         PositionGetDouble(POSITION_PRICE_CURRENT), PositionGetDouble(POSITION_PROFIT), PositionGetInteger(POSITION_MAGIC),
+         PositionGetString(POSITION_COMMENT)));
    }
    FileClose(h);
+   FileMove("aurivex_status.tmp", FILE_COMMON, "aurivex_status.txt", FILE_COMMON | FILE_REWRITE);
 }
 
 void Reply(string line)
@@ -86,6 +91,44 @@ void Reply(string line)
    FileSeek(h, 0, SEEK_END);
    FileWriteString(h, line + "\n");
    FileClose(h);
+}
+
+string Spec(string sym)
+{
+   if(!SymbolSelect(sym, true)) return "ok=0;msg=unknown symbol";
+   return StringFormat("ok=1;contract=%.8f;tick_size=%.10f;tick_value=%.10f;step=%.4f;vmin=%.4f;vmax=%.4f;bid=%.5f;ask=%.5f;digits=%d;stops_level=%d",
+      SymbolInfoDouble(sym, SYMBOL_TRADE_CONTRACT_SIZE), SymbolInfoDouble(sym, SYMBOL_TRADE_TICK_SIZE),
+      SymbolInfoDouble(sym, SYMBOL_TRADE_TICK_VALUE), SymbolInfoDouble(sym, SYMBOL_VOLUME_STEP),
+      SymbolInfoDouble(sym, SYMBOL_VOLUME_MIN), SymbolInfoDouble(sym, SYMBOL_VOLUME_MAX),
+      SymbolInfoDouble(sym, SYMBOL_BID), SymbolInfoDouble(sym, SYMBOL_ASK),
+      (int)SymbolInfoInteger(sym, SYMBOL_DIGITS), (int)SymbolInfoInteger(sym, SYMBOL_TRADE_STOPS_LEVEL));
+}
+
+string Symbols(string text)
+{
+   string out = "ok=1;names=";
+   int n = SymbolsTotal(false), found = 0;
+   for(int i = 0; i < n && found < 40; i++)
+   {
+      string s = SymbolName(i, false);
+      if(StringFind(s, text) >= 0) { out += (found > 0 ? "," : "") + s; found++; }
+   }
+   return out;
+}
+
+string DealExit(ulong position)
+{
+   if(!HistorySelectByPosition(position)) return "ok=0;msg=no history";
+   double price = 0; double profit = 0; int outs = 0;
+   for(int i = 0; i < HistoryDealsTotal(); i++)
+   {
+      ulong d = HistoryDealGetTicket(i);
+      if(d == 0) continue;
+      profit += HistoryDealGetDouble(d, DEAL_PROFIT) + HistoryDealGetDouble(d, DEAL_SWAP) + HistoryDealGetDouble(d, DEAL_COMMISSION);
+      long e = HistoryDealGetInteger(d, DEAL_ENTRY);
+      if(e == DEAL_ENTRY_OUT || e == DEAL_ENTRY_OUT_BY) { price = HistoryDealGetDouble(d, DEAL_PRICE); outs++; }
+   }
+   return StringFormat("ok=%d;price=%.5f;profit=%.2f", outs > 0 ? 1 : 0, price, profit);
 }
 
 void RunCommands()
@@ -100,23 +143,32 @@ void RunCommands()
    for(int i = 0; i < n; i++)
    {
       string p[]; int k = StringSplit(lines[i], ';', p);
-      if(k < 1) continue;
+      if(k < 2) continue;
+      string rid = p[0], cmd = p[1], res = "ok=0;msg=bad command";
       bool ok = false;
-      if((p[0] == "BUY" || p[0] == "SELL") && k >= 6)
+      if(cmd == "PING") res = StringFormat("ok=1;connected=%d;trade_allowed=%d", (int)TerminalInfoInteger(TERMINAL_CONNECTED),
+                                             (int)(TerminalInfoInteger(TERMINAL_TRADE_ALLOWED) && MQLInfoInteger(MQL_TRADE_ALLOWED)));
+      else if(cmd == "SPEC" && k >= 3) res = Spec(p[2]);
+      else if(cmd == "SYMBOLS" && k >= 3) res = Symbols(p[2]);
+      else if(cmd == "DEAL" && k >= 3) res = DealExit((ulong)StringToInteger(p[2]));
+      else if((cmd == "BUY" || cmd == "SELL") && k >= 7)
       {
-         string sym = p[1]; double vol = StringToDouble(p[2]), sl = StringToDouble(p[3]), tp = StringToDouble(p[4]);
+         string sym = p[2];
          SymbolSelect(sym, true);
-         ok = Market(p[0] == "BUY", sym, vol, sl, tp, p[5]);
-         Reply(StringFormat("%s;%s;ok=%d;retcode=%u;ticket=%I64u;price=%.5f", p[0], p[5], (int)ok, g_retcode, g_order, g_price));
+         ok = Market(cmd == "BUY", sym, StringToDouble(p[3]), StringToDouble(p[4]), StringToDouble(p[5]), p[6]);
+         res = StringFormat("ok=%d;retcode=%u;ticket=%I64u;price=%.5f", (int)ok, g_retcode, g_order, g_price);
       }
-      else if(p[0] == "CLOSE" && k >= 2)
-      { ok = ClosePos((ulong)StringToInteger(p[1]), 0); Reply(StringFormat("CLOSE;%s;ok=%d;retcode=%u", p[1], (int)ok, g_retcode)); }
-      else if(p[0] == "MODIFY" && k >= 4)
-      { ok = ModifyPos((ulong)StringToInteger(p[1]), StringToDouble(p[2]), StringToDouble(p[3])); Reply(StringFormat("MODIFY;%s;ok=%d;retcode=%u", p[1], (int)ok, g_retcode)); }
-      else if(p[0] == "PARTIAL" && k >= 3)
-      { ok = ClosePos((ulong)StringToInteger(p[1]), StringToDouble(p[2])); Reply(StringFormat("PARTIAL;%s;ok=%d;retcode=%u", p[1], (int)ok, g_retcode)); }
+      else if(cmd == "CLOSE" && k >= 3)
+      { ok = ClosePos((ulong)StringToInteger(p[2]), 0); res = StringFormat("ok=%d;retcode=%u;price=%.5f", (int)ok, g_retcode, g_price); }
+      else if(cmd == "MODIFY" && k >= 5)
+      { ok = ModifyPos((ulong)StringToInteger(p[2]), StringToDouble(p[3]), StringToDouble(p[4])); res = StringFormat("ok=%d;retcode=%u", (int)ok, g_retcode); }
+      else if(cmd == "PARTIAL" && k >= 4)
+      { ok = ClosePos((ulong)StringToInteger(p[2]), StringToDouble(p[3])); res = StringFormat("ok=%d;retcode=%u;price=%.5f", (int)ok, g_retcode, g_price); }
+      Reply(rid + ";" + cmd + ";" + res);
    }
 }
 
-void OnTimer() { RunCommands(); WriteStatus(); }
-void OnTick() { }
+int  OnInit()   { EventSetMillisecondTimer(500); WriteStatus(); return(INIT_SUCCEEDED); }
+void OnDeinit(const int reason) { EventKillTimer(); }
+void OnTimer()  { RunCommands(); static int c = 0; if(++c % 2 == 0) WriteStatus(); }
+void OnTick()   { }

@@ -1,0 +1,302 @@
+"""MT5 through the Aurivex bridge EA (deploy/mt5-bridge/AurivexBridge.mq5) running inside a real MetaTrader 5
+terminal on the same machine (a free GitHub Windows runner, or any Windows/Wine server). They talk through plain
+files in the terminal's Common\\Files folder, so there is no MetaApi, no Python IPC and nothing to pay.
+
+Same answers as MetaApiConnector: verify() / place() / size_for() / manage() / close() / sync(). Never raises.
+Active only where AURIVEX_MT5_BRIDGE points at that Common\\Files folder."""
+from __future__ import annotations
+
+import os
+import time
+import uuid
+
+from . import clock
+
+STATUS, CMD, OUT = "aurivex_status.txt", "aurivex_cmd.txt", "aurivex_out.txt"
+OK_RETCODES = {10008, 10009, 10010}   # PLACED, DONE, DONE_PARTIAL
+
+
+def bridge_dir() -> str:
+    return os.environ.get("AURIVEX_MT5_BRIDGE", "")
+
+
+def _kv(line: str) -> dict:
+    out = {}
+    for part in line.strip().split(";"):
+        if "=" in part:
+            k, v = part.split("=", 1)
+            out[k] = v
+    return out
+
+
+def _f(x, default=0.0) -> float:
+    try:
+        return float(x)
+    except (TypeError, ValueError):
+        return default
+
+
+def _round_down(x: float, step: float) -> float:
+    from .brokers import _round_down as rd
+    return rd(x, step)
+
+
+class FileBridge:
+    """The file protocol only (kept apart so tests can point it at a temp folder and a fake EA)."""
+
+    def __init__(self, folder: str, timeout: float = 25.0, sleep=time.sleep):
+        self.dir, self.timeout, self.sleep = folder, timeout, sleep
+
+    def _p(self, name: str) -> str:
+        return os.path.join(self.dir, name)
+
+    def status(self) -> dict:
+        """{'account': {...}, 'positions': [...], 'age': seconds since the EA last wrote it}."""
+        lines, age = [], 0.0
+        for _ in range(5):     # the EA may be replacing the file right now
+            try:
+                with open(self._p(STATUS), encoding="latin-1") as fh:
+                    lines = [ln for ln in fh.read().splitlines() if ln.strip()]
+                age = time.time() - os.path.getmtime(self._p(STATUS))
+            except OSError:
+                lines = []
+            if lines:
+                break
+            self.sleep(0.1)
+        if not lines:
+            return {}
+        return {"account": _kv(lines[0]), "positions": [_kv(ln) for ln in lines[1:] if ln.startswith("pos=")], "age": age}
+
+    def call(self, cmd: str, *args) -> dict:
+        """Send one command, wait for its reply. {'ok': '1', ...} or {'_err': '...'}."""
+        rid = uuid.uuid4().hex[:12]
+        line = ";".join([rid, cmd, *[str(a) for a in args]])
+        if any(c in "\r\n" for c in line):
+            return {"_err": "bad characters in command"}
+        deadline = time.time() + self.timeout
+        while os.path.exists(self._p(CMD)):          # the EA has not picked up the previous command yet
+            if time.time() > deadline:
+                return {"_err": "الجسر لا يستجيب (MT5 متوقف؟)"}
+            self.sleep(0.2)
+        tmp = self._p(CMD + "." + rid)
+        with open(tmp, "w", encoding="latin-1") as fh:
+            fh.write(line + "\n")
+        os.replace(tmp, self._p(CMD))
+        prefix = rid + ";"
+        while time.time() < deadline:
+            try:
+                with open(self._p(OUT), encoding="latin-1") as fh:
+                    for ln in fh:
+                        if ln.startswith(prefix):
+                            return _kv(ln)
+            except OSError:
+                pass
+            self.sleep(0.3)
+        return {"_err": "لا رد من الجسر خلال المهلة", "_unknown": True}
+
+
+class FileBridgeConnector:
+    """MT5 account through the bridge EA. Positions are found by their comment = Aurivex client id."""
+    MAX_SPREAD_OF_STOP = 0.25
+    MAX_MIN_LOT_OVERRISK = 2.0
+    STALE = 30          # seconds: an older status file means the terminal/EA is not running
+
+    def __init__(self, a: dict, secret: dict, bridge: FileBridge | None = None):
+        self.a = a
+        self.live = a.get("mode") == "live"
+        self.s = secret
+        self.info = dict(a.get("info") or {})
+        self.b = bridge or FileBridge(bridge_dir())
+
+    # ------------------------------------------------------------------ helpers
+    def _status(self) -> dict | None:
+        st = self.b.status()
+        if not st or st.get("age", 1e9) > self.STALE:
+            return None
+        acc = st["account"]
+        if acc.get("login") in (None, "", "0"):
+            return None
+        if str(self.s.get("login", "")).strip() and acc.get("login") != str(self.s.get("login")).strip():
+            return None          # the terminal is logged in to another account: never trade on it
+        return st
+
+    @staticmethod
+    def _cid(cid: str) -> str:
+        return (cid or "")[:30]
+
+    def _find(self, cid: str, st: dict | None = None) -> dict | None:
+        st = st or self._status()
+        if not st:
+            return None
+        return next((p for p in st["positions"] if p.get("comment") == self._cid(cid)), None)
+
+    def _sym(self, sig: dict) -> str:
+        return sig["symbol"] + str(self.s.get("suffix") or "").strip()
+
+    # ------------------------------------------------------------------ API
+    def verify(self) -> dict:
+        st = self._status()
+        if not st:
+            return {"error": "MT5 السحابي غير متصل الآن (يُعاد تشغيله تلقائياً خلال دقائق).", "info": self.info, "linking": True}
+        acc = st["account"]
+        if acc.get("connected") != "1":
+            return {"error": "MT5 يعمل لكنه غير متصل بسيرفر الوسيط الآن.", "info": self.info, "linking": True}
+        self.info.update(network="mt5", bridge="github", server=acc.get("server"), currency=acc.get("currency"),
+                         equity=_f(acc.get("equity")), free_margin=_f(acc.get("margin_free")),
+                         leverage=acc.get("leverage"), balances={acc.get("currency") or "USD": _f(acc.get("balance"))},
+                         trade_allowed=acc.get("trade_allowed") == "1")
+        return {"ok": True, "balance": round(_f(acc.get("balance")), 2), "info": self.info}
+
+    def size_for(self, sym: str, sig: dict, size: dict) -> dict:
+        spec = self.b.call("SPEC", sym)
+        if spec.get("ok") != "1":
+            return {"error": f"لم أجد الرمز {sym} عند الوسيط ({spec.get('_err') or spec.get('msg', '')}). إن كان اسمه مختلفاً اكتب اللاحقة في الربط."}
+        bid, ask = _f(spec.get("bid")), _f(spec.get("ask"))
+        if bid <= 0 or ask <= 0:
+            return {"error": "لا يوجد سعر حي من الوسيط الآن (السوق مغلق؟). لا تنفيذ."}
+        price = ask if sig["direction"] == 1 else bid
+        stop_dist = abs(price - float(sig["stop"]))
+        if not (min(sig["stop"], sig["target"]) < price < max(sig["stop"], sig["target"])):
+            return {"error": "السعر الآن خارج نطاق الإشارة (تجاوز الوقف أو الهدف)."}
+        if stop_dist <= 0 or (ask - bid) > self.MAX_SPREAD_OF_STOP * stop_dist:
+            return {"error": f"السبريد عالٍ الآن ({ask - bid:g}) مقارنة بالوقف ({stop_dist:g}). انتظرت فرصة أفضل."}
+        step, vmin, vmax = _f(spec.get("step"), 0.01) or 0.01, _f(spec.get("vmin"), 0.01) or 0.01, _f(spec.get("vmax"), 100) or 100
+        tick_size, tick_value = _f(spec.get("tick_size")), _f(spec.get("tick_value"))
+        if tick_size <= 0 or tick_value <= 0:
+            return {"error": f"لا أستطيع حساب قيمة النقطة لـ {sym} بدقة؛ تجاوزت الصفقة بدل التخمين."}
+        loss_per_lot = stop_dist / tick_size * tick_value      # the broker's own money per lot, account currency
+        risk_amount = float(size["risk_amount"])
+        lots = min(vmax, _round_down(risk_amount / loss_per_lot, step))
+        if lots < vmin:
+            if vmin * loss_per_lot > self.MAX_MIN_LOT_OVERRISK * risk_amount:
+                return {"error": f"أصغر لوت ({vmin:g}) يخاطر بأكثر من ضعف نسبتك على هذا الوقف. تجاوزت الصفقة لحماية الحساب."}
+            lots = vmin
+        return {"lots": lots, "price": price, "spread": ask - bid, "step": step, "vmin": vmin, "risk": round(lots * loss_per_lot, 2)}
+
+    def place(self, sig: dict, size: dict, cid: str) -> dict:
+        if self.live and not self.a.get("real_ok"):
+            return {"error": "التداول الحقيقي مطفأ. هذا الحساب للقراءة فقط."}
+        st = self._status()
+        if not st:
+            return {"error": "MT5 السحابي غير متصل الآن. لم يُرسل الأمر."}
+        if st["account"].get("trade_allowed") != "1":
+            return {"error": "التداول الآلي غير مسموح في MT5 السحابي الآن. لم يُرسل الأمر."}
+        if self._find(cid, st):
+            return {"error": "هذه الصفقة مفتوحة من قبل (منع التكرار)."}
+        sym = self._sym(sig)
+        plan = self.size_for(sym, sig, size)
+        if "error" in plan:
+            return plan
+        lots = plan["lots"]
+        r = self.b.call("BUY" if sig["direction"] == 1 else "SELL", sym, f"{lots:g}", f"{float(sig['stop']):.5f}",
+                        f"{float(sig['target']):.5f}", self._cid(cid))
+        if r.get("_unknown"):
+            time.sleep(3)
+            found = self._find(cid)    # the order may have reached the broker: never lose track of it
+            if found:
+                return {"ok": True, "price": _f(found.get("open")), "qty": lots, "ref": found.get("pos"), "lots": lots, "risk": plan["risk"]}
+            return {"error": "حالة الأمر غير معروفة. راجع MT5 قبل أي إعادة."}
+        if "_err" in r:
+            return {"error": r["_err"]}
+        if r.get("ok") != "1" or int(_f(r.get("retcode"))) not in OK_RETCODES:
+            return {"error": f"الوسيط رفض الأمر (رمز {r.get('retcode')})."}
+        found = None
+        for _ in range(6):
+            found = self._find(cid)
+            if found:
+                break
+            time.sleep(1)
+        return {"ok": True, "price": _f(found.get("open")) if found else (_f(r.get("price")) or sig["entry"]), "qty": lots,
+                "ref": (found or {}).get("pos") or r.get("ticket"), "lots": lots, "risk": plan["risk"]}
+
+    def manage(self, positions: list[dict]) -> list[str]:
+        """Same rules as MetaApiConnector.manage: at 2R stop to entry + close half, at 3R lock 2R."""
+        st = self._status()
+        if not st:
+            return []
+        live = {p.get("comment"): p for p in st["positions"]}
+        notes = []
+        for p in positions:
+            mp = live.get(self._cid(p.get("client_id")))
+            if not mp:
+                continue
+            d, entry, r1 = p["direction"], _f(mp.get("open")) or p["entry"], abs(p["entry"] - p["stop"])
+            if r1 <= 0:
+                continue
+            tol = 0.02 * r1
+            moved = (_f(mp.get("price")) - entry) * d / r1
+            sl = _f(mp.get("sl")) or None
+            tp = _f(mp.get("tp"))
+            behind = lambda level: sl is None or (sl - level) * d < -tol
+            if moved >= 2 and behind(entry):
+                r = self.b.call("MODIFY", mp["pos"], f"{entry:.5f}", f"{tp:.5f}")
+                if r.get("ok") != "1":
+                    continue
+                sl = entry
+                vol = _f(mp.get("volume"))
+                step = float(self.info.get("steps", {}).get(p["symbol"], 0.01))
+                half = _round_down(vol / 2, step)
+                part = ""
+                if half >= step and self.b.call("PARTIAL", mp["pos"], f"{half:g}").get("ok") == "1":
+                    part = "أغلقت النصف و"
+                notes.append(f"{p['symbol']}: وصل TP1، {part}نقلت الوقف إلى الدخول (الباقي بلا خسارة).")
+            if moved >= 3 and behind(entry + d * 2 * r1):
+                if self.b.call("MODIFY", mp["pos"], f"{entry + d * 2 * r1:.5f}", f"{tp:.5f}").get("ok") == "1":
+                    notes.append(f"{p['symbol']}: وصل 3R، نقلت الوقف ليحفظ ربح 2R.")
+        return notes
+
+    def close(self, p: dict) -> dict:
+        if self.live and not self.a.get("real_ok"):
+            return {"error": "التداول الحقيقي مطفأ."}
+        pos = self._find(p.get("client_id"))
+        if not pos:
+            return {"error": "لم أجد الصفقة في MT5 (ربما أُغلقت عند الوقف أو الهدف)."}
+        r = self.b.call("CLOSE", pos["pos"])
+        if r.get("ok") != "1":
+            return {"error": r.get("_err") or f"لم تُغلق (رمز {r.get('retcode')})."}
+        return {"ok": True, "price": _f(r.get("price")) or _f(pos.get("price"))}
+
+    def sync(self, positions: list[dict]) -> list[dict]:
+        st = self._status()
+        if not st:
+            return []
+        open_ids = {p.get("comment") for p in st["positions"]}
+        out = []
+        for p in positions:
+            if self._cid(p.get("client_id")) in open_ids:
+                continue
+            exit_ = self.b.call("DEAL", p["broker_ref"]) if p.get("broker_ref") else {}
+            if exit_.get("ok") == "1" and _f(exit_.get("price")) > 0:
+                out.append({"id": p["id"], "price": _f(exit_.get("price"))})
+            elif clock.now() - float(p.get("opened_at") or 0) > 1800 and self._missing_long(p):
+                out.append({"id": p["id"], "price": None, "external": True})
+        return out
+
+    def _missing_long(self, p: dict) -> bool:
+        seen = self.info.setdefault("missing", {})
+        first = seen.setdefault(str(p["id"]), clock.now())
+        return clock.now() - first > 1800
+
+
+def selftest(folder: str) -> int:
+    """Read-only check of a running bridge: PING + one SPEC + symbol names. Never trades. Prints no secrets."""
+    b = FileBridge(folder, timeout=30)
+    st = b.status()
+    acc = st.get("account", {}) if st else {}
+    print(f"status file: {'yes' if st else 'no'} age={int(st.get('age', -1)) if st else '-'}s "
+          f"logged_in={'yes' if acc.get('login') not in (None, '', '0') else 'no'} connected={acc.get('connected')} "
+          f"trade_allowed={acc.get('trade_allowed')} currency={acc.get('currency')} positions={acc.get('positions')}", flush=True)
+    ping = b.call("PING")
+    print(f"PING -> {ping}", flush=True)
+    for text in ("XAU", "EURUSD", "BTC"):
+        r = b.call("SYMBOLS", text)
+        print(f"SYMBOLS {text} -> {r.get('names', r)}", flush=True)
+    names = (b.call("SYMBOLS", "XAUUSD").get("names") or "XAUUSD").split(",")
+    spec = b.call("SPEC", names[0])
+    print(f"SPEC {names[0]} -> " + ";".join(f"{k}={v}" for k, v in spec.items() if k not in ("bid", "ask")), flush=True)
+    return 0 if ping.get("ok") == "1" else 1
+
+
+if __name__ == "__main__":
+    import sys
+    sys.exit(selftest(sys.argv[1] if len(sys.argv) > 1 else bridge_dir()))

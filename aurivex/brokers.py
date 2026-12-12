@@ -657,6 +657,9 @@ def for_account(a: dict, secret: dict):
     if a["broker"] == "bybit_testnet":
         return BybitConnector(a, secret)
     if a["broker"] == "mt5_cloud":
+        from . import mt5file
+        if mt5file.bridge_dir():          # a real MT5 terminal + the Aurivex bridge EA run on this machine (free)
+            return mt5file.FileBridgeConnector(a, secret)
         return MetaApiConnector(a, secret)
 
     class _Planned:

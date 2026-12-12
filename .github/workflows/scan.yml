@@ -44,6 +44,7 @@ jobs:
           AURIVEX_STATE_DIR: state
           AURIVEX_CLOUD_PRIMARY: "1"
           TG_TOKEN: ${{ secrets.TG_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           git config user.name "aurivex-cloud"
           git config user.email "aurivex-cloud@users.noreply.github.com"
@@ -52,6 +53,12 @@ jobs:
             start=$(date +%s)
             git reset -q --hard HEAD
             git pull -q --rebase -X theirs || true
+            if [ "$(cat state/engine.txt 2>/dev/null | tr -d '[:space:]')" = "mt5" ]; then
+              # the Windows engine with the real MT5 terminal owns the scan now (engine-mt5.yml): make sure it runs, then step aside
+              n=$(gh api "repos/${{ github.repository }}/actions/workflows/engine-mt5.yml/runs?per_page=5" --jq '[.workflow_runs[]|select(.status!="completed")]|length' 2>/dev/null || echo 1)
+              [ "$n" = "0" ] && gh workflow run engine-mt5.yml -R "${{ github.repository }}"
+              touch "$RUNNER_TEMP/yielded"; break
+            fi
             skip=$(python3 -c "import json,os,time; p='state/heartbeat.json'; ts=float(json.load(open(p)).get('ts',0)) if os.path.exists(p) else 0; print('yes' if time.time()-ts < 1500 else 'no')")
             if [ "$skip" = "no" ] || [ -n "$AURIVEX_FORCE" ] || [ -n "$AURIVEX_CLOUD_PRIMARY" ]; then
               rm -rf work
@@ -75,4 +82,6 @@ jobs:
         if: ${{ !inputs.force }}
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh workflow run scan.yml -R "${{ github.repository }}" || echo "next run will come from the cron"
+        run: |
+          [ -f "$RUNNER_TEMP/yielded" ] && { echo "the MT5 engine owns the scan"; exit 0; }
+          gh workflow run scan.yml -R "${{ github.repository }}" || echo "next run will come from the cron"
