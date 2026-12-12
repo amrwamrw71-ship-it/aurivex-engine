@@ -432,6 +432,9 @@ class MetaApiConnector:
                 why = str((r.json() or {}).get("message", ""))[:160]
             except Exception:
                 why = ""
+            if "top up" in why.lower():
+                return {"_err": "💳 MetaApi يطلب شحن رصيد في حسابك عندهم (Top up) قبل تشغيل حساب التداول. هذه خدمة مدفوعة، والقرار لك.",
+                        "_billing": True}
             return {"_err": "MetaApi رفض الرمز (Token): انسخه كاملاً من app.metaapi.cloud ← API access ← «إنشاء رمز الوصول»"
                             + (f". رد الخدمة: {why}" if why else "")}
         if r.status_code == 429:
@@ -477,7 +480,9 @@ class MetaApiConnector:
         if acc.get("_pending"):
             return {"_err": self.LINKING, "_linking": True}
         if acc.get("state") not in ("DEPLOYED", "DEPLOYING"):
-            self._req("POST", f"{self.PROV}/users/current/accounts/{self.info['metaapi_id']}/deploy")
+            dep = self._req("POST", f"{self.PROV}/users/current/accounts/{self.info['metaapi_id']}/deploy")
+            if dep.get("_billing"):
+                return dep    # a clear stop: no endless "linking" while MetaApi waits for payment
             return {"_err": self.LINKING, "_linking": True}
         if acc.get("connectionStatus") != "CONNECTED":
             if acc.get("state") == "DEPLOYED" and acc.get("connectionStatus") == "DISCONNECTED_FROM_BROKER":
