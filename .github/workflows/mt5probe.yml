@@ -22,22 +22,23 @@ jobs:
           Start-Sleep -Seconds 20
           Get-ChildItem "C:\Program Files\MetaTrader 5" -ErrorAction SilentlyContinue | Select-Object -First 5 | ForEach-Object { $_.Name }
       - run: pip install -q MetaTrader5 -r requirements-cloud.txt
-      - name: First start of the terminal (portable, no wizards)
-        shell: pwsh
-        run: |
-          $t = "C:\Program Files\MetaTrader 5\terminal64.exe"
-          if (!(Test-Path $t)) { $t = (Get-ChildItem "C:\Program Files" -Recurse -Filter terminal64.exe -ErrorAction SilentlyContinue | Select-Object -First 1).FullName }
-          "terminal: $t"
-          "MT5_PATH=$t" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
-          Start-Process $t -ArgumentList "/portable"
-          Start-Sleep -Seconds 75
-          Get-Process terminal64 -ErrorAction SilentlyContinue | Select-Object Id, Responding
-      - name: Log in to the linked MT5 accounts
+      - name: Start the terminal logged in (startup file on the runner disk only)
         shell: pwsh
         env:
           STATE_KEY: ${{ secrets.STATE_KEY }}
           PYTHONPATH: ${{ github.workspace }}
           PYTHONIOENCODING: utf-8
         run: |
+          $t = "C:\Program Files\MetaTrader 5\terminal64.exe"
+          "MT5_PATH=$t" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
           python -m aurivex.vault unpack state work | Out-Null
-          python -m aurivex.mt5bridge probe work/aurivex-cloud.db "$env:MT5_PATH"
+          python -m aurivex.mt5bridge ini work/aurivex-cloud.db "$env:RUNNER_TEMP\login.ini"
+          Start-Process $t -ArgumentList "/config:$env:RUNNER_TEMP\login.ini"
+          Start-Sleep -Seconds 90
+          Get-Process terminal64 -ErrorAction SilentlyContinue | Select-Object Id, Responding
+      - name: Attach Aurivex to the terminal
+        shell: pwsh
+        env:
+          PYTHONPATH: ${{ github.workspace }}
+          PYTHONIOENCODING: utf-8
+        run: python -m aurivex.mt5bridge attach "$env:MT5_PATH"

@@ -43,7 +43,37 @@ def probe(db_path: str, terminal: str) -> int:
     return 0
 
 
+def write_ini(db_path: str, out: str) -> int:
+    """Startup file so the terminal logs in by itself (written on the runner's disk only, never printed)."""
+    accs = _accounts(db_path)
+    if not accs:
+        return 1
+    a = accs[0]
+    with open(out, "w", encoding="utf-16") as fh:
+        fh.write("[Common]\n" f"Login={a['login']}\n" f"Password={a['password']}\n" f"Server={a['server']}\n"
+                 "KeepPrivate=1\nNewsEnable=0\nCertInstall=1\n[Experts]\nAllowLiveTrading=1\nEnabled=1\nAccount=0\nProfile=0\n")
+    return 0
+
+
+def attach(terminal: str) -> int:
+    """Attach to the already logged-in terminal (no credentials through the Python bridge)."""
+    import MetaTrader5 as mt5
+    for attempt in range(3):
+        if mt5.initialize(path=terminal, timeout=180000):
+            info = mt5.account_info()
+            print(f"CONNECTED (try {attempt + 1}) trade_allowed={bool(info and info.trade_allowed)} currency={info.currency if info else '?'}", flush=True)
+            mt5.shutdown()
+            return 0
+        print(f"attach try {attempt + 1}: {mt5.last_error()}", flush=True)
+        time.sleep(20)
+    return 1
+
+
 if __name__ == "__main__":
+    if len(sys.argv) >= 4 and sys.argv[1] == "ini":
+        sys.exit(write_ini(sys.argv[2], sys.argv[3]))
+    if len(sys.argv) >= 3 and sys.argv[1] == "attach":
+        sys.exit(attach(sys.argv[2]))
     if len(sys.argv) >= 4 and sys.argv[1] == "probe":
         sys.exit(probe(sys.argv[2], sys.argv[3]))
     print("usage: python -m aurivex.mt5bridge probe <db> <terminal64.exe>")
