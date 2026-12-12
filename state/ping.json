@@ -1,1 +1,1 @@
-{"seq": 42, "ts": 1797091233.0427954, "kinds": ["in_zone", "new_signal", "in_zone", "approach", "new_signal"], "active": 4}
+{"seq": 43, "ts": 1797091534.256118, "kinds": ["new_signal", "in_zone", "approach", "new_signal", "in_zone"], "active": 4}
