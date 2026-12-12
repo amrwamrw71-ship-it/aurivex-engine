@@ -206,7 +206,7 @@ def create(user_id: int, name: str, market: str, broker: str, mode: str | None =
     if mode not in b["modes"]:
         return {"error": "نوع الحساب غير متاح لهذه المنصة"}
     if secret:
-        secret = {k: str(secret.get(k, "")).strip()[:256] for k in b["needs"]}
+        secret = {k: _clip(k, secret.get(k, "")) for k in b["needs"]}
     prop = dict(DEFAULT_PROP, enabled=(market == "prop"))
     try:
         bal = float(balance) if balance else (10_000.0 if broker == "paper" else None)
@@ -293,6 +293,12 @@ def update(acc_id: int, user_id: int, **changes) -> dict:
     return get(acc_id)
 
 
+def _clip(key: str, value) -> str:
+    """Trim pasted credentials. Tokens (MetaApi JWT) are long: never cut them (a cut token = 'invalid token')."""
+    v = "".join(str(value or "").split()) if key.endswith("token") else str(value or "").strip()
+    return v[:8192] if key.endswith("token") else v[:256]
+
+
 def link(acc_id: int, user_id: int, secret: dict) -> dict:
     a = get(acc_id, user_id)
     if not a:
@@ -301,7 +307,7 @@ def link(acc_id: int, user_id: int, secret: dict) -> dict:
     miss = [k for k in need if not str(secret.get(k, "")).strip()]
     if miss:
         return {"error": "ناقص: " + "، ".join(miss)}
-    clean = {k: str(secret[k]).strip()[:256] for k in need}
+    clean = {k: _clip(k, secret[k]) for k in need}
     with db.tx() as c:
         c.execute("UPDATE broker_accounts SET secret=?, status='new', error=NULL WHERE id=?", (_seal(clean), acc_id))
     _log(acc_id, "link", None, True, "حُفظت بيانات الربط (مشفرة)")
