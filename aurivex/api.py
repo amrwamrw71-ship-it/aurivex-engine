@@ -630,7 +630,7 @@ def wa_post(body: WaIn, request: Request, u=Depends(current_user)):
     if client_host(request) not in LOCAL_HOSTS:
         raise HTTPException(403, "هذا الإعداد من الكمبيوتر فقط")
     notify.wa_add(body.phone, body.apikey, body.name or "")
-    n = notify.wa_send(notify.welcome_text(body.name or "", "whatsapp"))
+    n = notify.wa_welcome(body.phone, body.name or "")
     return {"ok": True, "sent": n}
 
 
@@ -1050,6 +1050,140 @@ def engine_scan(u=Depends(current_user)):
         return {"ok": False, "message": "المسح يعمل حالياً"}
     threading.Thread(target=engine.scan_all, daemon=True).start()
     return {"ok": True}
+
+
+# --------------------------------------------------------------- unified accounts (demo first)
+class AccIn(BaseModel):
+    name: str = Field("", max_length=40)
+    market: str
+    broker: str
+    mode: str | None = None
+    balance: float | None = Field(None, gt=0, lt=1e9)
+    secret: dict | None = None
+
+
+class AccPatch(BaseModel):
+    name: str | None = Field(None, max_length=40)
+    signals_on: bool | None = None
+    auto_on: bool | None = None
+    risk: dict | None = None
+    prop: dict | None = None
+    balance: float | None = Field(None, gt=0, lt=1e9)
+
+
+class LinkIn(BaseModel):
+    secret: dict
+
+
+class RealIn(BaseModel):
+    enabled: bool
+    phrase: str = Field("", max_length=80)
+
+
+def _acc_or_400(r: dict):
+    if isinstance(r, dict) and r.get("error"):
+        raise HTTPException(400, r["error"])
+    return clean(r)
+
+
+@app.get("/api/brokers")
+def brokers_get(u=Depends(current_user)):
+    from . import accounts
+    return {"brokers": accounts.BROKERS, "markets": accounts.MARKETS}
+
+
+@app.get("/api/accounts")
+def accounts_get(u=Depends(current_user)):
+    from . import accounts
+    rows = accounts.list_for(u["id"])
+    cv = accounts.cloud_view()   # cloud first: balances, positions and logs live in the 24/7 cloud
+    snap = {a["id"]: a for a in ((cv.get(f"accounts:{u['id']}") or {}).get("accounts") or [])}
+    for a in rows:
+        c = snap.get(a["id"])
+        if c:
+            a.update({k: c[k] for k in ("balance", "day_pnl", "open_positions", "status", "error", "verified_at", "info") if k in c})
+            a["from_cloud"] = True
+    return clean({"accounts": rows, "real": accounts.real_status(u["id"]), "cloud_exec": not accounts.executes_here()})
+
+
+@app.post("/api/accounts")
+def accounts_post(body: AccIn, u=Depends(current_user)):
+    from . import accounts
+    r = accounts.create(u["id"], body.name, body.market, body.broker, body.mode, body.balance, body.secret or None)
+    if not r.get("error") and body.secret:
+        r = accounts.verify(r["id"])
+    return _acc_or_400(r)
+
+
+@app.patch("/api/accounts/{acc_id}")
+def accounts_patch(acc_id: int, body: AccPatch, u=Depends(current_user)):
+    from . import accounts
+    return _acc_or_400(accounts.update(acc_id, u["id"], **body.model_dump(exclude_none=True)))
+
+
+@app.delete("/api/accounts/{acc_id}")
+def accounts_delete(acc_id: int, u=Depends(current_user)):
+    from . import accounts
+    return _acc_or_400(accounts.delete(acc_id, u["id"]))
+
+
+@app.post("/api/accounts/{acc_id}/link")
+def accounts_link(acc_id: int, body: LinkIn, u=Depends(current_user)):
+    from . import accounts
+    return _acc_or_400(accounts.link(acc_id, u["id"], body.secret))
+
+
+@app.post("/api/accounts/{acc_id}/unlink")
+def accounts_unlink(acc_id: int, u=Depends(current_user)):
+    from . import accounts
+    return _acc_or_400(accounts.unlink(acc_id, u["id"]))
+
+
+@app.post("/api/accounts/{acc_id}/verify")
+def accounts_verify(acc_id: int, u=Depends(current_user)):
+    from . import accounts
+    if not accounts.get(acc_id, u["id"]):
+        raise HTTPException(404, "الحساب غير موجود")
+    return _acc_or_400(accounts.verify(acc_id))
+
+
+@app.get("/api/accounts/{acc_id}/detail")
+def accounts_detail(acc_id: int, u=Depends(current_user)):
+    from . import accounts
+    a = accounts.get(acc_id, u["id"])
+    if not a:
+        raise HTTPException(404, "الحساب غير موجود")
+    out = {"account": a, "open": accounts.positions(acc_id), "closed": accounts.positions(acc_id, "ALL", 50),
+           "log": accounts.history(acc_id, 80)}
+    c = accounts.cloud_view().get(f"accounts:{u['id']}:{acc_id}")
+    if c:   # the cloud's live view (where orders run); keep the laptop's own definition
+        out.update(open=c.get("open", []), closed=c.get("closed", []), log=c.get("log", []))
+        a.update({k: c["account"][k] for k in ("balance", "status", "error", "verified_at", "info") if k in c.get("account", {})})
+    return clean(out)
+
+
+@app.post("/api/accounts/{acc_id}/close/{pos_id}")
+def accounts_close(acc_id: int, pos_id: int, u=Depends(current_user)):
+    from . import accounts, remote
+    if not accounts.executes_here():   # the position lives in the cloud: ask the cloud to close it
+        if not accounts.get(acc_id, u["id"]):
+            raise HTTPException(404, "الحساب غير موجود")
+        if not remote.send({"action": "pos_close", "acct_id": acc_id, "pos_id": pos_id}):
+            raise HTTPException(502, "تعذّر إرسال الأمر للسحابة. حاول بعد قليل.")
+        return {"ok": True, "queued": True}
+    return _acc_or_400(accounts.close_position(acc_id, u["id"], pos_id))
+
+
+@app.get("/api/memecheck")
+def memecheck_get(q: str, u=Depends(current_user)):
+    from . import memecheck
+    return _acc_or_400(memecheck.check(q[:80]))
+
+
+@app.post("/api/real")
+def real_post(body: RealIn, u=Depends(current_user)):
+    from . import accounts
+    return _acc_or_400(accounts.set_real(u["id"], body.enabled, body.phrase))
 
 
 @app.get("/api/engine")

@@ -79,6 +79,7 @@ def tg_set_token(token: str) -> dict:
     c = tg_config()
     c.update(token=token, bot=me["result"].get("username", ""), pair_code=f"{secrets.randbelow(900000) + 100000}")
     tg_save(c)
+    tg_setup_menu(token)
     start_poller()
     return {"ok": True, "bot": c["bot"], "pair_code": c["pair_code"]}
 
@@ -99,20 +100,38 @@ def tg_remove_chat(chat_id: str) -> None:
 DELIVERY = {"tg_ok": None, "tg_fail": None, "tg_error": "", "wa_ok": None, "wa_fail": None, "wa_error": ""}
 
 
-def welcome_text(name: str = "", channel: str = "telegram") -> str:
-    """The big Arabic welcome sent once when a phone links Telegram or WhatsApp."""
+def _greeting() -> str:
+    """Time-of-day greeting in the owner's time zone (Yemen / Saudi, UTC+3)."""
+    h = int(((clock.now() + 3 * 3600) % 86400) // 3600)
+    return "صباح الخير ☀️" if 4 <= h < 12 else ("مساء الخير 🌇" if h < 18 else "مساء النور 🌙")
+
+
+def welcome_banner(name: str = "", channel: str = "telegram") -> str:
+    """Part 1 of the welcome: the celebration."""
     who = f" يا {name}" if name else ""
-    cmds = ("\n⌨️ اكتب لي في أي وقت:\n"
+    ch = "تيليجرام" if channel == "telegram" else "واتساب"
+    return ("🎉🎊🎉🎊🎉🎊🎉🎊🎉\n"
+            f"✨🏆 أهلاً وسهلاً بك في Aurivex{who}! 🏆✨\n"
+            "🎉🎊🎉🎊🎉🎊🎉🎊🎉\n\n"
+            f"{_greeting()}\n"
+            f"🔗 تم ربط {ch} بنجاح ✅\n"
+            "🥇 أنت الآن عضو في فريق Aurivex الخاص\n"
+            "📡 عيوننا على الذهب والفوركس والكريبتو والميم 24 ساعة\n"
+            "☁️ والسحابة تعمل حتى وجوالك وكمبيوترك مغلقان\n\n"
+            "🔔 من الآن تصلك التنبيهات هنا بصوت!")
+
+
+def welcome_text(name: str = "", channel: str = "telegram") -> str:
+    """Part 2 of the welcome: the guide (what arrives, the rules, the commands)."""
+    cmds = ("\n⌨️ اضغط الأزرار أسفل المحادثة، أو اكتب:\n"
             "• الذهب · الفوركس · الكريبتو · الميم\n"
             "• إشارات ← التوصيات النشطة\n"
             "• تقرير ← نتائج السجل المختوم\n"
-            "• إيقاف / تشغيل ← الماسح\n"
+            "• حالة · إيقاف · تشغيل ← الماسح\n"
             "• مساعدة ← كل الأوامر\n") if channel == "telegram" else \
            "\n📲 للتحكم والأوامر: افتح تطبيق Aurivex على جوالك.\n"
-    return (f"✨🏆 أهلاً بك في Aurivex{who}! 🏆✨\n"
+    return ("📖 دليلك السريع\n"
             "━━━━━━━━━━━━━━━━━━\n"
-            "تم ربط " + ("تيليجرام" if channel == "telegram" else "واتساب") + " بنجاح ✅\n"
-            "من الآن يصلك هنا كل شيء بصوت 🔔\n\n"
             "📡 ماذا يصلك؟\n"
             "🟢🔴 توصية جديدة: الدخول، الوقف، TP1، TP2، واللوت المناسب لرصيدك\n"
             "⏳ «استعد» عندما يقترب السعر من الدخول\n"
@@ -130,6 +149,107 @@ def welcome_text(name: str = "", channel: str = "telegram") -> str:
             "\n💡 نصيحة: ابدأ بالتداول التجريبي، وخاطر بـ 1% فقط لكل صفقة.\n"
             "━━━━━━━━━━━━━━━━━━\n"
             "🚀 بالتوفيق، وأهلاً بك في فريق Aurivex!")
+
+
+def welcome_live() -> str:
+    """Part 4: a live first look, from the local database only (fast, never raises)."""
+    try:
+        from . import watch
+        act = watch.signal_rows("WHERE status='ACTIVE'", limit=20)
+        closed = watch.signal_rows("WHERE status!='ACTIVE'", limit=500)
+    except Exception:
+        act, closed = [], []
+    wins = sum(1 for s in closed if (s.get("r_result") or 0) > 0)
+    lines = ["📍 نظرة أولى على السوق الآن", "━━━━━━━━━━━━━━━━━━"]
+    if act:
+        lines.append(f"🔥 توصيات نشطة الآن: {len(act)}")
+        for s in act[:3]:
+            lines.append(f"{'🟢 شراء' if s.get('direction') == 1 else '🔴 بيع'} {s.get('name_ar', s.get('symbol', ''))} ({s.get('timeframe', '')})")
+        lines.append("اكتب «إشارات» لترى التفاصيل كاملة.")
+    else:
+        lines.append("😌 لا توصية نشطة الآن، والماسح يراقب وسيرسل لك فور ظهور فرصة.")
+    if closed:
+        lines.append(f"📒 السجل المختوم: {len(closed)} إشارة مغلقة، منها {wins} رابحة.")
+    lines.append("━━━━━━━━━━━━━━━━━━")
+    lines.append("⚠️ التداول فيه مخاطرة، ولا توجد توصية مضمونة.")
+    return "\n".join(lines)
+
+
+# Buttons under the chat, so a phone taps instead of typing. Each label ends in a word _handle knows.
+KEYBOARD = {"keyboard": [[{"text": "🥇 الذهب"}, {"text": "💱 الفوركس"}],
+                         [{"text": "₿ الكريبتو"}, {"text": "🐸 الميم"}],
+                         [{"text": "📡 إشارات"}, {"text": "📊 تقرير"}],
+                         [{"text": "✅ حالة"}, {"text": "❓ مساعدة"}]],
+            "resize_keyboard": True, "is_persistent": True}
+BOT_COMMANDS = [{"command": "gold", "description": "🥇 رصد الذهب"},
+                {"command": "forex", "description": "💱 رصد الفوركس"},
+                {"command": "crypto", "description": "₿ رصد الكريبتو"},
+                {"command": "meme", "description": "🐸 رصد عملات الميم"},
+                {"command": "signals", "description": "📡 التوصيات النشطة"},
+                {"command": "report", "description": "📊 تقرير السجل المختوم"},
+                {"command": "status", "description": "✅ حالة المحرك"},
+                {"command": "help", "description": "❓ كل الأوامر"}]
+DICE_LINES = {1: "🎯 بداية متواضعة، والقادم أجمل!", 2: "🎯 قريب! الصبر مفتاح الأرباح.",
+              3: "🎯 في المنتصف، مثل السوق قبل الاختراق.", 4: "🎯 رمية جميلة، حظك يبتسم!",
+              5: "🎯 قريب جداً من الهدف، مثل TP1!", 6: "🎯🏆 في المنتصف تماماً! هذا هو TP2!"}
+
+
+def _strip_label(text: str) -> str:
+    """'🥇 الذهب' -> 'الذهب': drop the emoji a keyboard button starts with."""
+    t = text.strip().lstrip("/").strip()
+    while t and not (t[0].isalnum()):
+        t = t[1:].lstrip()
+    return t or text.strip()
+
+
+def tg_setup_menu(token: str | None = None) -> bool:
+    """Set the bot's '/' menu with Arabic descriptions. Safe to call many times."""
+    res = _call("setMyCommands", token=token, commands=BOT_COMMANDS)
+    return bool(res and res.get("ok"))
+
+
+def tg_welcome(chat_id, name: str = "", pause: float = 3.5) -> int:
+    """The big welcome ceremony for a newly paired Telegram phone. Returns how many parts arrived."""
+    from .config import PREVIEW
+    c = tg_config()
+    if PREVIEW or not c["token"]:
+        return 0
+    sent = 0
+    tg_setup_menu(c["token"])
+    for e in ("🎉", "🏆"):   # big animated emoji (Telegram plays a single emoji as an animation)
+        r = _call("sendMessage", token=c["token"], chat_id=chat_id, text=e)
+        sent += bool(r and r.get("ok"))
+    r = _call("sendMessage", token=c["token"], chat_id=chat_id, text=welcome_banner(name, "telegram"),
+              reply_markup=KEYBOARD)
+    sent += bool(r and r.get("ok"))
+    # The welcome game: a dart throw; its result picks a line.
+    _call("sendMessage", token=c["token"], chat_id=chat_id, text="🎮 لعبة الترحيب: لنرمِ سهم الحظ معاً!")
+    d = _call("sendDice", token=c["token"], chat_id=chat_id, emoji="🎯")
+    if d and d.get("ok"):
+        sent += 1
+        val = ((d.get("result") or {}).get("dice") or {}).get("value", 6)
+        time.sleep(pause)   # let the dart land first
+        _call("sendMessage", token=c["token"], chat_id=chat_id, text=DICE_LINES.get(val, DICE_LINES[6]))
+    g = _call("sendMessage", token=c["token"], chat_id=chat_id, text=welcome_text(name, "telegram"),
+              reply_markup=KEYBOARD)
+    if g and g.get("ok"):
+        sent += 1
+        mid = (g.get("result") or {}).get("message_id")
+        if mid:   # pin the guide so it is always one tap away
+            _call("pinChatMessage", token=c["token"], chat_id=chat_id, message_id=mid, disable_notification=True)
+    r = _call("sendMessage", token=c["token"], chat_id=chat_id, text=welcome_live(), reply_markup=KEYBOARD)
+    sent += bool(r and r.get("ok"))
+    if sent:
+        DELIVERY["tg_ok"] = clock.now()
+    return sent
+
+
+def wa_welcome(phone: str | None = None, name: str = "") -> int:
+    """The welcome for WhatsApp, in three messages, only to the phone that was just linked."""
+    n = 0
+    for part in (welcome_banner(name, "whatsapp"), welcome_text(name, "whatsapp"), welcome_live()):
+        n += wa_send(part, only_phone=phone)
+    return n
 
 
 def tg_send(text: str, chat_id=None, silent: bool = False, group: str | None = None) -> int:
@@ -202,13 +322,19 @@ def wa_clear() -> None:
     db.kv_set(WA_KEY, {"enabled": False, "phones": []})
 
 
-def wa_send(text: str) -> int:
+def _digits(phone: str) -> str:
+    return "".join(ch for ch in (phone or "") if ch.isdigit())
+
+
+def wa_send(text: str, only_phone: str | None = None) -> int:
     from .config import PREVIEW
     c = wa_config()
     if PREVIEW or not c["enabled"]:
         return 0
     sent = 0
     for p in c["phones"]:
+        if only_phone and _digits(p["phone"]) != _digits(only_phone):
+            continue
         try:
             r = httpx.get("https://api.callmebot.com/whatsapp.php",
                           params={"phone": p["phone"], "text": text[:1500], "apikey": p["apikey"]}, timeout=20)
@@ -356,7 +482,7 @@ HELP = ("أوامر Aurivex من جوالك:\n"
         "• الذهب • الفوركس • الكريبتو • الميم • المؤشرات: رصد المجموعة\n"
         "• إشارات: الإشارات النشطة الآن\n• تقرير: الأداء والسجل المختوم\n"
         "• تشغيل / إيقاف: الماسح\n• حالة: هل المحرك يعمل؟\n"
-        "يعمل ما دام Aurivex مفتوحاً على الكمبيوتر.")
+        "يعمل من السحابة حتى والكمبيوتر مغلق (الرد قد يتأخر حتى 5 دقائق).")
 GROUP_WORDS = {"الذهب": "gold", "ذهب": "gold", "gold": "gold", "الفوركس": "forex", "فوركس": "forex", "forex": "forex",
                "الكريبتو": "crypto", "كريبتو": "crypto", "crypto": "crypto", "الميم": "meme", "ميم": "meme", "meme": "meme",
                "المؤشرات": "indices", "مؤشرات": "indices", "indices": "indices"}
@@ -369,12 +495,13 @@ def _poller_alive() -> bool:
 def _handle(chat_id, name: str, text: str) -> None:
     c = tg_config()
     paired = any(str(x["id"]) == str(chat_id) for x in c["chats"])
-    t = text.strip().lstrip("/").strip()
+    t = _strip_label(text)
     if not paired:
         if c["pair_code"] and t == c["pair_code"]:
             c["chats"].append({"id": chat_id, "name": name or str(chat_id)})
             tg_save(c)
-            tg_send(welcome_text(name, "telegram"), chat_id)
+            if not tg_welcome(chat_id, name):
+                tg_send(welcome_banner(name, "telegram") + "\n\n" + welcome_text(name, "telegram"), chat_id)
             push("system", "📱 جوال جديد مرتبط", f"{name} يستقبل التنبيهات الآن.", telegram=False)
         else:
             _call("sendMessage", chat_id=chat_id, text="أرسل رمز الربط الذي يظهر في تطبيق Aurivex (الإعدادات ← التنبيهات والجوال).")
@@ -382,7 +509,7 @@ def _handle(chat_id, name: str, text: str) -> None:
     from . import engine, watch  # late import: avoid cycles
     low = t.lower()
     if low in ("start", "help", "مساعدة", "اوامر", "أوامر"):
-        tg_send(HELP, chat_id)
+        _call("sendMessage", chat_id=chat_id, text=HELP, reply_markup=KEYBOARD)
     elif low in GROUP_WORDS:
         res = watch.watch(GROUP_WORDS[low])
         tg_send(watch.format_watch(res, top=5)[:3900], chat_id)

@@ -304,6 +304,8 @@ def publish(symbol, tf, strategy, cand, ev, bar_time) -> dict:
                    json.dumps(sig, ensure_ascii=False), h))
     from .data.providers import last_price
     notify.signal(sig, last_price(inst))
+    from . import accounts   # demo/paper auto execution on linked accounts (never live)
+    accounts.on_signal(sig)
     return sig
 
 
@@ -340,6 +342,8 @@ def track_active(symbol: str, tf: str, f: pd.DataFrame) -> None:
         ledger.append("outcome", s["id"], {"id": s["id"], "status": status, "outcome": out, "exit": px,
                                            "r": round(r, 4), "exit_time": t.isoformat()})
         notify.outcome(s, status, out, r)
+        from . import accounts
+        accounts.on_outcome(s, px, r)
     # paper trades follow the same bars
     from . import paper
     paper.track(symbol, tf, f, _resolve)
@@ -445,6 +449,8 @@ def scan_all() -> None:
                 errs.append(f"{inst.symbol} {tf}: {type(e).__name__}")
                 log.warning("scan failed %s %s\n%s", inst.symbol, tf, traceback.format_exc())
     refresh_weather()
+    from . import accounts
+    accounts.sync_all()
     sc.update(running=False, last_cycle=clock.now(), cycles=sc["cycles"] + 1, errors=errs[-10:],
               last_duration=round(time.time() - t0, 1))
 

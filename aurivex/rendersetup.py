@@ -53,7 +53,8 @@ def publish_code(login: str) -> str:
     _gh(["auth", "setup-git"])
     with tempfile.TemporaryDirectory() as tmp:
         t = Path(tmp) / "repo"
-        r = _git(["clone", "-q", f"https://github.com/{repo}.git", str(t)], tmp)
+        # shallow: the repo history grows with a state commit every 5 minutes; only the tip is needed
+        r = _git(["clone", "-q", "--depth", "1", f"https://github.com/{repo}.git", str(t)], tmp)
         if r.returncode != 0:
             t.mkdir()
             _git(["init", "-q", "-b", "main"], str(t))
@@ -74,7 +75,7 @@ def publish_code(login: str) -> str:
             r = _git(["push", "-q", "origin", "HEAD:main"], str(t))
             if r.returncode == 0:
                 break
-            _git(["pull", "-q", "--rebase", "origin", "main"], str(t))
+            _git(["pull", "-q", "--rebase", "--depth", "20", "origin", "main"], str(t))
         if r.returncode != 0:
             raise RuntimeError("git push failed: " + r.stderr[:200])
     return f"https://github.com/{repo}"

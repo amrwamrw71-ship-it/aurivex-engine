@@ -110,8 +110,10 @@ def sync_once() -> bool:
         from . import feed
         Path(tmp, "phone.json").write_text(json.dumps({"code": feed.phone_code()}), encoding="utf-8")
         Path(tmp, "whatsapp.json").write_text(json.dumps(db.kv_get("whatsapp", {}) or {}), encoding="utf-8")
+        from . import accounts
+        Path(tmp, "accounts.json").write_text(json.dumps(accounts.export_defs(), default=str), encoding="utf-8")
         files = {n: Path(tmp, n).read_bytes() for n in ("validations.json", "settings.json", "users.json", "telegram.json",
-                                                          "phone.json", "dynamic.json", "whatsapp.json")}
+                                                          "phone.json", "dynamic.json", "whatsapp.json", "accounts.json")}
     h = hashlib.sha1(b"".join(files[n] for n in sorted(files))).hexdigest()
     if hashes.get("bundle") != h and put_bytes(repo, "state/bundle.enc", vault.seal_files(files), "sync state"):
         hashes["bundle"] = h

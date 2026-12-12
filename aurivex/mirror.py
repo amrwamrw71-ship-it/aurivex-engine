@@ -24,7 +24,7 @@ BASE = ["/api/me", "/api/overview", "/api/signals?status=active", "/api/signals?
         "/api/calendar?impact=Medium", "/api/calendar?impact=Low", "/api/ledger", "/api/lab", "/api/notrade",
         "/api/newcoins", "/api/settings", "/api/riskstate", "/api/calibration", "/api/instruments", "/api/chat",
         "/api/paper", "/api/journal", "/api/scanner", "/api/engine", "/api/telegram", "/api/whatsapp",
-        "/api/alerts?since=0", "/api/quotes", "/api/prices", "/api/users", "/api/reports", "/api/pricealerts"]
+        "/api/alerts?since=0", "/api/quotes", "/api/prices", "/api/users", "/api/reports", "/api/pricealerts", "/api/accounts", "/api/brokers"]
 QUICK = ["الذهب", "الميم", "الكريبتو", "الفوركس", "المؤشرات", "إشارات", "تقرير", "مخاطري", "عملات جديدة", "مساعدة"]
 SKIP_LOCAL = {"/api/phone", "/api/phoneapp", "/api/cloudhost", "/api/users"}   # laptop-only panels
 
@@ -63,6 +63,24 @@ def build() -> dict:
                         out[f"/api/signals/{sid}{suffix}"] = r.json()
             except Exception:
                 pass
+        # every person's accounts (the laptop reads these; the phone uses the owner's /api/accounts)
+        try:
+            from . import accounts as _acc
+            for usr in db.q("SELECT id, username, display FROM users"):
+                api.app.dependency_overrides[api.current_user] = (lambda x: (lambda: x))(usr)
+                r = c.get("/api/accounts")
+                if r.status_code == 200:
+                    out[f"accounts:{usr['id']}"] = r.json()
+                    for a in r.json().get("accounts", []):
+                        d = c.get(f"/api/accounts/{a['id']}/detail")
+                        if d.status_code == 200:
+                            out[f"accounts:{usr['id']}:{a['id']}"] = d.json()
+                            if usr["id"] == u["id"]:
+                                out[f"/api/accounts/{a['id']}/detail"] = d.json()
+            api.app.dependency_overrides[api.current_user] = lambda: u
+            _ = _acc
+        except Exception:
+            log.debug("mirror accounts failed", exc_info=True)
         # ready answers for the chat's quick buttons (without writing them into the laptop's chat history)
         from . import chat
         real_log = chat._log

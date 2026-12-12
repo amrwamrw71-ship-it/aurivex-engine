@@ -3,6 +3,9 @@ name: Aurivex scan
 # GitHub starts scheduled runs late (often every 1-2 hours), so each run keeps scanning every
 # 5 minutes for about 110 minutes; the next run (queued, one at a time) takes over after it.
 # While the laptop runs Aurivex (fresh heartbeat) every round is skipped in seconds.
+# Self-chaining: at the end each run queues the next one itself (workflow_dispatch with GITHUB_TOKEN is
+# allowed), so the scan keeps going even when the cron is hours late. The cron stays as a safety net.
+# Free: standard runners cost nothing on PUBLIC repositories.
 on:
   schedule:
     - cron: "*/5 * * * *"
@@ -17,6 +20,7 @@ concurrency:
   cancel-in-progress: false
 permissions:
   contents: write
+  actions: write   # lets each run start the next one (no waiting for GitHub's late cron)
 jobs:
   scan:
     runs-on: ubuntu-latest
@@ -67,3 +71,8 @@ jobs:
             left=$(( 300 - ($(date +%s) - start) ))
             [ "$left" -gt 0 ] && sleep "$left"
           done
+      - name: Queue the next run (keeps the 5-minute scan continuous)
+        if: ${{ !inputs.force }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run scan.yml -R "${{ github.repository }}" || echo "next run will come from the cron"

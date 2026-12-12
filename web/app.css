@@ -833,3 +833,9 @@ body { font-family: "Tajawal", "Space Grotesk", system-ui, sans-serif; }
 .rm-grid, .grid { min-width: 0; } .grid > *, .panel { min-width: 0; }
 .table-wrap { max-width: 100%; overflow-x: auto; }
 table.corr th:first-child { position: sticky; inset-inline-start: 0; background: var(--surface); z-index: 1; }
+
+/* unified accounts */
+.row-between { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.row.gap { gap: 8px; }
+.acc-card .sw-row { padding: 8px 0; font-size: 13.5px; }
+.panel.real-on { box-shadow: 0 0 0 2px var(--down) inset !important; }

@@ -103,6 +103,7 @@
     { id: "coins", ic: "radar", t: "العملات الجديدة" },
     { id: "calendar", ic: "calendar", t: "التقويم الاقتصادي" },
     { group: "حساباتي" },
+    { id: "accounts", ic: "shield", t: "الحسابات والتنفيذ", b: "الحسابات" },
     { id: "paper", ic: "paper", t: "التداول التجريبي" },
     { id: "journal", ic: "journal", t: "سجل صفقاتي الحقيقية" },
     { id: "risk", ic: "shield", t: "أدوات المخاطر" },
@@ -1132,6 +1133,143 @@
     };
     await draw();
   };
+
+  // ------------------------------------------------------------ unified accounts: one dashboard, each person his own
+  const ST_AR = { ready: ["متصل", "up"], new: ["غير متحقق", "warn"], error: ["خطأ", "down"], planned: ["قريباً", "warn"], unlinked: ["غير مربوط", "warn"] };
+  const MODE_AR = { paper: "تجريبي داخلي", testnet: "شبكة اختبار", demo: "ديمو", live: "حقيقي" };
+  const LOGK_AR = { account: "إضافة", settings: "إعدادات", verify: "تحقق", order: "أمر", skip: "تخطّي", close: "إغلاق", link: "ربط", unlink: "فك ربط", real: "حقيقي", error: "خطأ", delete: "حذف" };
+  const KEY_AR = { api_key: "API Key", api_secret: "Secret Key", client_id: "Client ID", client_secret: "Client Secret", account_id: "رقم الحساب", login: "رقم الدخول", password: "كلمة المرور", server: "السيرفر" };
+  VIEWS.accounts = async (v, arg) => {
+    if (arg) return accountDetail(v, parseInt(arg, 10));
+    const [d, b] = await Promise.all([api("/api/accounts"), api("/api/brokers")]);
+    const real = d.real, tr = real.track;
+    const card = (a) => { const [st, cls] = ST_AR[a.status] || [a.status, ""]; return `<div class="card acc-card">
+        <div class="row-between"><a href="#/accounts/${a.id}"><h2 style="margin:0">${esc(a.name)}</h2></a><span class="tag ${cls}">${st}</span></div>
+        <div class="small muted">${esc(a.market_ar)} · ${esc(a.broker_info.name)} · <span class="tag ${a.mode === "live" ? "down" : "brand"}">${MODE_AR[a.mode] || a.mode}</span></div>
+        <div class="grid g3 mt small"><div>الرصيد<br><b class="num">${a.balance != null ? "$" + fx(a.balance) : "—"}</b></div>
+          <div>اليوم<br><b class="num ${a.day_pnl >= 0 ? "up" : "down"}">$${fx(a.day_pnl)}</b></div><div>مفتوحة<br><b class="num">${a.open_positions}</b></div></div>
+        ${a.error ? `<div class="notice warn small mt">${esc(a.error)}</div>` : ""}
+        ${sw("sig-" + a.id, a.signals_on, "يستقبل الإشارات", "")}
+        ${sw("auto-" + a.id, a.auto_on, a.mode === "live" ? "🔴 تنفيذ حقيقي تلقائي" : "تنفيذ تلقائي (تجريبي)", a.mode === "live" ? "يحتاج تفعيل «التداول الحقيقي» أعلاه" : "يفتح الصفقات بنفسه حسب إعداداتك")}
+        <div class="row gap mt"><a class="btn sm" href="#/accounts/${a.id}">التفاصيل والسجل</a><button class="btn sm" data-verify="${a.id}">تحقق</button></div></div>`; };
+    v.innerHTML = `<section class="panel ${real.enabled ? "real-on" : ""}">
+        <div class="row-between"><div><h2 style="margin:0">${real.enabled ? "🔴 التداول الحقيقي مفعّل لك" : "⚪ التداول الحقيقي مطفأ (الوضع الآمن)"}</h2>
+        <div class="small muted">خاص بك وحدك، ولا يؤثر على حساب صديقك. الحسابات التجريبية تعمل دائماً.</div></div>
+        <button type="button" role="switch" aria-checked="${real.enabled}" class="sw ${real.enabled ? "on" : ""}" id="realSw"><i></i></button></div>
+        <div class="small mt">سجل الإثبات: <b class="num">${tr.closed}</b> إشارة مغلقة من <b class="num">${tr.bar_closed}</b> المطلوبة، والتوقع <b class="num ${tr.expectancy_r >= 0 ? "up" : "down"}">${sgn(tr.expectancy_r)}R</b>
+        ${tr.bar_met ? '<span class="tag up">تحقق شرط الإثبات</span>' : '<span class="tag warn">لم يتحقق شرط الإثبات بعد</span>'}</div>
+        <div class="small muted">عند التفعيل: حد أقصى ${real.caps.risk_pct}% لكل صفقة و${real.caps.max_open} صفقات مفتوحة، ولا يُقبل أي مفتاح فيه صلاحية سحب.</div></section>
+      <div class="row-between mt"><h2 style="margin:0">حساباتي (${d.accounts.length})</h2><button class="btn primary" id="addAcc">+ إضافة حساب</button></div>
+      <div class="grid g2 mt">${d.accounts.map(card).join("") || '<div class="card empty">لا حسابات بعد. ابدأ بحساب «تجريبي داخلي»، فهو لا يحتاج أي مفتاح.</div>'}</div>
+      <div class="card mt"><h2>🐸 فحص عملة ميم قبل أي شراء</h2><p class="small muted">الشبكة، العقد، السيولة، فخ البيع، الضرائب، والعملات المقلّدة بنفس الرمز. قراءة فقط.</p>
+        <form id="mcF" class="row"><input name="q" placeholder="اسم العملة أو رمزها أو عنوان العقد" style="flex:1;min-width:200px" dir="auto"><button class="btn primary">افحص</button></form><div id="mcOut" class="mt"></div></div>
+      <div class="card mt"><h2>المنصات المدعومة الآن (بصدق)</h2><div class="table-wrap"><table><tr><th>المنصة</th><th>الأسواق</th><th>الحالة</th><th>ملاحظة</th></tr>
+        ${Object.entries(b.brokers).map(([k, x]) => `<tr><td>${esc(x.name)}</td><td class="small">${x.markets.map((m) => esc(b.markets[m])).join("، ")}</td>
+        <td><span class="tag ${x.status === "ready" ? "up" : x.status === "read" || x.status === "beta" ? "brand" : x.status === "blocked" ? "down" : "warn"}">${{ ready: "يعمل", beta: "جاهز، يُتحقق بمفاتيحك", read: "قراءة + حقيقي بالتفعيل", planned: "قريباً", blocked: "مغلق للأمان" }[x.status]}</span></td><td class="small">${esc(x.note)}</td></tr>`).join("")}</table></div></div>
+      <div class="notice small mt">⚠️ لا توجد إشارة مضمونة، ونجاح الاختبارات ليس ضماناً للربح. ابدأ تجريبياً، ثم بأصغر حجم.</div>`;
+    v.querySelectorAll("[data-sw]").forEach((el) => el.onclick = async () => {
+      const [kind, id] = el.dataset.sw.split("-"); const on = el.getAttribute("aria-checked") !== "true";
+      try { await api("/api/accounts/" + id, { method: "PATCH", body: kind === "sig" ? { signals_on: on } : { auto_on: on } }); toast(on ? "تم التشغيل" : "تم الإيقاف"); } catch (e) { toast(e.message, 6000); }
+      route();
+    });
+    v.querySelectorAll("[data-verify]").forEach((el) => el.onclick = async () => {
+      el.disabled = true; el.textContent = "يتحقق…";
+      try { const a = await api(`/api/accounts/${el.dataset.verify}/verify`, { method: "POST" }); toast(a.status === "ready" ? "✅ الاتصال سليم" : (a.error || "لم ينجح التحقق"), 6000); } catch (e) { toast(e.message, 6000); }
+      route();
+    });
+    $("#realSw").onclick = async () => {
+      if (real.enabled) { if (!confirm("إيقاف التداول الحقيقي؟ سيتوقف التنفيذ على كل حساباتك الحقيقية فوراً.")) return;
+        await api("/api/real", { method: "POST", body: { enabled: false } }); toast("أُوقف التداول الحقيقي"); return route(); }
+      const ph = prompt(`تفعيل التداول الحقيقي يعني أن Aurivex قد يفتح صفقات بأموالك الحقيقية.\nالخسارة ممكنة، ولا توجد توصية مضمونة.\n\nللتأكيد اكتب الجملة كما هي:\n${real.phrase}`);
+      if (!ph) return;
+      try { await api("/api/real", { method: "POST", body: { enabled: true, phrase: ph } }); toast("🔴 فُعّل التداول الحقيقي لك", 5000); } catch (e) { toast(e.message, 7000); }
+      route();
+    };
+    $("#addAcc").onclick = () => addAccount(b);
+    $("#mcF").onsubmit = async (e) => {
+      e.preventDefault(); const q = new FormData(e.target).get("q"); const out = $("#mcOut"); out.innerHTML = '<div class="small muted">يفحص…</div>';
+      try { const r = await api("/api/memecheck?q=" + encodeURIComponent(q)); const t = r.token;
+        out.innerHTML = `<div class="notice ${r.verdict === "ok" ? "" : "warn"}"><b>${esc(r.verdict_ar)}</b></div>
+          <div class="grid g3 small mt"><div>العملة<br><b>${esc(t.name)} (${esc(t.symbol)})</b></div><div>الشبكة<br><b>${esc(t.chain_ar)}</b></div><div>السيولة<br><b class="num">$${fx(t.liquidity, 0)}</b></div></div>
+          <div class="small mt" dir="ltr" style="word-break:break-all">${esc(t.address)}</div>
+          <ul class="small mt">${r.reasons.map((x) => `<li>${esc(x)}</li>`).join("") || "<li>لا ملاحظات</li>"}</ul><div class="small muted">${esc(r.note)}</div>`;
+      } catch (err) { out.innerHTML = `<div class="notice warn small">${esc(err.message)}</div>`; }
+    };
+  };
+
+  function addAccount(b) {
+    const mk = Object.entries(b.markets).map(([k, t]) => `<option value="${k}">${esc(t)}</option>`).join("");
+    modal(`<h2>إضافة حساب</h2><form id="accF" class="form-grid">
+      <label>اسم الحساب<input name="name" maxlength="40" placeholder="مثلاً: ذهب ديمو"></label>
+      <label>السوق<select name="market" id="aMk">${mk}</select></label>
+      <label>المنصة<select name="broker" id="aBr"></select></label>
+      <label id="aBal">الرصيد التجريبي $<input name="balance" type="number" min="100" step="100" value="10000"></label>
+      <div id="aKeys" style="grid-column:1/-1"></div>
+      <div id="aNote" class="small muted" style="grid-column:1/-1"></div>
+      <button class="btn primary" type="submit">إضافة وتحقق</button></form>`);
+    const fill = () => {
+      const m = $("#aMk").value;
+      $("#aBr").innerHTML = Object.entries(b.brokers).filter(([, x]) => x.markets.includes(m) && x.status !== "blocked")
+        .map(([k, x]) => `<option value="${k}" ${x.status === "planned" ? "disabled" : ""}>${esc(x.name)}${x.status === "planned" ? " (قريباً)" : ""}</option>`).join("");
+      keys();
+    };
+    const keys = () => {
+      const x = b.brokers[$("#aBr").value] || { needs: [], note: "" };
+      $("#aBal").style.display = $("#aBr").value === "paper" ? "" : "none";
+      $("#aKeys").innerHTML = x.needs.map((k) => `<label>${KEY_AR[k] || k}<input name="k_${k}" autocomplete="off" required></label>`).join("") +
+        (x.needs.length ? '<div class="small muted">🔒 تُشفَّر المفاتيح فوراً ولا تظهر مرة أخرى. لا تعطِ أي مفتاح صلاحية سحب أبداً.</div>' : "");
+      $("#aNote").textContent = x.note;
+    };
+    $("#aMk").onchange = fill; $("#aBr").onchange = keys; fill();
+    $("#accF").onsubmit = async (e) => {
+      e.preventDefault(); const fd = new FormData(e.target); const secret = {};
+      for (const [k, val] of fd.entries()) if (k.startsWith("k_")) secret[k.slice(2)] = val;
+      try {
+        const a = await api("/api/accounts", { method: "POST", body: { name: fd.get("name"), market: fd.get("market"), broker: fd.get("broker"),
+          balance: fd.get("broker") === "paper" ? parseFloat(fd.get("balance")) : null, secret: Object.keys(secret).length ? secret : null } });
+        closeModal(); toast(a.status === "ready" ? "✅ أُضيف الحساب والاتصال سليم" : (a.error || "أُضيف الحساب"), 6000); route();
+      } catch (err) { toast(err.message, 6000); }
+    };
+  }
+
+  async function accountDetail(v, id) {
+    const d = await api(`/api/accounts/${id}/detail`); const a = d.account; const r = a.risk, p = a.prop;
+    const info = a.info || {};
+    v.innerHTML = `<a href="#/accounts" class="small">→ كل الحسابات</a>
+      <div class="grid g4 mt"><div class="card kpi"><div class="label">${esc(a.name)}</div><div class="value num">${a.balance != null ? "$" + fx(a.balance) : "—"}</div><div class="sub">${esc(a.broker_info.name)} · ${MODE_AR[a.mode]}</div></div>
+        <div class="card kpi"><div class="label">الربح اليوم</div><div class="value num">${"$" + fx(d.closed.filter((x) => x.closed_at && x.closed_at > Date.now() / 1000 - 86400).reduce((s, x) => s + (x.pnl || 0), 0))}</div></div>
+        <div class="card kpi"><div class="label">صفقات مفتوحة</div><div class="value num">${d.open.length}</div></div>
+        <div class="card kpi"><div class="label">آخر تحقق</div><div class="small">${a.verified_at ? new Date(a.verified_at * 1000).toLocaleString("ar-EG-u-nu-latn") : "—"}</div></div></div>
+      ${info.balances ? `<div class="card mt"><h2>الأرصدة في المنصة</h2><div class="small">${Object.entries(info.balances).map(([k, x]) => `<span class="tag">${esc(k)}: <b class="num">${fx(x, 6)}</b></span>`).join(" ")}</div></div>` : ""}
+      <div class="grid g2 mt"><div class="card"><h2>الصفقات المفتوحة</h2>${d.open.length ? `<div class="table-wrap"><table><tr><th>الأداة</th><th>الاتجاه</th><th>الدخول</th><th>الوقف</th><th>الهدف</th><th>اللوت</th><th></th></tr>
+          ${d.open.map((t) => `<tr><td>${esc(t.symbol)}</td><td>${dirTag(t.direction)}</td><td class="num">${px(t.symbol, t.entry)}</td><td class="num down">${px(t.symbol, t.stop)}</td><td class="num up">${px(t.symbol, t.target)}</td><td class="num">${fx(t.lots, 3)}</td><td><button class="btn sm" data-close="${t.id}">إغلاق</button></td></tr>`).join("")}</table></div>` : '<div class="empty small">لا صفقات مفتوحة</div>'}</div>
+        <div class="card"><h2>إعدادات المخاطرة لهذا الحساب</h2><div class="form-grid">
+          <label>المخاطرة لكل صفقة %<input id="rRp" type="number" step="0.1" min="0.1" max="3" value="${r.risk_pct}"></label>
+          <label>أقصى صفقات مفتوحة<input id="rMo" type="number" min="1" max="10" value="${r.max_open}"></label>
+          <label>حد الخسارة اليومي %<input id="rDl" type="number" step="0.5" value="${r.daily_loss_pct}"></label>
+          <label>أقل جودة للإشارة (0 إلى 100)<input id="rMq" type="number" min="0" max="100" value="${r.min_quality}"></label></div>
+          <h3>قواعد Prop Firm الصارمة</h3>${sw("prop", p.enabled, "تفعيل قواعد Prop", "تمنع أي أمر يكسر القواعد، وأي أمر لا يمكن التحقق منه")}
+          <div class="form-grid"><label>حد الخسارة اليومي %<input id="pDl" type="number" step="0.5" value="${p.daily_loss_pct}"></label>
+          <label>حد الخسارة الكلي %<input id="pMl" type="number" step="0.5" value="${p.max_loss_pct}"></label>
+          <label>أقصى لوت للصفقة<input id="pLt" type="number" step="0.1" value="${p.max_lots}"></label>
+          <label>منع قبل الأخبار (دقيقة)<input id="pNw" type="number" value="${p.news_block_min}"></label></div>
+          <div class="row gap mt"><button class="btn primary" id="saveR">حفظ</button>
+          ${a.linked && a.broker !== "paper" ? '<button class="btn" id="unlink">فك الربط</button>' : ""}<button class="btn" id="delAcc">حذف الحساب</button></div></div></div>
+      <div class="card mt"><h2>سجل العمليات</h2><div class="table-wrap"><table><tr><th>الوقت</th><th>النوع</th><th>الرسالة</th></tr>
+        ${d.log.map((x) => `<tr><td class="small num">${new Date(x.ts * 1000).toLocaleString("ar-EG-u-nu-latn")}</td><td>${esc(LOGK_AR[x.kind] || x.kind)}</td><td class="small ${x.ok ? "" : "down"}">${esc(x.message)}</td></tr>`).join("") || '<tr><td colspan="3" class="muted">لا شيء بعد</td></tr>'}</table></div></div>`;
+    let propOn = p.enabled;
+    v.querySelectorAll("[data-sw]").forEach((el) => el.onclick = () => { propOn = !propOn; el.classList.toggle("on", propOn); el.setAttribute("aria-checked", propOn); });
+    $("#saveR").onclick = async () => {
+      try { await api("/api/accounts/" + id, { method: "PATCH", body: { risk: { risk_pct: +$("#rRp").value, max_open: +$("#rMo").value, daily_loss_pct: +$("#rDl").value, min_quality: +$("#rMq").value },
+        prop: { enabled: propOn, daily_loss_pct: +$("#pDl").value, max_loss_pct: +$("#pMl").value, max_lots: +$("#pLt").value, news_block_min: +$("#pNw").value } } }); toast("تم الحفظ"); route(); } catch (e) { toast(e.message, 5000); }
+    };
+    v.querySelectorAll("[data-close]").forEach((el) => el.onclick = async () => {
+      if (!confirm("إغلاق هذه الصفقة الآن بسعر السوق؟")) return;
+      try { await api(`/api/accounts/${id}/close/${el.dataset.close}`, { method: "POST" }); toast("أُغلقت"); route(); } catch (e) { toast(e.message, 5000); }
+    });
+    const ul = $("#unlink"); if (ul) ul.onclick = async () => { if (!confirm("فك الربط وحذف المفاتيح؟")) return; await api(`/api/accounts/${id}/unlink`, { method: "POST" }); route(); };
+    $("#delAcc").onclick = async () => { if (!confirm("حذف الحساب؟ يبقى سجله محفوظاً.")) return; try { await api("/api/accounts/" + id, { method: "DELETE" }); location.hash = "#/accounts"; } catch (e) { toast(e.message, 5000); } };
+  }
 
   VIEWS.paper = async (v) => {
     const p = await api("/api/paper");

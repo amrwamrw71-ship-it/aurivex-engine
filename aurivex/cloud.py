@@ -79,6 +79,9 @@ def _import_state(cdir: Path) -> None:
         newcoins.load_dynamic()
     if (cdir / "whatsapp.json").exists() and not (db.kv_get("whatsapp", {}) or {}).get("phones"):
         db.kv_set("whatsapp", json.loads((cdir / "whatsapp.json").read_text(encoding="utf-8")))
+    if (cdir / "accounts.json").exists():
+        from . import accounts
+        accounts.import_defs(json.loads((cdir / "accounts.json").read_text(encoding="utf-8")))
     if (cdir / "phone.json").exists():
         os.environ["AURIVEX_PHONE_CODE"] = json.loads((cdir / "phone.json").read_text(encoding="utf-8")).get("code", "")
     if (cdir / "settings.json").exists():
@@ -101,6 +104,14 @@ def _import_state(cdir: Path) -> None:
     notify.tg_save(cfg)
 
 
+def _acc_digest() -> str:
+    try:
+        from . import accounts
+        return accounts.digest()
+    except Exception:
+        return ""
+
+
 def _digest() -> str:
     from . import db
     parts = [json.dumps(db.q("SELECT id, status, r_result FROM signals ORDER BY id")),
@@ -109,7 +120,7 @@ def _digest() -> str:
              json.dumps(db.kv_get("remote_patch", {}), sort_keys=True), json.dumps(db.kv_get("remote_applied", [])),
              json.dumps(db.kv_get("cloud_coins_ts", 0)), json.dumps(db.kv_get("dynamic_coins", []), sort_keys=True),
              json.dumps(db.kv_get("whatsapp", {}), sort_keys=True),
-             json.dumps(db.kv_get("cloud_tg_chats", []), sort_keys=True), json.dumps(db.kv_get("phone_tg_info", {}), sort_keys=True), json.dumps((db.kv_get("telegram", {}) or {}).get("offset", 0))]
+             json.dumps(db.kv_get("cloud_tg_chats", []), sort_keys=True), _acc_digest(), json.dumps(db.kv_get("phone_tg_info", {}), sort_keys=True), json.dumps((db.kv_get("telegram", {}) or {}).get("offset", 0))]
     return hashlib.sha1("|".join(parts).encode()).hexdigest()
 
 
@@ -163,6 +174,12 @@ def run(cloud_dir: str) -> int:
         except Exception as e:
             print(f"scan failed {sym} {tf}: {type(e).__name__}")
     pricewatch.check_once()
+    acc_before = _acc_digest()
+    try:
+        from . import accounts
+        accounts.sync_all()   # testnet stops/targets that filled at the exchange, hourly re-verify
+    except Exception:
+        log.warning("accounts sync failed", exc_info=True)
     db.conn().execute("PRAGMA wal_checkpoint(TRUNCATE)")
     changed = _digest() != before
     state_dir = os.environ.get("AURIVEX_STATE_DIR")
@@ -173,7 +190,7 @@ def run(cloud_dir: str) -> int:
             if fed:
                 changed = True
             from . import mirror
-            if mirror.due(state_dir, fed) and mirror.publish_files(state_dir):
+            if mirror.due(state_dir, fed or _acc_digest() != acc_before or bool(actions)) and mirror.publish_files(state_dir):
                 changed = True
         except Exception as e:
             print(f"phone feed failed: {type(e).__name__}")
@@ -206,7 +223,7 @@ def _run_actions(actions: list[dict]) -> None:
                     newcoins.add(row)
             elif a["action"] == "wa_add" and a.get("phone") and a.get("apikey"):
                 notify.wa_add(a["phone"], a["apikey"])
-                notify.wa_send(notify.welcome_text("", "whatsapp"))
+                notify.wa_welcome(a["phone"], a.get("name", ""))
             elif a["action"] == "wa_clear":
                 notify.wa_clear()
             elif a["action"] == "tg_token" and a.get("token"):
@@ -217,6 +234,9 @@ def _run_actions(actions: list[dict]) -> None:
                 db.kv_set("phone_tg_info", {"bot": notify.tg_config().get("bot"), "pair_code": notify.tg_new_code()})
             elif a["action"] == "alerts_test":
                 notify.push("system", "🔔 تجربة تنبيه من الجوال", "وصل أمرك إلى السحابة، والتنبيهات تعمل.")
+            elif a["action"] in ("acct_patch", "real_set", "pos_close"):
+                from . import remote
+                remote.apply_account_action(a)
         except Exception as e:
             print(f"action failed {a}: {type(e).__name__}")
     if want_scan:
