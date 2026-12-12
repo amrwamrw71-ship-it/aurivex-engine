@@ -60,7 +60,7 @@ jobs:
         run: |
           sudo dpkg --add-architecture i386
           sudo apt-get update -qq
-          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq wine64 wine32:i386 xvfb winbind > /dev/null
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq wine64 wine32:i386 xvfb winbind xdotool > /dev/null
           wine --version
           Xvfb :99 -screen 0 1280x1024x24 > /dev/null 2>&1 &
           sleep 3
@@ -78,7 +78,7 @@ jobs:
         run: |
           python -m aurivex.vault unpack state work > /dev/null
           python -m aurivex.mt5bridge ini work/aurivex-cloud.db "$WINEPREFIX/drive_c/MT5/login.ini" || { echo "no MT5 account in the vault"; exit 1; }
-          wine 'C:\MT5\terminal64.exe' /portable '/config:C:\MT5\login.ini' > /dev/null 2>&1 &
+          WINEDEBUG=err+all wine 'C:\MT5\terminal64.exe' /portable '/config:C:\MT5\login.ini' > "$RUNNER_TEMP/wine.log" 2>&1 &
           F=$(find "$WINEPREFIX/drive_c/users" -maxdepth 1 -mindepth 1 -type d | grep -v Public | head -1)/AppData/Roaming/MetaQuotes/Terminal/Common/Files
           for i in $(seq 1 30); do sleep 10; [ -f "$F/aurivex_status.txt" ] && break; done
           sleep 20
@@ -90,6 +90,9 @@ jobs:
           print(f"age={int(st.get('age', -1))}s connected={a.get('connected')} trade_allowed={a.get('trade_allowed')}")
           PY
           done
+          echo "windows: $(xdotool search --name '.' getwindowname %@ 2>/dev/null | sed -E 's/[0-9]{6,}/#####/g' | sort -u | tr '\n' '|')"
+          echo "wine errors:"; grep -v "^\s*$" "$RUNNER_TEMP/wine.log" | sed -E 's/[0-9]{6,}/#####/g' | sort | uniq -c | sort -rn | head -25
+          echo "newest files:"; find "$WINEPREFIX/drive_c" -newer "$RUNNER_TEMP/wine.log" -type f 2>/dev/null | grep -v login.ini | sed "s|$WINEPREFIX/drive_c||" | head -30
           echo "memory used by the terminal (MB): $(ps -eo rss,args | grep -i terminal64 | grep -v grep | awk '{s+=$1} END {print int(s/1024)}')"
       - name: Terminal journal (account numbers masked)
         if: always()

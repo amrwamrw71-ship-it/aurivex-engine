@@ -79,9 +79,12 @@ class FileBridge:
                 return {"_err": "الجسر لا يستجيب (MT5 متوقف؟)"}
             self.sleep(0.2)
         tmp = self._p(CMD + "." + rid)
-        with open(tmp, "w", encoding="latin-1") as fh:
-            fh.write(line + "\n")
-        os.replace(tmp, self._p(CMD))
+        try:
+            with open(tmp, "w", encoding="latin-1") as fh:
+                fh.write(line + "\n")
+            os.replace(tmp, self._p(CMD))
+        except OSError:
+            return {"_err": "مجلد الجسر غير موجود (MT5 لم يبدأ)"}
         prefix = rid + ";"
         while time.time() < deadline:
             try:
