@@ -1,0 +1,95 @@
+name: MT5 on Linux (Wine) probe
+# Free test that copies what a small always-free Linux server would run: Headway's MetaTrader 5 under Wine + a virtual
+# screen (Xvfb) + the Aurivex file-bridge EA. Reports only LOGGED IN / NOT LOGGED IN (no password, no balance,
+# account number masked). Never sends an order: the EA trades only on a command file, and this probe writes none.
+on:
+  workflow_dispatch:
+    inputs:
+      minutes:
+        description: "Keep the terminal running this many minutes after login"
+        default: "3"
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      WINEPREFIX: /home/runner/.mt5
+      WINEDEBUG: -all
+      DISPLAY: ":99"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q -r requirements-cloud.txt
+      - name: Install Wine + virtual screen
+        run: |
+          sudo dpkg --add-architecture i386
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq wine64 wine32:i386 xvfb winbind cabextract > /dev/null
+          wine --version
+          Xvfb :99 -screen 0 1280x1024x24 > /dev/null 2>&1 &
+          sleep 3
+          wineboot -u > /dev/null 2>&1 || true
+          winecfg -v win10 > /dev/null 2>&1 || true
+      - name: Install Headway MetaTrader 5 under Wine
+        run: |
+          curl -sSL -A "Mozilla/5.0" --retry 5 -o mt5setup.exe https://download.mql5.com/cdn/web/jarocel.pty.ltd/mt5/headway5setup.exe
+          timeout 900 wine mt5setup.exe /auto > /dev/null 2>&1 &
+          for i in $(seq 1 90); do
+            T=$(find "$WINEPREFIX/drive_c" -name terminal64.exe 2>/dev/null | head -1)
+            [ -n "$T" ] && [ -f "$(dirname "$T")/metaeditor64.exe" ] && break
+            sleep 10
+          done
+          echo "terminal: $T"
+          [ -n "$T" ] || exit 1
+          sleep 30
+          pkill -f terminal64.exe || true; pkill -f mt5setup.exe || true; sleep 5
+          cp -r "$(dirname "$T")" "$WINEPREFIX/drive_c/MT5"
+          ls "$WINEPREFIX/drive_c/MT5" | head -20
+      - name: Compile the Aurivex bridge EA under Wine
+        run: |
+          M="$WINEPREFIX/drive_c/MT5"
+          mkdir -p "$M/MQL5/Experts"
+          cp deploy/mt5-bridge/AurivexBridge.mq5 "$M/MQL5/Experts/"
+          timeout 300 wine 'C:\MT5\metaeditor64.exe' /portable '/compile:C:\MT5\MQL5\Experts\AurivexBridge.mq5' '/log:C:\MT5\compile.log' || true
+          [ -f "$M/compile.log" ] && iconv -f utf-16 -t utf-8 "$M/compile.log" | grep -iE "result|error" | tail -5
+          ls -la "$M/MQL5/Experts/" | grep -i aurivex
+          test -f "$M/MQL5/Experts/AurivexBridge.ex5"
+      - name: Start the terminal logged in with the EA
+        env:
+          STATE_KEY: ${{ secrets.STATE_KEY }}
+          PYTHONPATH: ${{ github.workspace }}
+          PYTHONIOENCODING: utf-8
+          MINUTES: ${{ inputs.minutes }}
+        run: |
+          python -m aurivex.vault unpack state work > /dev/null
+          python -m aurivex.mt5bridge ini work/aurivex-cloud.db "$RUNNER_TEMP/login.ini" || { echo "no MT5 account in the vault"; exit 1; }
+          cp "$RUNNER_TEMP/login.ini" "$WINEPREFIX/drive_c/MT5/login.ini"; rm -f "$RUNNER_TEMP/login.ini"
+          wine 'C:\MT5\terminal64.exe' /portable '/config:C:\MT5\login.ini' > /dev/null 2>&1 &
+          F="$WINEPREFIX/drive_c/users/$USER/AppData/Roaming/MetaQuotes/Terminal/Common/Files/aurivex_status.txt"
+          for i in $(seq 1 30); do sleep 10; [ -f "$F" ] && break; done
+          sleep 20
+          rm -f "$WINEPREFIX/drive_c/MT5/login.ini"
+          show() {
+            if [ -f "$F" ]; then
+              L=$(head -1 "$F")
+              case "$L" in login=0\;*) W="NOT logged in";; *) W="LOGGED IN";; esac
+              echo "BRIDGE: $W  $(echo "$L" | tr ';' '\n' | grep -E '^(connected|trade_allowed|currency|positions|time)=' | tr '\n' ' ')"
+            else echo "BRIDGE: no status file (EA did not start)"; find "$WINEPREFIX/drive_c/users" -name 'aurivex_*' 2>/dev/null; fi
+          }
+          show
+          for i in $(seq 1 ${MINUTES:-0}); do sleep 60; show; done
+          echo "memory used by the terminal (MB): $(ps -o rss= -C terminal64.exe | awk '{s+=$1} END {print int(s/1024)}')"
+      - name: Terminal journal (account numbers masked)
+        if: always()
+        run: |
+          M="$WINEPREFIX/drive_c/MT5"
+          for l in "$M"/logs/*.log "$M"/MQL5/Logs/*.log; do
+            [ -f "$l" ] || continue
+            echo "== $(basename "$l")"
+            iconv -f utf-16 -t utf-8 "$l" 2>/dev/null | tail -40 | sed -E 's/[0-9]{6,}/#####/g; s/balance[^,;]*/balance ***/g'
+          done
+          pkill -f terminal64.exe || true
