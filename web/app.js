@@ -1167,10 +1167,26 @@
   };
 
   // ------------------------------------------------------------ unified accounts: one dashboard, each person his own
-  const ST_AR = { ready: ["متصل", "up"], new: ["غير متحقق", "warn"], error: ["خطأ", "down"], planned: ["قريباً", "warn"], unlinked: ["غير مربوط", "warn"] };
+  const ST_AR = { pending: ["⏳ قيد الإضافة", "warn"], ready: ["متصل ✅", "up"], new: ["يتحقق…", "warn"], error: ["خطأ ⛔", "down"], planned: ["قريباً", "warn"], unlinked: ["غير مربوط", "warn"] };
   const MODE_AR = { paper: "تجريبي داخلي", testnet: "شبكة اختبار", demo: "ديمو", live: "حقيقي" };
   const LOGK_AR = { account: "إضافة", settings: "إعدادات", verify: "تحقق", order: "أمر", skip: "تخطّي", close: "إغلاق", link: "ربط", unlink: "فك ربط", real: "حقيقي", error: "خطأ", delete: "حذف" };
   const KEY_AR = { metaapi_token: "MetaApi Token", server: "السيرفر (مثل FxPro-MT5 Demo)", api_key: "API Key", api_secret: "Secret Key", client_id: "Client ID", client_secret: "Client Secret", account_id: "رقم الحساب", login: "رقم الدخول", password: "كلمة المرور", server: "السيرفر" };
+  function alertsCard(kinds, al, ntfyOn, topic) {
+    return `<section class="panel mt"><h2>${ic("bell")} الإشعارات</h2>
+        <div class="grid g2">${Object.entries(kinds || {}).map(([k, t]) => sw("al-" + k, (al || {})[k] !== false, esc(t))).join("")}</div>
+        ${sw("ntfy-1", !!ntfyOn, "🔔 إشعارات والتطبيق مغلق (تطبيق ntfy المجاني)", "تصل فوراً مثل تيليجرام حتى لو كان Aurivex مغلقاً")}
+        ${ntfyOn && topic ? `<div class="notice small mt">ثبّت تطبيق <b>ntfy</b> من Google Play، اضغط + واكتب هذا الاسم كما هو:<div class="num" dir="ltr" style="word-break:break-all;margin:6px 0"><b>${esc(topic)}</b></div>
+          <button class="btn sm" data-copy="${esc(topic)}">نسخ الاسم</button> ثم اجعل ntfy «بلا قيود على البطارية» من إعدادات الجوال.</div>` : ""}</section>`;
+  }
+  function wireAlerts(v) {
+    v.querySelectorAll('[data-sw^="al-"], [data-sw^="ntfy-"]').forEach((el) => el.onclick = async (e) => {
+      e.stopImmediatePropagation(); const on = el.getAttribute("aria-checked") !== "true"; const k = el.dataset.sw;
+      const body = k.startsWith("ntfy") ? { ntfy_push: on } : { alerts: { [k.slice(3)]: on } };
+      try { await api("/api/settings", { method: "POST", body }); el.classList.toggle("on", on); el.setAttribute("aria-checked", on); toast(on ? "تم التشغيل" : "تم الإيقاف"); } catch (err) { toast(err.message, 5000); }
+    });
+    v.querySelectorAll("[data-copy]").forEach((b) => b.onclick = () => { try { navigator.clipboard.writeText(b.dataset.copy); toast("نُسخ"); } catch (_) { toast(b.dataset.copy, 8000); } });
+  }
+
   VIEWS.accounts = async (v, arg) => {
     if (arg) return accountDetail(v, parseInt(arg, 10));
     const [d, b] = await Promise.all([api("/api/accounts"), api("/api/brokers")]);
@@ -1181,20 +1197,18 @@
         <div class="grid g3 mt small"><div>الرصيد<br><b class="num">${a.balance != null ? "$" + fx(a.balance) : "—"}</b></div>
           <div>اليوم<br><b class="num ${a.day_pnl >= 0 ? "up" : "down"}">$${fx(a.day_pnl)}</b></div><div>مفتوحة<br><b class="num">${a.open_positions}</b></div></div>
         ${a.error ? `<div class="notice warn small mt">${esc(a.error)}</div>` : ""}
-        ${sw("sig-" + a.id, a.signals_on, "يستقبل الإشارات", "")}
+        ${a.status === "pending" ? '<div class="notice small mt">⏳ أُرسل للسحابة، يظهر الاتصال خلال دقائق. اسحب للتحديث.</div>' : ""}
+        ${sw("sig-" + a.id, a.signals_on, "الحساب مفعّل", "إيقافه يوقف الإشارات والتنفيذ عليه")}
         ${sw("auto-" + a.id, a.auto_on, a.mode === "live" ? "🔴 تنفيذ حقيقي تلقائي" : "تنفيذ تلقائي (تجريبي)", a.mode === "live" ? "يحتاج تفعيل «التداول الحقيقي» أعلاه" : "يفتح الصفقات بنفسه حسب إعداداتك")}
-        <div class="row gap mt"><a class="btn sm" href="#/accounts/${a.id}">التفاصيل والسجل</a><button class="btn sm" data-verify="${a.id}">تحقق</button></div></div>`; };
+        ${a.status === "pending" ? "" : `<div class="row gap mt"><a class="btn sm" href="#/accounts/${a.id}">التفاصيل</a><button class="btn sm" data-verify="${a.id}">تحقق</button>
+          <button class="btn sm" data-rename="${a.id}">تعديل الاسم</button>${a.broker !== "paper" ? `<button class="btn sm" data-relink="${a.id}">تحديث بيانات الربط</button>` : ""}
+          <button class="btn sm danger" data-del="${a.id}">حذف</button></div>`}</div>`; };
     const robotOn = d.robot_on !== false, kinds = d.alert_kinds || {}, al = d.alerts || {};
     v.innerHTML = `<section class="panel robot-hero ${robotOn ? "is-on" : ""}">
         <div class="row-between"><div><h2 style="margin:0">${ic("robot", 22)} ${robotOn ? "الروبوت يعمل" : "الروبوت متوقف"}</h2>
           <div class="small">${robotOn ? "يمسح الأسواق كل 5 دقائق من السحابة ويدخل الصفقات على الحسابات التي فعّلت لها التنفيذ التلقائي." : "الإشارات تصلك، لكن الروبوت لا يفتح أي صفقة."}</div></div>
           <button class="btn big ${robotOn ? "danger" : "primary"}" id="robotBtn">${ic(robotOn ? "power" : "bolt", 18)} ${robotOn ? "إيقاف الروبوت" : "تشغيل الروبوت"}</button></div></section>
-      <section class="panel mt"><h2>${ic("bell")} الإشعارات</h2>
-        <div class="grid g2">${Object.entries(kinds).map(([k, t]) => sw("al-" + k, al[k] !== false, esc(t))).join("")}</div>
-        ${sw("ntfy-1", !!d.ntfy_push, "🔔 إشعارات والتطبيق مغلق (تطبيق ntfy المجاني)", "تصل فوراً مثل تيليجرام حتى لو كان Aurivex مغلقاً")}
-        ${d.ntfy_push ? `<div class="notice small mt">ثبّت تطبيق <b>ntfy</b> من Google Play، اضغط + واكتب هذا الاسم كما هو:<div class="num" dir="ltr" style="word-break:break-all;margin:6px 0"><b>${esc(d.ntfy_topic)}</b></div>
-          <button class="btn sm" id="ntfyCopy">نسخ الاسم</button> أو افتح <a href="https://ntfy.sh/${esc(d.ntfy_topic)}" target="_blank" rel="noopener">الرابط</a>. ثم من إعدادات الجوال اجعل ntfy «بلا قيود على البطارية».</div>` : ""}
-      </section>
+      ${alertsCard(kinds, al, d.ntfy_push, d.ntfy_topic)}
       <section class="panel mt ${real.enabled ? "real-on" : ""}">
         <div class="row-between"><div><h2 style="margin:0">${real.enabled ? "🔴 التداول الحقيقي مفعّل لك" : "⚪ التداول الحقيقي مطفأ (الوضع الآمن)"}</h2>
         <div class="small muted">خاص بك وحدك، ولا يؤثر على حساب صديقك. الحسابات التجريبية تعمل دائماً.</div></div>
@@ -1229,18 +1243,28 @@
       route();
     };
     $("#addAcc").onclick = () => addAccount(b);
+    v.querySelectorAll("[data-rename]").forEach((el) => el.onclick = async () => {
+      const a = d.accounts.find((x) => x.id === +el.dataset.rename); const n = prompt("الاسم الجديد:", a ? a.name : ""); if (!n) return;
+      try { await api("/api/accounts/" + el.dataset.rename, { method: "PATCH", body: { name: n } }); toast("تم"); } catch (e) { toast(e.message, 5000); } route();
+    });
+    v.querySelectorAll("[data-del]").forEach((el) => el.onclick = async () => {
+      if (!confirm("حذف هذا الحساب من Aurivex؟ (لا يمس حسابك عند الوسيط، ويبقى السجل)")) return;
+      try { await api("/api/accounts/" + el.dataset.del, { method: "DELETE" }); toast("حُذف"); } catch (e) { toast(e.message, 6000); } route();
+    });
+    v.querySelectorAll("[data-relink]").forEach((el) => el.onclick = () => {
+      const a = d.accounts.find((x) => x.id === +el.dataset.relink), x = b.brokers[a.broker] || { needs: [] };
+      modal(`<div style="padding:22px 20px"><h2 style="margin-inline-end:44px">تحديث بيانات الربط</h2><form id="rlF" class="form-grid">
+        ${x.needs.map((k) => `<label>${KEY_AR[k] || k}<input name="${k}" autocomplete="off" required dir="ltr"></label>`).join("")}
+        <button class="btn primary" type="submit">حفظ وتحقق</button></form></div>`);
+      $("#rlF").onsubmit = async (e) => { e.preventDefault(); const secret = Object.fromEntries(new FormData(e.target).entries());
+        try { await api(`/api/accounts/${a.id}/link`, { method: "POST", body: { secret } }); closeModal(); toast("أُرسلت مشفّرة، يتحقق الآن", 6000); route(); } catch (err) { toast(err.message, 6000); } };
+    });
     $("#robotBtn").onclick = async () => {
       if (robotOn && !confirm("إيقاف الروبوت؟ لن يفتح أي صفقة جديدة حتى تشغّله.")) return;
       try { await api("/api/settings", { method: "POST", body: { robot_on: !robotOn } }); toast(robotOn ? "أُوقف الروبوت" : "شُغّل الروبوت"); } catch (e) { toast(e.message, 5000); }
       route();
     };
-    v.querySelectorAll('[data-sw^="al-"], [data-sw^="ntfy-"]').forEach((el) => el.onclick = async (e) => {
-      e.stopImmediatePropagation(); const on = el.getAttribute("aria-checked") !== "true"; const k = el.dataset.sw;
-      const body = k.startsWith("ntfy") ? { ntfy_push: on } : { alerts: { [k.slice(3)]: on } };
-      try { await api("/api/settings", { method: "POST", body }); toast(on ? "تم التشغيل" : "تم الإيقاف"); } catch (err) { toast(err.message, 5000); }
-      route();
-    });
-    const nc = $("#ntfyCopy"); if (nc) nc.onclick = () => { try { navigator.clipboard.writeText(d.ntfy_topic); toast("نُسخ"); } catch (_) { toast(d.ntfy_topic, 8000); } };
+    wireAlerts(v);
     $("#mcF").onsubmit = async (e) => {
       e.preventDefault(); const q = new FormData(e.target).get("q"); const out = $("#mcOut"); out.innerHTML = '<div class="small muted">يفحص…</div>';
       try { const r = await api("/api/memecheck?q=" + encodeURIComponent(q)); const t = r.token;
@@ -1531,7 +1555,8 @@
   VIEWS.settings = async (v) => {
     const e = await api("/api/engine");
     const sc = e.state.scan, va = e.state.validation;
-    v.innerHTML = `<div class="grid g2"><div class="card"><h2>المحرك</h2>
+    let acc = {}; try { acc = await api("/api/accounts"); } catch (_) {}
+    v.innerHTML = `${alertsCard(acc.alert_kinds, acc.alerts, acc.ntfy_push, acc.ntfy_topic)}<div class="grid g2 mt"><div class="card"><h2>المحرك</h2>
         <p>آخر مسح: <b>${sc.last_cycle ? ago(sc.last_cycle) : "لم يكتمل بعد"}</b> · المدة ${sc.last_duration ?? "—"} ث · كل ${Math.round(e.scan_interval / 60)} دقائق</p>
         <p>المختبر: ${va.running ? `يختبر الآن (${va.done}/${va.total})` : `جاهز ✓${va.finished_at ? ` · آخر اختبار شامل ${ago(va.finished_at)}` : ""}`}${va.errors ? ` · ${va.errors} أخطاء` : ""}</p>
         <p class="small muted">الماسح الأساسي هو السحابة: كل 5 دقائق، والكمبيوتر شغّال أو مطفأ. وهذا الكمبيوتر يمسح أيضاً لشاشته.</p>
@@ -1555,6 +1580,7 @@
           <button class="btn primary">تغيير</button></form></div></div>
       <div class="notice warn mt small">Aurivex أداة تحليل شخصية، وليست مستشاراً مالياً مرخصاً. لا تنفذ صفقات آلياً. كل قرار تداول حقيقي مسؤوليتك، ولا تخاطر بمال لا تتحمل خسارته.</div>
       <p class="faint small mt">الرسوم البيانية: TradingView Lightweight Charts™ (رخصة Apache 2.0) · <a href="https://www.tradingview.com/" target="_blank" rel="noopener">tradingview.com</a></p>`;
+    wireAlerts(v);
     $("#profF").onsubmit = async (ev) => { ev.preventDefault(); const d = new FormData(ev.target).get("display"); try { await api("/api/profile", { method: "POST", body: { display: d } }); state.user.display = d; $("#who").textContent = d; toast("تم حفظ الاسم"); } catch (err) { toast(err.message); } };
     $("#scanNow").onclick = async () => { await api("/api/engine/scan", { method: "POST" }); toast("بدأ المسح"); };
     $("#tDark").onclick = () => { document.documentElement.setAttribute("data-theme", "dark"); localStorage.setItem("aurivex-theme", "dark"); };

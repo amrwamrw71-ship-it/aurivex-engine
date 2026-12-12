@@ -424,7 +424,12 @@ class MetaApiConnector:
         except Exception as e:
             return {"_err": "لا اتصال بخدمة MetaApi (" + type(e).__name__ + ")"}
         if r.status_code in (401, 403):
-            return {"_err": "رمز MetaApi غير صحيح أو منتهي، أو الحساب غير مسموح"}
+            try:
+                why = str((r.json() or {}).get("message", ""))[:160]
+            except Exception:
+                why = ""
+            return {"_err": "MetaApi رفض الرمز (Token): انسخه كاملاً من app.metaapi.cloud ← API access ← «إنشاء رمز الوصول»"
+                            + (f". رد الخدمة: {why}" if why else "")}
         if r.status_code == 429:
             return {"_err": "تجاوزنا حد الطلبات في MetaApi، سنعيد لاحقاً"}
         if r.status_code == 202:
