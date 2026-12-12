@@ -581,11 +581,13 @@
       ["اقرأ الإشارة المعتمدة", "تظهر الإشارة فقط إذا اجتازت استراتيجيتها المختبر بعد التكاليف، ووافق عليها 65% أو أكثر من الوكلاء الاثني عشر. اضغطها لترى الدخول والوقف والهدف وسبب كل وكيل."],
       ["انظر إلى آلة الزمن", "الشريط الأخضر هو نسبة المرات التي يُضرب فيها الهدف قبل الوقف في 5,000 إعادة تشغيل لحركة السوق المعتادة، وهذه «نسبة الأساس». الخط العمودي هو نقطة التعادل. الفرق بين نسبة فوز الاستراتيجية التاريخية ونسبة الأساس هو أفضليتها: كلما كبر كانت الإشارة أقوى."],
       ["جرّب تجريبياً أولاً", "زر «نفّذ تجريبياً» يفتح الصفقة في حسابك التجريبي ويتابعها وحده. لا يوجد مال حقيقي هنا."],
+      ["أضف حساباتك", "من «الحسابات» اضغط «+ إضافة حساب»: اختر السوق ثم المنصة. ابدأ بـ «حساب تجريبي داخلي» (بلا مفاتيح)، ثم Binance أو Bybit Testnet بمفاتيح من موقع الاختبار. فعّل «تنفيذ تلقائي (تجريبي)» ليفتح Aurivex الصفقات بنفسه في السحابة، ويصلك إشعار بكل صفقة."],
+      ["التداول الحقيقي بقرارك وحدك", "مطفأ دائماً حتى تفعّله أنت من أعلى صفحة «الحسابات» بكتابة جملة التأكيد. الحد 1% لكل صفقة وصفقتان مفتوحتان، ولا يُقبل أي مفتاح فيه صلاحية سحب. الإيقاف بضغطة واحدة من أي مكان."],
       ["احكم بالأرقام", "السجل المختوم يحفظ كل إشارة قبل نتيجتها. الشرط المتفق عليه قبل أي حساب حقيقي: 100 إشارة مغلقة أو أكثر بتوقع موجب بعد التكاليف. القرار بعدها لك."],
       ["سجّل صفقاتك الحقيقية", "إذا نفّذت بيدك عند وسيطك، سجّلها في «سجل صفقاتي الحقيقية» ليكشف لك الأخطاء المتكررة."],
     ];
     v.innerHTML = `<div class="guide">
-      <p class="lead">Aurivex يرصد الأسواق ويختبر الاستراتيجيات ويشرح لك كل إشارة. هو لا يتصل بأي حساب تداول ولا ينفذ أي صفقة: القرار والتنفيذ بيدك دائماً.</p>
+      <p class="lead">Aurivex يرصد الأسواق ويختبر الاستراتيجيات ويشرح لك كل إشارة، ويستطيع تنفيذ الصفقات على حساباتك التجريبية من السحابة. الهاتف هو لوحة التحكم الكاملة، والكمبيوتر اختياري. التداول الحقيقي لا يعمل إلا إذا فعّلته أنت.</p>
       <ol class="steps">${steps.map(([t, d]) => `<li><b>${t}</b><p>${d}</p></li>`).join("")}</ol>
       <div class="grid g2 mt">
         <div class="card"><h3>معاني الألوان</h3><p><span class="status-dot s-good"></span> مناسب: اتجاه واضح وبيانات سليمة.</p><p><span class="status-dot s-caution"></span> حذر: لا اتجاه واضح أو خبر قريب.</p><p><span class="status-dot s-bad"></span> غير مناسب: تقلب حاد أو خبر قوي الآن.</p><p><span class="status-dot s-closed"></span> مغلق: السوق مغلق أو البيانات قديمة.</p></div>
@@ -778,7 +780,7 @@
       box.className = "panel app-panel";
       const up = P.updated();
       box.innerHTML = `<h2>${ic("phone")} هذا الجوال</h2>
-        <p>${P.live ? '<b class="up">● متصل مباشرة بالكمبيوتر: تحكم كامل بكل الأزرار.</b>' : '<b class="muted">○ الكمبيوتر مطفأ: تعرض آخر نسخة من الكمبيوتر أو السحابة، والأسعار والشارت مباشرة. التغييرات تعمل عندما يكون Aurivex مفتوحاً على الكمبيوتر.</b>'}</p>
+        <p>${P.live ? '<b class="up">● متصل مباشرة بالكمبيوتر: التغييرات فورية.</b>' : '<b class="up">● تعمل من السحابة: الشاشات تتجدد كل 5 دقائق تقريباً، والأسعار والشارت مباشرة، وكل تغيير ترسله يُطبَّق في السحابة خلال 5 دقائق. لا تحتاج الكمبيوتر.</b>'}</p>
         <p class="muted small">آخر تحديث وصل: <b>${up ? ago(up) : "—"}</b>. آخر فحص للجديد: <b>${P.diag().check ? ago(P.diag().check) : "—"}</b>.
           إذن الإشعارات: <b class="${P.diag().perm === "granted" ? "up" : "down"}">${P.diag().perm === "granted" ? "مسموح ✓" : "غير مسموح: افتح إعدادات الجوال ← التطبيقات ← Aurivex ← الإشعارات ← سماح"}</b></p>
         <div class="row"><button class="btn primary" id="phTest">${ic("volume", 16)} جرّب إشعار Aurivex</button>
@@ -1199,14 +1201,14 @@
 
   function addAccount(b) {
     const mk = Object.entries(b.markets).map(([k, t]) => `<option value="${k}">${esc(t)}</option>`).join("");
-    modal(`<h2>إضافة حساب</h2><form id="accF" class="form-grid">
+    modal(`<div style="padding:22px 20px"><h2 style="margin-inline-end:44px">إضافة حساب</h2><form id="accF" class="form-grid">
       <label>اسم الحساب<input name="name" maxlength="40" placeholder="مثلاً: ذهب ديمو"></label>
       <label>السوق<select name="market" id="aMk">${mk}</select></label>
       <label>المنصة<select name="broker" id="aBr"></select></label>
-      <label id="aBal">الرصيد التجريبي $<input name="balance" type="number" min="100" step="100" value="10000"></label>
+      <label id="aBal">الرصيد التجريبي $<input name="balance" type="number" min="100" step="100" value="10000" dir="ltr" inputmode="decimal"></label>
       <div id="aKeys" style="grid-column:1/-1"></div>
       <div id="aNote" class="small muted" style="grid-column:1/-1"></div>
-      <button class="btn primary" type="submit">إضافة وتحقق</button></form>`);
+      <button class="btn primary" type="submit">إضافة وتحقق</button></form></div>`);
     const fill = () => {
       const m = $("#aMk").value;
       $("#aBr").innerHTML = Object.entries(b.brokers).filter(([, x]) => x.markets.includes(m) && x.status !== "blocked")

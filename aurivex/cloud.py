@@ -247,7 +247,7 @@ def _run_actions(actions: list[dict]) -> None:
                 db.kv_set("phone_tg_info", {"bot": notify.tg_config().get("bot"), "pair_code": notify.tg_new_code()})
             elif a["action"] == "alerts_test":
                 notify.push("system", "🔔 تجربة تنبيه من الجوال", "وصل أمرك إلى السحابة، والتنبيهات تعمل.")
-            elif a["action"] in ("acct_patch", "real_set", "pos_close"):
+            elif a["action"] in __import__("aurivex.remote", fromlist=["ACCOUNT_ACTIONS"]).ACCOUNT_ACTIONS:
                 from . import remote
                 remote.apply_account_action(a)
         except Exception as e:
