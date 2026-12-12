@@ -90,6 +90,6 @@ jobs:
           for l in "$M"/logs/*.log "$M"/MQL5/Logs/*.log; do
             [ -f "$l" ] || continue
             echo "== $(basename "$l")"
-            iconv -f utf-16 -t utf-8 "$l" 2>/dev/null | tail -40 | sed -E 's/[0-9]{6,}/#####/g; s/balance[^,;]*/balance ***/g'
+            iconv -f utf-16 -t utf-8 "$l" 2>/dev/null | tail -40 | sed -E 's/[0-9]{6,}/#####/g; s/[0-9]{1,3}(\.[0-9]{1,3}){3}/x.x.x.x/g; s/balance[^,;]*/balance ***/g'
           done
           pkill -f terminal64.exe || true
