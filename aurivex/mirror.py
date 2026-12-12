@@ -24,7 +24,7 @@ BASE = ["/api/me", "/api/overview", "/api/signals?status=active", "/api/signals?
         "/api/calendar?impact=Medium", "/api/calendar?impact=Low", "/api/ledger", "/api/lab", "/api/notrade",
         "/api/newcoins", "/api/settings", "/api/riskstate", "/api/calibration", "/api/instruments", "/api/chat",
         "/api/paper", "/api/journal", "/api/scanner", "/api/engine", "/api/telegram", "/api/whatsapp",
-        "/api/alerts?since=0", "/api/quotes", "/api/prices", "/api/users", "/api/reports", "/api/pricealerts", "/api/accounts", "/api/brokers"]
+        "/api/alerts?since=0", "/api/quotes", "/api/prices", "/api/users", "/api/reports", "/api/pricealerts", "/api/accounts", "/api/brokers", "/api/invest"]
 QUICK = ["الذهب", "الميم", "الكريبتو", "الفوركس", "المؤشرات", "إشارات", "تقرير", "مخاطري", "عملات جديدة", "مساعدة"]
 SKIP_LOCAL = {"/api/phone", "/api/phoneapp", "/api/cloudhost", "/api/users"}   # laptop-only panels
 

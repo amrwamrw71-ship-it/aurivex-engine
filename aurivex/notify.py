@@ -524,12 +524,40 @@ def manage(sig: dict, price: float) -> None:
          f"TP2 (الهدف الكامل): {_fmt(tp2)}.", sig["symbol"], sig["id"])
 
 
+def loss_reasons(s: dict) -> list[str]:
+    """Plain reasons a signal lost, from what was known when it was published (no hindsight)."""
+    import json as _json
+    d = s.get("data")
+    d = _json.loads(d) if isinstance(d, str) else (d or s)
+    st, tm = d.get("stats") or {}, d.get("timemachine") or {}
+    out = []
+    if d.get("timeframe") in ("1m", "5m", "15m", "30m"):
+        out.append(f"إطار سريع ({d.get('timeframe')}): الضوضاء فيه أعلى والوقف أقرب، فيُضرب أسهل.")
+    if (d.get("grade") or "") in ("C", "X"):
+        out.append(f"درجة الاستراتيجية {d.get('grade')}: نتائجها التاريخية ضعيفة الثقة.")
+    wr = st.get("win_rate")
+    if wr is not None and wr < 0.45:
+        out.append(f"نسبة فوزها التاريخية {wr:.0%}: الخسارة متوقعة في أكثر من نصف الصفقات (مع ربح أكبر عند الفوز).")
+    if (d.get("rr") or 0) >= 3:
+        out.append(f"الهدف بعيد (1:{d.get('rr')}): كلما بعد الهدف قلّت نسبة الوصول إليه.")
+    if tm.get("p_target") is not None and tm["p_target"] < 0.15:
+        out.append(f"آلة الزمن قدّرت وصول السعر للهدف وحده بـ {tm['p_target']:.0%} فقط.")
+    if d.get("regime") in ("range", "quiet"):
+        out.append(f"السوق كان {'متذبذباً بلا اتجاه' if d.get('regime') == 'range' else 'هادئاً'}، وهذا يضعف الاندفاعات.")
+    if config.INSTRUMENT_MAP.get(d.get("symbol", ""), None) and config.INSTRUMENT_MAP[d["symbol"]].asset_class == "meme":
+        out.append("عملات الميم أكثر الأسواق عشوائية.")
+    return out or ["حركة سوق طبيعية ضد الصفقة: حتى الاستراتيجية الجيدة تخسر بعض الصفقات."]
+
+
 def outcome(s: dict, status: str, out: str, r: float) -> None:
     icon = "✅ ربح" if out == "win" else "❌ خسارة"
     name = config.INSTRUMENT_MAP[s["symbol"]].name_ar if s["symbol"] in config.INSTRUMENT_MAP else s["symbol"]
-    push("outcome", f"Aurivex | {icon} {name} ({s['timeframe']})",
-         f"أُغلقت الإشارة: {'وصل الهدف' if out == 'win' and status == 'COMPLETED' else 'ضرب الوقف' if status == 'COMPLETED' else 'انتهت مدتها'} "
-         f"بنتيجة {r:+.2f}R.", s["symbol"], s["id"])
+    how = "وصل الهدف" if out == "win" and status == "COMPLETED" else "ضرب الوقف" if status == "COMPLETED" else "انتهت مدتها"
+    body = f"أُغلقت الإشارة: {how} بنتيجة {r:+.2f}R."
+    if out != "win":
+        body += "\n" + LINE + "\n🔍 لماذا خسرت:\n" + "\n".join("• " + x for x in loss_reasons(s)[:5])
+        body += "\n" + LINE + "\nالتنفيذ التلقائي يمنع هذه الحالات الآن حسب إعدادات كل حساب."
+    push("outcome", f"Aurivex | {icon} {name} ({s['timeframe']})", body, s["symbol"], s["id"])
 
 
 def news_warning(s: dict, e: dict) -> None:

@@ -87,7 +87,10 @@ BROKERS = {
 
 PROP_RANGES = {"daily_loss_pct": (0.5, 10), "max_loss_pct": (1, 20), "max_lots": (0.01, 50), "max_open": (1, 10),
                "news_block_min": (0, 240), "risk_cap_pct": (0.1, 2)}
-DEFAULT_RISK = {"risk_pct": 1.0, "max_open": 3, "daily_loss_pct": 3.0, "min_quality": 0}
+DEFAULT_RISK = {"risk_pct": 1.0, "max_open": 3, "daily_loss_pct": 3.0, "min_quality": 0,
+                "min_grade": "B", "min_wr": 0.45, "allow_scalp": False, "cooldown_h": 12, "min_reach": 0.10}
+GRADE_RANK = {"A": 3, "B": 2, "C": 1, "X": 0}
+SCALP_TFS = {"1m", "5m", "15m", "30m"}
 DEFAULT_PROP = {"enabled": False, "daily_loss_pct": 5.0, "max_loss_pct": 10.0, "max_lots": 5.0, "max_open": 3,
                 "news_block_min": 30, "no_weekend": True, "risk_cap_pct": 1.0}
 EXECUTABLE_MODES = {"paper", "testnet", "demo"}   # "live" executes ONLY if that person switched real trading on
@@ -236,11 +239,17 @@ def update(acc_id: int, user_id: int, **changes) -> dict:
             sets.append(f"{k}=?"); args.append(1 if changes[k] else 0)
     if changes.get("risk"):
         try:
-            vals = {k: float(v) for k, v in changes["risk"].items() if k in DEFAULT_RISK}
+            vals = {k: float(v) for k, v in changes["risk"].items()
+                    if k in DEFAULT_RISK and not isinstance(DEFAULT_RISK[k], (str, bool))}
         except (TypeError, ValueError):
             return {"error": "قيمة غير صحيحة في إعدادات المخاطرة"}
         if not all(math.isfinite(v) for v in vals.values()):
             return {"error": "قيمة غير صحيحة في إعدادات المخاطرة"}
+        vals = {k: v for k, v in vals.items() if not isinstance(DEFAULT_RISK.get(k), (str, bool))}
+        for k in ("min_grade", "allow_scalp"):
+            if k in changes["risk"]:
+                v = changes["risk"][k]
+                vals[k] = (str(v).upper()[:1] if str(v).upper()[:1] in GRADE_RANK else "B") if k == "min_grade" else v in (True, 1, "1", "true")
         r = {**a["risk"], **vals}
         r["min_quality"] = max(0.0, min(100.0, r["min_quality"]))
         r["risk_pct"] = max(0.1, min(3.0, r["risk_pct"]))
@@ -431,6 +440,29 @@ def risk_check(a: dict, sig: dict) -> str | None:
             return f"جودة الإشارة {q} أقل من حدك {int(r['min_quality'])}."
     if db.q1("SELECT id FROM account_positions WHERE account_id=? AND status='OPEN' AND symbol=?", (a["id"], sig["symbol"])):
         return "في الحساب صفقة مفتوحة على نفس الرمز."
+    return quality_check(r, sig)
+
+
+def quality_check(r: dict, sig: dict) -> str | None:
+    """Accuracy filters for automatic execution (each one is a lesson from real losing trades)."""
+    strong = sig.get("grade") == "A" and float((sig.get("stats") or {}).get("win_rate") or 0) >= 0.55
+    if sig.get("timeframe") in SCALP_TFS and not (r.get("allow_scalp") or strong):
+        return f"سكالبينج على إطار {sig.get('timeframe')} بدرجة {sig.get('grade')}: يدخل الروبوت السكالبينج القوي فقط (درجة A وفوز 55%+)."
+    if GRADE_RANK.get(sig.get("grade"), 0) < GRADE_RANK.get(r.get("min_grade", "B"), 2):
+        return f"درجة الاستراتيجية {sig.get('grade')} أقل من الحد {r.get('min_grade', 'B')}."
+    wr = float((sig.get("stats") or {}).get("win_rate") or 0)
+    if wr < float(r.get("min_wr", 0.45)):
+        return f"نسبة فوز الاستراتيجية في الاختبار {wr:.0%} أقل من الحد {float(r.get('min_wr', 0.45)):.0%}."
+    reach = (sig.get("timemachine") or {}).get("p_target")
+    if reach is not None and reach < float(r.get("min_reach", 0.10)):
+        return f"الهدف بعيد: السوق يصله وحده {reach:.0%} فقط من المرات خلال مدة الصفقة."
+    hours = float(r.get("cooldown_h", 12))
+    if hours > 0:
+        since = clock.now() - hours * 3600
+        lost = db.q1("SELECT id FROM signals WHERE symbol=? AND strategy=? AND outcome='loss' AND closed_at>=?",
+                     (sig["symbol"], sig.get("strategy"), since))
+        if lost:
+            return f"نفس الاستراتيجية خسرت على هذا الرمز خلال آخر {hours:g} ساعة؛ تهدئة قبل الدخول مجدداً."
     return None
 
 
@@ -556,10 +588,28 @@ def on_signal(sig: dict) -> list[dict]:
     try:
         init()
         for r in db.q("SELECT * FROM broker_accounts WHERE auto_on=1 AND signals_on=1"):
-            out.append({"account": r["id"], **execute(_row(r), sig)})
+            out.append({"account": r["id"], "name": r["name"], **execute(_row(r), sig)})
+        skipped = [o for o in out if o.get("skipped") or o.get("error")]
+        if skipped:
+            _skip_notice(sig, skipped)
     except Exception:
         log.warning("on_signal failed", exc_info=True)
     return out
+
+
+def _skip_notice(sig: dict, rows: list[dict]) -> None:
+    """Why the robot did NOT enter, in one tidy message (Telegram + WhatsApp)."""
+    try:
+        from . import notify
+        inst = INSTRUMENT_MAP.get(sig["symbol"])
+        name = inst.name_ar if inst else sig["symbol"]
+        lines = [f"{'شراء' if sig['direction'] == 1 else 'بيع'} {name} ({sig.get('timeframe', '')}) · {sig.get('strategy_ar') or sig.get('strategy', '')}", ""]
+        for o in rows[:8]:
+            lines.append(f"• «{o.get('name', o['account'])}»: {o.get('skipped') or o.get('error')}")
+        lines += ["", "الحماية تعمل كما ضبطتها. تغيّرها من «الحسابات ← التفاصيل ← إعدادات المخاطرة»."]
+        notify.push("trade", f"⏭️ لم يدخل الروبوت | {name}", "\n".join(lines), sig["symbol"], sig.get("id"))
+    except Exception:
+        log.warning("skip notice failed", exc_info=True)
 
 
 def on_outcome(sig_row: dict, exit_price: float, r_mult: float) -> None:
@@ -632,7 +682,12 @@ def _sync_one(a: dict) -> int:
     opens = positions(a["id"])
     if not opens:
         return 0
-    for hit in connector(a).sync(opens):
+    conn = connector(a)
+    if hasattr(conn, "manage"):
+        for note in conn.manage(opens):
+            _log(a["id"], "manage", None, True, note)
+            notify_safe(f"🛡️ إدارة الصفقة | {a['name']}", note)
+    for hit in conn.sync(opens):
         p = next(x for x in opens if x["id"] == hit["id"])
         if hit.get("price") is None:   # stop/target cancelled by hand at the exchange
             with db.tx() as c:

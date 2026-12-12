@@ -51,6 +51,11 @@
 
   // ------------------------------------------------------------ icons (hand-drawn line set, 24px grid)
   const ICON = {
+    wallet: '<rect x="3" y="6" width="18" height="14" rx="2.5"/><path d="M3 10h18"/><path d="M16 15h2"/><path d="M6 6 15 3l1 3"/>',
+    invest: '<path d="M4 20h16"/><path d="M6 16v-3M10 16V9M14 16v-5M18 16V6"/><path d="m5 9 5-4 4 3 5-5"/>',
+    robot: '<rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 4v4"/><circle cx="12" cy="3.5" r="1"/><circle cx="9.5" cy="13" r="1.2" fill="currentColor"/><circle cx="14.5" cy="13" r="1.2" fill="currentColor"/><path d="M9.5 16.5h5"/>',
+    coin: '<circle cx="12" cy="12" r="8.5"/><path d="M9.5 9.5h3.5a1.6 1.6 0 0 1 0 3.2H10m0 0h3.6a1.6 1.6 0 0 1 0 3.2H9.5M11 8v1.5M11 15.9v1.6"/>',
+    globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
     home: '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/>',
     radar: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 12 18.5 5.5"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/>',
     bolt: '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
@@ -97,14 +102,15 @@
     { id: "home", ic: "home", t: "مركز التحكم", b: "الرئيسية" },
     { id: "watch", ic: "radar", t: "رصد الأسواق", b: "الرصد" },
     { id: "signals", ic: "bolt", t: "الإشارات", b: "الإشارات" },
-    { id: "markets", ic: "chart", t: "الأسواق المباشرة", b: "الأسواق" },
+    { id: "markets", ic: "globe", t: "الأسواق المباشرة", b: "الأسواق" },
     { id: "chart", ic: "chart", t: "منصة التحليل" },
     { id: "chat", ic: "send", t: "المحادثة" },
-    { id: "coins", ic: "radar", t: "العملات الجديدة" },
+    { id: "coins", ic: "coin", t: "العملات الجديدة" },
     { id: "calendar", ic: "calendar", t: "التقويم الاقتصادي" },
     { group: "حساباتي" },
-    { id: "accounts", ic: "shield", t: "الحسابات والتنفيذ", b: "الحسابات" },
-    { id: "paper", ic: "paper", t: "التداول التجريبي" },
+    { id: "accounts", ic: "robot", t: "الروبوت والحسابات", b: "الروبوت" },
+    { id: "invest", ic: "invest", t: "الاستثمار طويل المدى" },
+    { id: "paper", ic: "wallet", t: "التداول التجريبي" },
     { id: "journal", ic: "journal", t: "سجل صفقاتي الحقيقية" },
     { id: "risk", ic: "shield", t: "أدوات المخاطر" },
     { group: "الإثبات" },
@@ -352,13 +358,36 @@
 
   // ------------------------------------------------------------ home: trading terminal
   const TICKER = ["XAUUSD", "XAGUSD", "EURUSD", "GBPUSD", "USDJPY", "NAS100", "US500", "BTCUSD", "ETHUSD", "SOLUSD", "DOGEUSD", "PEPEUSD", "WTI"];
+  function tickerHtml(rows, ts) {
+    if (!rows.length) return '<div class="tk-empty small muted">الأسعار المباشرة غير متاحة الآن (مصدر البيانات لا يرد). لن نعرض أسعاراً غير حقيقية.</div>';
+    const one = rows.map((x) => `<a class="tk-item" href="#/chart/${esc(x.symbol)}:4h">${badge(x.symbol)}<span class="tk-name">${esc(x.name_ar)}</span>
+      <b class="num">${px(x.symbol, x.price)}</b><span class="num ${x.chg >= 0 ? "up" : "down"}">${x.chg >= 0 ? "▲" : "▼"} ${Math.abs(x.chg || 0).toFixed(2)}%</span></a>`).join("");
+    const when = ts ? new Date(ts * 1000).toLocaleTimeString("ar-EG-u-nu-latn", { hour: "2-digit", minute: "2-digit", second: "2-digit" }) : "—";
+    return `<div class="ticker-track">${one}${one}</div><div class="tk-time small muted">● مباشر · آخر تحديث ${when}</div>`;
+  }
   function tickerStrip(weather) {
-    const by = Object.fromEntries(weather.map((x) => [x.symbol, x]));
-    const items = TICKER.map((sym) => by[sym]).filter((x) => x && x.price != null);
-    if (!items.length) return "";
-    const one = items.map((x) => `<a class="tk-item" href="#/chart/${esc(x.symbol)}:4h">${badge(x.symbol)}<span class="tk-name">${esc(x.name_ar)}</span>
-      <b class="num">${px(x.symbol, x.price)}</b><span class="num ${x.change_pct >= 0 ? "up" : "down"}">${x.change_pct >= 0 ? "▲" : "▼"} ${Math.abs(x.change_pct || 0).toFixed(2)}%</span></a>`).join("");
-    return `<div class="ticker" aria-label="أسعار مباشرة"><div class="ticker-track">${one}${one}</div></div>`;
+    // first paint from the last scan, then live quotes replace it within seconds
+    const rows = TICKER.map((sym) => (weather || []).find((x) => x.symbol === sym)).filter((x) => x && x.price != null)
+      .map((x) => ({ symbol: x.symbol, name_ar: x.name_ar, price: x.price, chg: x.change_pct || 0 }));
+    return `<div class="ticker" id="tkr" aria-label="أسعار مباشرة">${tickerHtml(rows, null)}</div>`;
+  }
+  async function fillTicker() {
+    const el = $("#tkr"); if (!el) return false;
+    try {
+      const q = await api("/api/quotes");
+      const now = Date.now() / 1000;
+      const rows = TICKER.filter((s) => q[s] && q[s].price != null && (q[s].age == null || q[s].age < 900))
+        .map((s) => ({ symbol: s, name_ar: (state.instruments[s] || {}).name_ar || s, price: q[s].price, chg: q[s].chg != null ? q[s].chg : (q[s].change_pct || 0) }));
+      const ts = Math.max(0, ...TICKER.filter((s) => q[s]).map((s) => q[s].ts || (now - (q[s].age || 0))));
+      if (rows.length) el.innerHTML = tickerHtml(rows, ts || now);
+      else if (!el.querySelector(".tk-item")) el.innerHTML = tickerHtml([], null);
+    } catch (_) { if (!el.querySelector(".tk-item")) el.innerHTML = tickerHtml([], null); }
+    return true;
+  }
+  function startTicker() {
+    fillTicker();
+    clearInterval(startTicker._t);
+    startTicker._t = setInterval(async () => { if (!(await fillTicker())) clearInterval(startTicker._t); }, 20000);
   }
   function levelRows(sg) {
     const tp1 = sg.tp1 != null ? sg.tp1 : sg.entry + 0.5 * (sg.target - sg.entry), tp2 = sg.tp2 != null ? sg.tp2 : sg.target;
@@ -469,6 +498,7 @@
       </div>
       <section class="panel mt pad0"><header class="tbl-head"><h2>${ic("bolt")} الإشارات النشطة</h2><a href="#/signals">كل الإشارات</a></header>${signalsTable(o.active, false)}</section>
       <section class="panel mt pad0"><header class="tbl-head"><h2>${ic("chain")} آخر النتائج المختومة</h2><a href="#/ledger">السجل المختوم</a></header>${signalsTable(o.recent_closed, true)}</section>`;
+    startTicker();
     bindSignalClicks(v);
     if (best) {
       miniChart($("#mini"), best);
@@ -1276,6 +1306,21 @@
     const ul = $("#unlink"); if (ul) ul.onclick = async () => { if (!confirm("فك الربط وحذف المفاتيح؟")) return; await api(`/api/accounts/${id}/unlink`, { method: "POST" }); route(); };
     $("#delAcc").onclick = async () => { if (!confirm("حذف الحساب؟ يبقى سجله محفوظاً.")) return; try { await api("/api/accounts/" + id, { method: "DELETE" }); location.hash = "#/accounts"; } catch (e) { toast(e.message, 5000); } };
   }
+
+  VIEWS.invest = async (v) => {
+    const d = await api("/api/invest");
+    const pctf = (x) => (x == null ? "—" : (x * 100).toFixed(0) + "%");
+    v.innerHTML = `<section class="panel"><h2>${ic("invest")} الاستثمار طويل المدى</h2>
+        <p class="small">أصول كبيرة تُشترى للسنوات لا للأيام. الخطة: مبلغ شهري ثابت، ودفعات إضافية عندما يهبط الأصل عن قمته.</p>
+        <ol class="small">${d.plan.map((p) => `<li>${esc(p)}</li>`).join("")}</ol></section>
+      <div class="grid g2 mt">${d.assets.map((a) => a.error ? `<div class="card"><h3>${badge(a.symbol)} ${esc(a.name_ar)}</h3><div class="small muted">${esc(a.error)}</div></div>` :
+        `<div class="card"><div class="row-between"><h3 style="margin:0">${badge(a.symbol)} ${esc(a.name_ar)}</h3><span class="tag ${a.drawdown >= 0.2 ? "up" : a.drawdown >= 0.1 ? "brand" : ""}">${esc(a.zone)}</span></div>
+          <div class="grid g3 small mt"><div>السعر<br><b class="num">${px(a.symbol, a.price)}</b></div><div>تحت القمة<br><b class="num ${a.drawdown >= 0.1 ? "down" : ""}">${pctf(a.drawdown)}</b></div><div>سنة<br><b class="num ${a.return_1y >= 0 ? "up" : "down"}">${pctf(a.return_1y)}</b></div></div>
+          <div class="bar mt" style="margin-top:8px" title="المسافة عن قمة السنة"><i style="width:${Math.min(100, a.drawdown * 200)}%;background:var(--brand)"></i></div>
+          <p class="small mt"><b>الآن:</b> ${esc(a.action)} · ${a.above_ma200 ? "فوق متوسط 200 يوم" : "تحت متوسط 200 يوم (اتجاه هابط، فادخل بدفعات صغيرة)"}</p>
+          <p class="small muted">${esc(a.why)}<br>كيف تشتري: ${esc(a.how)}</p><div class="small muted">بيانات ${esc(a.as_of)}</div></div>`).join("")}</div>
+      <div class="notice small mt">${esc(d.note)}</div>`;
+  };
 
   VIEWS.paper = async (v) => {
     const p = await api("/api/paper");

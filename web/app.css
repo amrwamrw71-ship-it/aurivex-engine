@@ -839,3 +839,8 @@ table.corr th:first-child { position: sticky; inset-inline-start: 0; background:
 .row.gap { gap: 8px; }
 .acc-card .sw-row { padding: 8px 0; font-size: 13.5px; }
 .panel.real-on { box-shadow: 0 0 0 2px var(--down) inset !important; }
+
+/* live ticker */
+.ticker { position: relative; }
+.tk-time { position: absolute; inset-inline-end: 10px; bottom: 2px; font-size: 10.5px; pointer-events: none; }
+.tk-empty { padding: 12px 16px; }

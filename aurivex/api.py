@@ -1200,6 +1200,12 @@ def accounts_close(acc_id: int, pos_id: int, u=Depends(current_user)):
     return _acc_or_400(accounts.close_position(acc_id, u["id"], pos_id))
 
 
+@app.get("/api/invest")
+def invest_get(u=Depends(current_user)):
+    from . import invest
+    return clean(invest.desk())
+
+
 @app.get("/api/memecheck")
 def memecheck_get(q: str, u=Depends(current_user)):
     from . import memecheck

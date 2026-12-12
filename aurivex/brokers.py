@@ -485,7 +485,10 @@ class MetaApiConnector:
         if not self.info.get("metaapi_id"):
             return {"error": "اضغط «تحقق» أولاً ليتصل الحساب"}
         sym = sig["symbol"] + str(self.s.get("suffix") or "").strip()
-        lots = max(0.01, int(float(size["lots"]) * 100) / 100)
+        plan = self.size_for(sym, sig, size)
+        if "error" in plan:
+            return plan
+        lots = plan["lots"]
         body = {"actionType": "ORDER_TYPE_BUY" if sig["direction"] == 1 else "ORDER_TYPE_SELL", "symbol": sym, "volume": lots,
                 "stopLoss": float(sig["stop"]), "takeProfit": float(sig["target"]), "comment": "Aurivex", "clientId": cid[:30]}
         r = self._req("POST", self._acc_url() + "/trade", body)
@@ -499,6 +502,68 @@ class MetaApiConnector:
             if p.get("clientId") == cid[:30]:
                 price = p.get("openPrice")
         return {"ok": True, "price": price or sig["entry"], "qty": lots, "ref": r.get("positionId") or r.get("orderId")}
+
+    MAX_SPREAD_OF_STOP = 0.25     # spread may eat at most a quarter of the stop distance
+    MAX_MIN_LOT_OVERRISK = 2.0    # the smallest lot may risk at most 2x what the settings allow
+
+    def size_for(self, sym: str, sig: dict, size: dict) -> dict:
+        """The account manager: lot from the broker's contract size and volume steps (cent accounts included),
+        refuse when the spread is too wide or the smallest lot risks far too much."""
+        spec = self._req("GET", self._acc_url() + f"/symbols/{sym}/specification")
+        if "_err" in spec:
+            return {"error": f"لم أجد الرمز {sym} عند الوسيط ({spec['_err']}). إن كان اسمه مختلفاً اكتب اللاحقة في الربط."}
+        quote = self._req("GET", self._acc_url() + f"/symbols/{sym}/current-price")
+        if "_err" in quote or not quote.get("ask") or not quote.get("bid"):
+            return {"error": "لا يوجد سعر حي من الوسيط الآن (السوق مغلق؟). لا تنفيذ."}
+        bid, ask = float(quote["bid"]), float(quote["ask"])
+        price = ask if sig["direction"] == 1 else bid
+        stop_dist = abs(price - float(sig["stop"]))
+        if not (min(sig["stop"], sig["target"]) < price < max(sig["stop"], sig["target"])):
+            return {"error": "السعر الآن خارج نطاق الإشارة (تجاوز الوقف أو الهدف)."}
+        if stop_dist <= 0 or (ask - bid) > self.MAX_SPREAD_OF_STOP * stop_dist:
+            return {"error": f"السبريد عالٍ الآن ({ask - bid:g}) مقارنة بالوقف ({stop_dist:g}). انتظرت فرصة أفضل."}
+        contract = float(spec.get("contractSize") or 0) or 100000.0
+        step = float(spec.get("volumeStep") or 0.01)
+        vmin, vmax = float(spec.get("minVolume") or 0.01), float(spec.get("maxVolume") or 100)
+        risk_amount = float(size["risk_amount"])              # in the account's own currency (USC on cent accounts)
+        raw = risk_amount / (stop_dist * contract)
+        lots = min(vmax, _round_down(raw, step))
+        if lots < vmin:
+            if vmin * stop_dist * contract > self.MAX_MIN_LOT_OVERRISK * risk_amount:
+                return {"error": f"أصغر لوت ({vmin:g}) يخاطر بأكثر من ضعف نسبتك على هذا الوقف. تجاوزت الصفقة لحماية الحساب."}
+            lots = vmin
+        return {"lots": lots, "price": price, "spread": ask - bid, "contract": contract}
+
+    def manage(self, positions: list[dict]) -> list[str]:
+        """Move the stop by itself: at TP1 (2R) close half and put the stop at entry; at 3R lock 2R."""
+        if not self.info.get("metaapi_id"):
+            return []
+        pos = self._req("GET", self._acc_url() + "/positions")
+        if "_err" in pos:
+            return []
+        live = {p.get("clientId"): p for p in pos.get("_list", [])}
+        notes = []
+        for p in positions:
+            mp = live.get((p.get("client_id") or "")[:30])
+            if not mp or mp.get("currentPrice") is None:
+                continue
+            d, entry, r1 = p["direction"], float(mp.get("openPrice") or p["entry"]), abs(p["entry"] - p["stop"])
+            if r1 <= 0:
+                continue
+            moved = (float(mp["currentPrice"]) - entry) * d / r1
+            sl = mp.get("stopLoss")
+            if moved >= 3 and (sl is None or (float(sl) - (entry + d * 2 * r1)) * d < 0):
+                self._req("POST", self._acc_url() + "/trade", {"actionType": "POSITION_MODIFY", "positionId": mp["id"],
+                                                               "stopLoss": entry + d * 2 * r1, "takeProfit": mp.get("takeProfit")})
+                notes.append(f"{p['symbol']}: وصل 3R، نقلت الوقف ليحفظ ربح 2R.")
+            elif moved >= 2 and (sl is None or (float(sl) - entry) * d < 0):
+                half = _round_down(float(mp.get("volume") or 0) / 2, 0.01)
+                if half >= 0.01:
+                    self._req("POST", self._acc_url() + "/trade", {"actionType": "POSITION_PARTIAL", "positionId": mp["id"], "volume": half})
+                self._req("POST", self._acc_url() + "/trade", {"actionType": "POSITION_MODIFY", "positionId": mp["id"],
+                                                               "stopLoss": entry, "takeProfit": mp.get("takeProfit")})
+                notes.append(f"{p['symbol']}: وصل TP1، أغلقت النصف ونقلت الوقف إلى الدخول (الباقي بلا خسارة).")
+        return notes
 
     def _position(self, cid: str) -> dict | None:
         pos = self._req("GET", self._acc_url() + "/positions")
