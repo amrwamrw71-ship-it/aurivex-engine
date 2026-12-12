@@ -544,7 +544,8 @@ def _execute(a: dict, sig: dict) -> dict:
         c.execute("INSERT INTO account_positions(account_id,signal_id,client_id,symbol,direction,entry,stop,target,qty,lots,"
                   "risk_amount,status,opened_at,broker_ref) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                   (a["id"], sid, cid, sig["symbol"], sig["direction"], res.get("price") or sig["entry"], sig["stop"],
-                   sig["target"], res.get("qty") or size["units"], size["lots"], size["risk_amount"], "OPEN", clock.now(),
+                   sig["target"], res.get("qty") or size["units"], res.get("lots") or size["lots"], res.get("risk") or size["risk_amount"],
+                   "OPEN", clock.now(),
                    res.get("ref")))
         c.execute("UPDATE exec_log SET message=?, detail=? WHERE client_id=? AND kind='order'",
                   ("✅ نُفذ " + ("تجريبياً" if a["mode"] == "paper" else "على حساب " + a["mode"]),
@@ -589,8 +590,11 @@ def on_signal(sig: dict) -> list[dict]:
         init()
         for r in db.q("SELECT * FROM broker_accounts WHERE auto_on=1 AND signals_on=1"):
             out.append({"account": r["id"], "name": r["name"], **execute(_row(r), sig)})
-        skipped = [o for o in out if o.get("skipped") or o.get("error")]
-        if skipped:
+        routine = ("أُرسل هذا الأمر من قبل", "ليست من سوق هذا الحساب", "صفقة مفتوحة على نفس الرمز")
+        skipped = [o for o in out if (o.get("skipped") or o.get("error")) and not any(x in str(o.get("skipped") or "") for x in routine)]
+        key = f"skipnote:{sig['symbol']}"
+        if skipped and clock.now() - (db.kv_get(key, 0) or 0) > 6 * 3600:
+            db.kv_set(key, clock.now())
             _skip_notice(sig, skipped)
     except Exception:
         log.warning("on_signal failed", exc_info=True)
@@ -677,8 +681,11 @@ def sync_all() -> int:
 def _sync_one(a: dict) -> int:
     n = 0
     if clock.now() - (a.get("verified_at") or 0) > 3600:
-        verify(a["id"])
-        a = get(a["id"]) or a
+        try:
+            verify(a["id"])
+            a = get(a["id"]) or a
+        except Exception:
+            log.warning("verify failed for %s", a["id"], exc_info=True)
     opens = positions(a["id"])
     if not opens:
         return 0

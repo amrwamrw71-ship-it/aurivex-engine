@@ -164,13 +164,14 @@ def _mtf_trends(symbol: str, tf: str) -> dict[str, int]:
     return out
 
 
-def evaluate_candidate(symbol: str, tf: str, strategy: str, f: pd.DataFrame, cand: pd.Series, bar_time) -> dict:
+def evaluate_candidate(symbol: str, tf: str, strategy: str, f: pd.DataFrame, cand: pd.Series, bar_time,
+                       val: dict | None = None, min_rr: float | None = None) -> dict:
     inst = INSTRUMENT_MAP[symbol]
     row = f.loc[bar_time]
     d = int(cand["direction"])
     rr = abs(cand["target"] - cand["entry"]) / cand["risk"]
     q = quality(f, inst, tf)
-    val = get_validation(symbol, tf, strategy)
+    val = val or get_validation(symbol, tf, strategy)
     from .quant.features import TF_SECONDS
     horizon_h = min(24.0, MAX_TRADE_BARS * TF_SECONDS[tf] / 3600)
     risk = calendar.news_risk(symbol, clock.now(), horizon_h)
@@ -185,7 +186,7 @@ def evaluate_candidate(symbol: str, tf: str, strategy: str, f: pd.DataFrame, can
         agents.news_agent(risk),
         agents.data_agent(q.ok, q.reason),
         agents.stats_agent(val),
-        agents.risk_agent(rr, cand["risk"], inst.spread),
+        agents.risk_agent(rr, cand["risk"], inst.spread, min_rr),
         agents.trend_agent(row, d),
         agents.htf_agent(row, d),
         agents.structure_agent(row, d),
@@ -259,14 +260,41 @@ def scan_symbol(symbol: str, tf: str) -> list[dict]:
                                                        dec["score"], json.dumps(dec, ensure_ascii=False), clock.now()))
             continue
         published.append(publish(symbol, tf, strategy, cand, ev, last_t))
+    published += scan_high_accuracy(symbol, tf, f, prefs)
     return published
 
 
-def publish(symbol, tf, strategy, cand, ev, bar_time) -> dict:
+def scan_high_accuracy(symbol: str, tf: str, f: pd.DataFrame, prefs: dict) -> list[dict]:
+    """The high-accuracy book (60-70% out-of-sample win rate, small targets): same agents and guards, own profile."""
+    from . import accuracy
+    if not prefs.get("high_accuracy", True):
+        return []
+    out = []
+    last_t = f.index[-1]
+    for b in accuracy.entries(symbol, tf):
+        strategy, val = b["strat"], accuracy.validation(b)
+        if not settings.scan_allowed(symbol, strategy, val["grade"], prefs, tf):
+            continue
+        cands = candidates(strategy, f.tail(400), val["live_params"])
+        if cands.empty or cands.index[-1] != last_t:
+            continue
+        cand = cands.iloc[-1]
+        if db.q1("SELECT id FROM signals WHERE status='ACTIVE' AND symbol=? AND direction=?", (symbol, int(cand["direction"]))):
+            continue
+        if db.q1("SELECT id FROM signals WHERE id=?", (_sig_id(symbol, tf, strategy + "_acc", last_t.isoformat()),)):
+            continue
+        ev = evaluate_candidate(symbol, tf, strategy, f, cand, last_t, val=val, min_rr=0.95)
+        if not ev["decision"]["approved"]:
+            continue
+        out.append(publish(symbol, tf, strategy, cand, ev, last_t, profile="high_acc"))
+    return out
+
+
+def publish(symbol, tf, strategy, cand, ev, bar_time, profile: str = "big_rr") -> dict:
     inst = INSTRUMENT_MAP[symbol]
     dec, val = ev["decision"], ev["validation"]
     d = ev["direction"]
-    sid = _sig_id(symbol, tf, strategy, bar_time.isoformat())
+    sid = _sig_id(symbol, tf, strategy + ("_acc" if profile == "high_acc" else ""), bar_time.isoformat())
     a = float(ev["row"]["atr"])
     sig = {
         "id": sid, "symbol": symbol, "name_ar": inst.name_ar, "timeframe": tf, "strategy": strategy,
@@ -287,7 +315,11 @@ def publish(symbol, tf, strategy, cand, ev, bar_time) -> dict:
         "news_ahead": [{k: e[k] for k in ("title_ar", "currency_ar", "impact_ar", "ts")} for e in ev["news"]["ahead"][:3]],
         "levels": None, "obstacle": None,
         "warning": "تحليل آلي وليس نصيحة استثمارية. الأداء السابق لا يضمن النتائج. التزم بإدارة المخاطر.",
+        "profile": profile,
     }
+    if profile == "high_acc":   # one target, reached more often: TP1 = TP2 = the target
+        sig["strategy_ar"] += " · دقة عالية"
+        sig["tp1"] = sig["tp2"] = float(cand["target"])
     try:
         from . import extras
         sig["levels"] = extras.day_levels(symbol)

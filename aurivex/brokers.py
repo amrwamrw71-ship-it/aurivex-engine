@@ -492,6 +492,10 @@ class MetaApiConnector:
         body = {"actionType": "ORDER_TYPE_BUY" if sig["direction"] == 1 else "ORDER_TYPE_SELL", "symbol": sym, "volume": lots,
                 "stopLoss": float(sig["stop"]), "takeProfit": float(sig["target"]), "comment": "Aurivex", "clientId": cid[:30]}
         r = self._req("POST", self._acc_url() + "/trade", body)
+        if r.get("_pending") or ("_err" in r and "اتصال" in r["_err"]):
+            found = self._position(cid)   # the order may have reached the broker: never lose track of it
+            if found:
+                return {"ok": True, "price": found.get("openPrice"), "qty": lots, "ref": found.get("id"), "lots": lots, "risk": plan["risk"]}
         if "_err" in r:
             return {"error": r["_err"] + (f" (الرمز {sym}: إذا كان اسمه عند وسيطك مختلفاً، اكتب اللاحقة في الربط)" if "symbol" in r["_err"].lower() else "")}
         if r.get("stringCode") not in ("TRADE_RETCODE_DONE", "TRADE_RETCODE_PLACED", "TRADE_RETCODE_DONE_PARTIAL"):
@@ -501,7 +505,8 @@ class MetaApiConnector:
         for p in pos.get("_list", []) if isinstance(pos, dict) else []:
             if p.get("clientId") == cid[:30]:
                 price = p.get("openPrice")
-        return {"ok": True, "price": price or sig["entry"], "qty": lots, "ref": r.get("positionId") or r.get("orderId")}
+        return {"ok": True, "price": price or sig["entry"], "qty": lots, "ref": r.get("positionId") or r.get("orderId"),
+                "lots": lots, "risk": plan["risk"]}
 
     MAX_SPREAD_OF_STOP = 0.25     # spread may eat at most a quarter of the stop distance
     MAX_MIN_LOT_OVERRISK = 2.0    # the smallest lot may risk at most 2x what the settings allow
@@ -526,22 +531,30 @@ class MetaApiConnector:
         step = float(spec.get("volumeStep") or 0.01)
         vmin, vmax = float(spec.get("minVolume") or 0.01), float(spec.get("maxVolume") or 100)
         risk_amount = float(size["risk_amount"])              # in the account's own currency (USC on cent accounts)
-        raw = risk_amount / (stop_dist * contract)
+        tick_size, tick_value = float(spec.get("tickSize") or 0), float(spec.get("tickValue") or 0)
+        if tick_size > 0 and tick_value > 0:
+            loss_per_lot = stop_dist / tick_size * tick_value  # the broker's own money per lot, account currency
+        elif sym.upper().endswith("USD") or sym.upper().startswith("XAU") or sym.upper().startswith("XAG"):
+            loss_per_lot = stop_dist * contract * (100 if str(self.info.get("currency", "")).upper() in ("USC", "USX", "CENT") else 1)
+        else:
+            return {"error": f"لا أستطيع حساب قيمة النقطة لـ {sym} بعملة حسابك بدقة؛ تجاوزت الصفقة بدل التخمين."}
+        raw = risk_amount / loss_per_lot
         lots = min(vmax, _round_down(raw, step))
         if lots < vmin:
-            if vmin * stop_dist * contract > self.MAX_MIN_LOT_OVERRISK * risk_amount:
+            if vmin * loss_per_lot > self.MAX_MIN_LOT_OVERRISK * risk_amount:
                 return {"error": f"أصغر لوت ({vmin:g}) يخاطر بأكثر من ضعف نسبتك على هذا الوقف. تجاوزت الصفقة لحماية الحساب."}
             lots = vmin
-        return {"lots": lots, "price": price, "spread": ask - bid, "contract": contract}
+        return {"lots": lots, "price": price, "spread": ask - bid, "contract": contract, "step": step, "vmin": vmin,
+                "risk": round(lots * loss_per_lot, 2)}
 
     def manage(self, positions: list[dict]) -> list[str]:
-        """Move the stop by itself: at TP1 (2R) close half and put the stop at entry; at 3R lock 2R."""
+        """Move the stop by itself: at TP1 (2R) stop to entry then close half; at 3R lock 2R. Each step once."""
         if not self.info.get("metaapi_id"):
             return []
         pos = self._req("GET", self._acc_url() + "/positions")
-        if "_err" in pos:
+        if "_list" not in pos:
             return []
-        live = {p.get("clientId"): p for p in pos.get("_list", [])}
+        live = {p.get("clientId"): p for p in pos["_list"]}
         notes = []
         for p in positions:
             mp = live.get((p.get("client_id") or "")[:30])
@@ -550,24 +563,37 @@ class MetaApiConnector:
             d, entry, r1 = p["direction"], float(mp.get("openPrice") or p["entry"]), abs(p["entry"] - p["stop"])
             if r1 <= 0:
                 continue
+            tol = 0.02 * r1
             moved = (float(mp["currentPrice"]) - entry) * d / r1
             sl = mp.get("stopLoss")
-            if moved >= 3 and (sl is None or (float(sl) - (entry + d * 2 * r1)) * d < 0):
-                self._req("POST", self._acc_url() + "/trade", {"actionType": "POSITION_MODIFY", "positionId": mp["id"],
-                                                               "stopLoss": entry + d * 2 * r1, "takeProfit": mp.get("takeProfit")})
-                notes.append(f"{p['symbol']}: وصل 3R، نقلت الوقف ليحفظ ربح 2R.")
-            elif moved >= 2 and (sl is None or (float(sl) - entry) * d < 0):
-                half = _round_down(float(mp.get("volume") or 0) / 2, 0.01)
-                if half >= 0.01:
-                    self._req("POST", self._acc_url() + "/trade", {"actionType": "POSITION_PARTIAL", "positionId": mp["id"], "volume": half})
-                self._req("POST", self._acc_url() + "/trade", {"actionType": "POSITION_MODIFY", "positionId": mp["id"],
-                                                               "stopLoss": entry, "takeProfit": mp.get("takeProfit")})
-                notes.append(f"{p['symbol']}: وصل TP1، أغلقت النصف ونقلت الوقف إلى الدخول (الباقي بلا خسارة).")
+            behind = lambda level: sl is None or (float(sl) - level) * d < -tol
+            if moved >= 2 and behind(entry):
+                r = self._req("POST", self._acc_url() + "/trade", {"actionType": "POSITION_MODIFY", "positionId": mp["id"],
+                                                                   "stopLoss": entry, "takeProfit": mp.get("takeProfit")})
+                if "_err" in r:
+                    continue
+                sl = entry
+                vol, step = float(mp.get("volume") or 0), float(self.info.get("steps", {}).get(p["symbol"], 0.01))
+                half = _round_down(vol / 2, step)
+                part = "" if half < step else ("أغلقت النصف و" if "_err" not in self._req(
+                    "POST", self._acc_url() + "/trade", {"actionType": "POSITION_PARTIAL", "positionId": mp["id"], "volume": half}) else "")
+                notes.append(f"{p['symbol']}: وصل TP1، {part}نقلت الوقف إلى الدخول (الباقي بلا خسارة).")
+            if moved >= 3 and behind(entry + d * 2 * r1):
+                r = self._req("POST", self._acc_url() + "/trade", {"actionType": "POSITION_MODIFY", "positionId": mp["id"],
+                                                                   "stopLoss": entry + d * 2 * r1, "takeProfit": mp.get("takeProfit")})
+                if "_err" not in r:
+                    notes.append(f"{p['symbol']}: وصل 3R، نقلت الوقف ليحفظ ربح 2R.")
         return notes
+
+    def _missing_long(self, p: dict) -> bool:
+        """True once a position has been missing for 30 minutes (deal history can lag behind)."""
+        seen = self.info.setdefault("missing", {})
+        first = seen.setdefault(str(p["id"]), clock.now())
+        return clock.now() - first > 1800
 
     def _position(self, cid: str) -> dict | None:
         pos = self._req("GET", self._acc_url() + "/positions")
-        return next((p for p in pos.get("_list", []) if p.get("clientId") == (cid or "")[:30]), None) if "_err" not in pos else None
+        return next((p for p in pos["_list"] if p.get("clientId") == (cid or "")[:30]), None) if "_list" in pos else None
 
     def close(self, p: dict) -> dict:
         if self.live and not self.a.get("real_ok"):
@@ -582,7 +608,7 @@ class MetaApiConnector:
 
     def sync(self, positions: list[dict]) -> list[dict]:
         pos = self._req("GET", self._acc_url() + "/positions") if self.info.get("metaapi_id") else {"_err": "x"}
-        if "_err" in pos:
+        if "_list" not in pos:
             return []
         open_ids = {p.get("clientId") for p in pos.get("_list", [])}
         out = []
@@ -590,7 +616,10 @@ class MetaApiConnector:
             if (p.get("client_id") or "")[:30] not in open_ids:
                 deals = self._req("GET", self._acc_url() + f"/history-deals/position/{p.get('broker_ref')}") if p.get("broker_ref") else {}
                 exits = [d for d in deals.get("_list", []) if d.get("entryType") == "DEAL_ENTRY_OUT"] if isinstance(deals, dict) else []
-                out.append({"id": p["id"], "price": float(exits[-1]["price"])} if exits else {"id": p["id"], "price": None, "external": True})
+                if exits:
+                    out.append({"id": p["id"], "price": float(exits[-1]["price"])})
+                elif clock.now() - float(p.get("opened_at") or 0) > 1800 and self._missing_long(p):
+                    out.append({"id": p["id"], "price": None, "external": True})
         return out
 
 

@@ -94,7 +94,7 @@ def check_once() -> None:
         px = prices[sym]
         if px is None or not sig.get("entry_zone"):
             continue
-        if (sig.get("rr") or 0) < MIN_RR:
+        if (sig.get("rr") or 0) < MIN_RR and sig.get("profile") != "high_acc":
             continue  # published before the reward >= risk rule: never prompt an entry for it
         if s.get("confirm_entry", True) and classify(sig, px, s["approach_atr"]) == "in_zone" \
                 and not (state.get(sig["id"]) or {}).get("entries"):

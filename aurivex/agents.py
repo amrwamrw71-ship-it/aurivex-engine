@@ -76,9 +76,10 @@ def regime_agent(row, strategy: str) -> Vote:
                 f"حالة السوق: {REGIME_AR.get(reg, reg)}، وهي {'مناسبة' if fits else 'غير مناسبة'} لهذه الاستراتيجية.")
 
 
-def risk_agent(rr: float, risk: float, spread: float) -> Vote:
+def risk_agent(rr: float, risk: float, spread: float, min_rr: float | None = None) -> Vote:
     cost_r = spread / risk if risk > 0 else 9
-    ok = rr >= config.MIN_RR - 1e-9 and cost_r < 0.15
+    need = config.MIN_RR if min_rr is None else min_rr   # high-accuracy book: ~1R targets that win 60-70%
+    ok = rr >= need - 1e-9 and cost_r < (0.15 if need >= 2 else 0.08)
     return Vote("risk", "وكيل المخاطر", 1 if ok else -1, 1.0, True,
                 f"الربح المحتمل {rr:.2f} ضعف الخسارة المحتملة، وتكلفة السبريد {cost_r:.2f}R."
                 + ("" if ok else " مرفوض: الخسارة المحتملة أكبر من الربح أو التكلفة عالية."))
