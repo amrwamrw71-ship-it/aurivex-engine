@@ -199,7 +199,12 @@ def create(user_id: int, name: str, market: str, broker: str, mode: str | None =
     if secret:
         secret = {k: str(secret.get(k, "")).strip()[:256] for k in b["needs"]}
     prop = dict(DEFAULT_PROP, enabled=(market == "prop"))
-    bal = float(balance) if balance else (10_000.0 if broker == "paper" else None)
+    try:
+        bal = float(balance) if balance else (10_000.0 if broker == "paper" else None)
+    except (TypeError, ValueError):
+        bal = None
+    if bal is not None and (not math.isfinite(bal) or bal < 10 or bal > 1e9):
+        return {"error": "الرصيد غير صحيح"}
     with db.tx() as c:
         cur = c.execute("INSERT INTO broker_accounts(user_id,name,market,broker,mode,status,signals_on,auto_on,risk,prop,secret,"
                         "info,balance,start_balance,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
@@ -244,7 +249,7 @@ def update(acc_id: int, user_id: int, **changes) -> dict:
             if k not in DEFAULT_PROP:
                 continue
             if isinstance(DEFAULT_PROP[k], bool):
-                p[k] = bool(v)
+                p[k] = v in (True, 1, "1", "true", "True")
                 continue
             try:
                 v = float(v)
@@ -258,7 +263,13 @@ def update(acc_id: int, user_id: int, **changes) -> dict:
             p["enabled"] = True   # a prop account always keeps its rules
         sets.append("prop=?"); args.append(json.dumps(p))
     if changes.get("balance") and a["broker"] == "paper":
-        sets += ["balance=?", "start_balance=?"]; args += [float(changes["balance"])] * 2
+        try:
+            bal = float(changes["balance"])
+        except (TypeError, ValueError):
+            return {"error": "الرصيد غير صحيح"}
+        if not math.isfinite(bal) or bal < 10 or bal > 1e9:
+            return {"error": "الرصيد غير صحيح"}
+        sets += ["balance=?", "start_balance=?"]; args += [bal] * 2
     if not sets:
         return a
     with db.tx() as c:
@@ -327,7 +338,10 @@ def verify(acc_id: int) -> dict:
                       " start_balance=COALESCE(start_balance, ?) WHERE id=?",
                       (clock.now(), json.dumps(res.get("info") or {}, ensure_ascii=False), res.get("balance"), res.get("balance"), acc_id))
         else:
-            c.execute("UPDATE broker_accounts SET status='error', error=?, auto_on=0 WHERE id=?", (res.get("error", "فشل"), acc_id))
+            err = res.get("error", "فشل")
+            auth = any(w in err for w in ("المفتاح", "صلاحي", "⛔"))   # only a bad/unsafe key switches auto off
+            c.execute("UPDATE broker_accounts SET status='error', error=?, verified_at=?, auto_on=CASE WHEN ? THEN 0 ELSE auto_on END "
+                      "WHERE id=?", (err, clock.now(), 1 if auth else 0, acc_id))
     _log(acc_id, "verify", None, bool(res.get("ok")), "الاتصال سليم" if res.get("ok") else res.get("error", "فشل"))
     return get(acc_id)
 
@@ -479,7 +493,11 @@ def _execute(a: dict, sig: dict) -> dict:
     cid = client_id(a["id"], sid)
     if not _log(a["id"], "order", sid, True, "يُرسل الأمر…", {"lots": size["lots"], "units": size["units"]}, cid=cid):
         return {"skipped": "أُرسل هذا الأمر من قبل (منع التكرار)."}
-    res = connector(a).place(sig, size, cid)
+    try:
+        res = connector(a).place(sig, size, cid)
+    except Exception as e:
+        res = {"error": f"حالة غير معروفة ({type(e).__name__}). راجع المنصة يدوياً قبل أي إعادة."}
+        notify_safe("⚠️ أمر بحالة غير معروفة", f"«{a['name']}» {sig['symbol']}: {res['error']}")
     if not res.get("ok"):
         with db.tx() as c:
             c.execute("UPDATE exec_log SET ok=0, message=? WHERE client_id=? AND kind='order'", ("رُفض: " + res.get("error", ""), cid))
@@ -493,7 +511,35 @@ def _execute(a: dict, sig: dict) -> dict:
         c.execute("UPDATE exec_log SET message=?, detail=? WHERE client_id=? AND kind='order'",
                   ("✅ نُفذ " + ("تجريبياً" if a["mode"] == "paper" else "على حساب " + a["mode"]),
                    json.dumps({**res, "lots": size["lots"]}, default=str), cid))
+    _trade_notice(a, sig, size, res)
     return {"ok": True, **res}
+
+
+def notify_safe(title: str, body: str) -> None:
+    try:
+        from . import notify
+        notify.push("system", title, body)
+    except Exception:
+        log.warning("notice failed", exc_info=True)
+
+
+def _trade_notice(a: dict, sig: dict, size: dict, res: dict) -> None:
+    """Full notice on Telegram + WhatsApp whenever an order is placed on an account (real ones in red)."""
+    try:
+        from . import notify
+        inst = INSTRUMENT_MAP.get(sig["symbol"])
+        real = a["mode"] == "live"
+        head = ("🔴 صفقة حقيقية فُتحت" if real else "🧪 صفقة تجريبية فُتحت") + f" على «{a['name']}»"
+        body = (f"المنصة: {BROKERS.get(a['broker'], {}).get('name', a['broker'])} ({ {'paper': 'تجريبي داخلي', 'testnet': 'شبكة اختبار', 'demo': 'ديمو', 'live': 'حقيقي'}.get(a['mode'], a['mode']) })\n"
+                f"{'🟢 شراء' if sig['direction'] == 1 else '🔴 بيع'} {inst.name_ar if inst else sig['symbol']} ({sig.get('timeframe', '')})\n"
+                f"الدخول {res.get('price') or sig['entry']:g} · الوقف {sig['stop']:g} · الهدف {sig['target']:g}\n"
+                f"الحجم: {size['lots']:g} لوت / {res.get('qty') or size['units']:g} وحدة · المخاطرة ${size['risk_amount']:g}\n"
+                f"السبب: {sig.get('strategy_ar') or sig.get('strategy') or 'إشارة Aurivex'} · الجودة {sig.get('grade', '')}\n"
+                + (f"⚠️ {res['warning']}\n" if res.get("warning") else "")
+                + "Aurivex لا يضمن الربح. يمكنك إيقاف التنفيذ من «الحسابات».")
+        notify.push("trade", head, body, sig["symbol"], sig.get("id"))
+    except Exception:
+        log.warning("trade notice failed", exc_info=True)
 
 
 def on_signal(sig: dict) -> list[dict]:
@@ -523,9 +569,10 @@ def on_outcome(sig_row: dict, exit_price: float, r_mult: float) -> None:
                 continue
             pnl = r_mult * (p["risk_amount"] or 0)
             with db.tx() as c:
-                c.execute("UPDATE account_positions SET status='CLOSED', closed_at=?, exit_price=?, pnl=?, r=? WHERE id=?",
-                          (clock.now(), exit_price, pnl, r_mult, p["id"]))
-                c.execute("UPDATE broker_accounts SET balance=balance+? WHERE id=?", (pnl, p["account_id"]))
+                cur = c.execute("UPDATE account_positions SET status='CLOSED', closed_at=?, exit_price=?, pnl=?, r=? WHERE id=? AND status='OPEN'",
+                                (clock.now(), exit_price, pnl, r_mult, p["id"]))
+                if cur.rowcount:
+                    c.execute("UPDATE broker_accounts SET balance=balance+? WHERE id=?", (pnl, p["account_id"]))
             _log(p["account_id"], "close", sig_row["id"], True, f"أُغلقت الصفقة: {r_mult:+.2f}R ({pnl:+.2f}$)")
     except Exception:
         log.warning("on_outcome failed", exc_info=True)
@@ -545,9 +592,9 @@ def close_position(acc_id: int, user_id: int, pos_id: int) -> dict:
     r = (px - p["entry"]) * p["direction"] / risk_per
     pnl = r * (p["risk_amount"] or 0)
     with db.tx() as c:
-        c.execute("UPDATE account_positions SET status='CLOSED_MANUAL', closed_at=?, exit_price=?, pnl=?, r=? WHERE id=?",
-                  (clock.now(), px, pnl, r, pos_id))
-        if a["broker"] == "paper":
+        cur = c.execute("UPDATE account_positions SET status='CLOSED_MANUAL', closed_at=?, exit_price=?, pnl=?, r=? WHERE id=? AND status='OPEN'",
+                        (clock.now(), px, pnl, r, pos_id))
+        if cur.rowcount and a["broker"] == "paper":
             c.execute("UPDATE broker_accounts SET balance=balance+? WHERE id=?", (pnl, acc_id))
     _log(acc_id, "close", p["signal_id"], True, f"أغلقتها يدوياً: {r:+.2f}R")
     return {"ok": True, "r": r}
@@ -562,25 +609,40 @@ def sync_all() -> int:
     try:
         init()
         for r in db.q("SELECT * FROM broker_accounts WHERE broker!='paper' AND status IN ('ready','error','new')"):
-            a = _row(r)
-            if clock.now() - (a.get("verified_at") or 0) > 3600:
-                verify(a["id"])
-                a = get(a["id"]) or a
-            opens = positions(a["id"])
-            if not opens:
-                continue
-            for hit in connector(a).sync(opens):
-                p = next(x for x in opens if x["id"] == hit["id"])
-                risk_per = abs(p["entry"] - p["stop"]) or 1
-                rr = (hit["price"] - p["entry"]) * p["direction"] / risk_per
-                pnl = rr * (p["risk_amount"] or 0)
-                with db.tx() as c:
-                    c.execute("UPDATE account_positions SET status='CLOSED', closed_at=?, exit_price=?, pnl=?, r=? WHERE id=?",
-                              (clock.now(), hit["price"], pnl, rr, p["id"]))
-                _log(a["id"], "close", p["signal_id"], True, f"أُغلقت في المنصة: {rr:+.2f}R")
-                n += 1
+            try:
+                n += _sync_one(_row(r))
+            except Exception:
+                log.warning("sync failed for account %s", r["id"], exc_info=True)
     except Exception:
         log.warning("sync_all failed", exc_info=True)
+    return n
+
+
+def _sync_one(a: dict) -> int:
+    n = 0
+    if clock.now() - (a.get("verified_at") or 0) > 3600:
+        verify(a["id"])
+        a = get(a["id"]) or a
+    opens = positions(a["id"])
+    if not opens:
+        return 0
+    for hit in connector(a).sync(opens):
+        p = next(x for x in opens if x["id"] == hit["id"])
+        if hit.get("price") is None:   # stop/target cancelled by hand at the exchange
+            with db.tx() as c:
+                c.execute("UPDATE account_positions SET status='CLOSED_EXTERNAL', closed_at=? WHERE id=? AND status='OPEN'",
+                          (clock.now(), p["id"]))
+            _log(a["id"], "close", p["signal_id"], True, "أُغلقت أو أُلغيت يدوياً في المنصة")
+            n += 1
+            continue
+        risk_per = abs(p["entry"] - p["stop"]) or 1
+        rr = (hit["price"] - p["entry"]) * p["direction"] / risk_per
+        pnl = rr * (p["risk_amount"] or 0)
+        with db.tx() as c:
+            c.execute("UPDATE account_positions SET status='CLOSED', closed_at=?, exit_price=?, pnl=?, r=? WHERE id=? AND status='OPEN'",
+                      (clock.now(), hit["price"], pnl, rr, p["id"]))
+        _log(a["id"], "close", p["signal_id"], True, f"أُغلقت في المنصة: {rr:+.2f}R")
+        n += 1
     return n
 
 
@@ -603,7 +665,8 @@ def import_defs(data: dict) -> int:
     if db.kv_get("acct_import_hash") == h:
         return 0
     for u, st in (data.get("real") or {}).items():
-        db.kv_set(f"real_trading:{u}", st)
+        if not (db.kv_get(f"real_trading:{u}") or {}):   # first time only; afterwards the cloud's switch wins
+            db.kv_set(f"real_trading:{u}", st)
     ids = set()
     rows = []
     for r in data.get("accounts", []):
@@ -617,23 +680,14 @@ def import_defs(data: dict) -> int:
         for r in rows:
             ids.add(r["id"])
             if c.execute("SELECT id FROM broker_accounts WHERE id=?", (r["id"],)).fetchone():
-                c.execute("UPDATE broker_accounts SET user_id=?, name=?, market=?, broker=?, mode=?, signals_on=?, auto_on=?, "
-                          "risk=?, prop=?, secret=? WHERE id=?",
-                          (r["user_id"], r["name"], r["market"], r["broker"], r["mode"], r["signals_on"], r["auto_on"],
-                           r["risk"], r["prop"], r["secret"], r["id"]))
-                if r["broker"] == "paper":   # the owner reset the demo balance on the laptop
-                    c.execute("UPDATE broker_accounts SET start_balance=?, balance=CASE WHEN start_balance!=? THEN ? ELSE balance END "
-                              "WHERE id=?", (r["start_balance"], r["start_balance"], r["balance"], r["id"]))
+                continue   # the cloud's copy wins (phone changes happen there)
             else:
                 c.execute("INSERT INTO broker_accounts(id,user_id,name,market,broker,mode,status,signals_on,auto_on,risk,prop,secret,"
                           "info,balance,start_balance,created_at,verified_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,0)",
                           (r["id"], r["user_id"], r["name"], r["market"], r["broker"], r["mode"],
                            "ready" if r["broker"] == "paper" else "new", r["signals_on"], r["auto_on"], r["risk"], r["prop"],
                            r["secret"], "{}", r["balance"], r["start_balance"], r["created_at"]))
-        for r in c.execute("SELECT id FROM broker_accounts").fetchall():
-            rid = r[0]
-            if rid not in ids and not c.execute("SELECT id FROM account_positions WHERE account_id=? AND status='OPEN'", (rid,)).fetchone():
-                c.execute("DELETE FROM broker_accounts WHERE id=?", (rid,))
+        pass   # additive only: accounts made from the phone live in the cloud and are never deleted by an import
     db.kv_set("acct_import_hash", h)
     return len(ids)
 
@@ -665,7 +719,8 @@ def cloud_view() -> dict:
         if repo:
             r = httpx.get(f"https://raw.githubusercontent.com/{repo}/main/state/mirror.enc", timeout=20)
             if r.status_code == 200:
-                m = json.loads(zlib.decompress(Fernet(feed.key_for(feed.phone_code())).decrypt(r.content))).get("responses", {})
+                full = json.loads(zlib.decompress(Fernet(feed.key_for(feed.phone_code())).decrypt(r.content)))
+                m = dict(full.get("responses", {}), _ts=full.get("ts"))
     except Exception:
         log.info("cloud view unavailable", exc_info=True)
     _cloud.update(ts=time.time(), m=m)

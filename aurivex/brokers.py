@@ -48,15 +48,18 @@ class PaperConnector:
 
 
 def _round_down(x: float, step: float) -> float:
-    if step <= 0:
+    """Floor x to a multiple of the exchange step, exactly (0.75 with step 0.25 stays 0.75)."""
+    from decimal import ROUND_FLOOR, Decimal
+    if not step or step <= 0:
         return x
-    n = math.floor(x / step + 1e-9)
-    decimals = max(0, -int(math.floor(math.log10(step)))) if step < 1 else 0
-    return round(n * step, decimals)
+    d, s = Decimal(str(x)), Decimal(str(step))
+    return float((d / s).to_integral_value(rounding=ROUND_FLOOR) * s)
 
 
 def _fmt(x: float) -> str:
-    return f"{x:.8f}".rstrip("0").rstrip(".")
+    from decimal import Decimal
+    t = format(Decimal(str(x)), "f")
+    return t.rstrip("0").rstrip(".") if "." in t else t
 
 
 class BinanceConnector:
@@ -208,10 +211,12 @@ class BinanceConnector:
         if "_err" in flt:
             return {"error": flt["_err"]}
         acc = self._req("GET", "/api/v3/account", {"omitZeroBalances": "true"}, signed=True)
-        have = next((float(b["free"]) for b in acc.get("balances", []) if b["asset"] == flt["base"]), 0.0) if "_err" not in acc else 0.0
+        if "_err" in acc:
+            return {"error": "تعذّر قراءة الرصيد، لم أُغلق شيئاً: " + acc["_err"]}
+        have = next((float(b["free"]) for b in acc.get("balances", []) if b.get("asset") == flt["base"]), 0.0)
         qty = _round_down(min(float(p["qty"] or 0), have), flt["step"])
         if qty <= 0:
-            return {"ok": True, "price": None, "note": "لا كمية متبقية (ربما أُغلقت عند الوقف أو الهدف)"}
+            return {"error": "لا توجد كمية حرة لبيعها (ربما ما زالت محجوزة في أمر). راجع المنصة."}
         o = self._req("POST", "/api/v3/order", {"symbol": sym, "side": "SELL", "type": "MARKET", "quantity": _fmt(qty),
                                                 "newOrderRespType": "FULL"}, signed=True)
         if "_err" in o:
@@ -227,11 +232,13 @@ class BinanceConnector:
             ol = self._req("GET", "/api/v3/orderList", {"origClientOrderId": (p["client_id"] or "")[:30] + "o"}, signed=True)
             if "_err" in ol or ol.get("listOrderStatus") != "ALL_DONE":
                 continue
+            filled = None
             for leg in ol.get("orders", []):
                 od = self._req("GET", "/api/v3/order", {"symbol": sym, "orderId": leg["orderId"]}, signed=True)
                 if od.get("status") == "FILLED" and float(od.get("executedQty", 0) or 0) > 0:
-                    out.append({"id": p["id"], "price": float(od["cummulativeQuoteQty"]) / float(od["executedQty"])})
+                    filled = float(od["cummulativeQuoteQty"]) / float(od["executedQty"])
                     break
+            out.append({"id": p["id"], "price": filled} if filled and filled > 0 else {"id": p["id"], "price": None, "external": True})
             time.sleep(0.05)
         return out
 
@@ -344,7 +351,13 @@ class BybitConnector:
             "tpOrderType": "Market", "slOrderType": "Market"}, signed=True)
         if "_err" in o:
             return {"error": o["_err"]}
-        return {"ok": True, "price": ask, "qty": qty, "ref": o.get("orderId"), "link": o.get("orderLinkId")}
+        done = self._req("GET", "/v5/order/realtime", {"category": "spot", "symbol": sym, "orderLinkId": cid[:36]}, signed=True)
+        rows = done.get("list") or [] if "_err" not in done else []
+        filled = float(rows[0].get("cumExecQty") or 0) if rows else qty   # unknown -> trust the accepted order
+        avg = float(rows[0].get("avgPrice") or 0) if rows else ask
+        if rows and filled <= 0:
+            return {"error": "لم يُنفَّذ الأمر (لا سيولة عند السعر). لم تُفتح صفقة."}
+        return {"ok": True, "price": avg if avg > 0 else ask, "qty": filled, "ref": o.get("orderId"), "link": o.get("orderLinkId")}
 
     def close(self, p: dict) -> dict:
         sym = INSTRUMENT_MAP[p["symbol"]].provider_symbol
@@ -352,7 +365,15 @@ class BybitConnector:
         flt = self._instrument(sym)
         if "_err" in flt:
             return {"error": flt["_err"]}
-        qty = _round_down(float(p["qty"] or 0), flt["step"])
+        base = sym[:-4] if sym.endswith("USDT") else sym
+        w = self._req("GET", "/v5/account/wallet-balance", {"accountType": "UNIFIED", "coin": base}, signed=True)
+        if "_err" in w:
+            return {"error": "تعذّر قراءة الرصيد، لم أُغلق شيئاً: " + w["_err"]}
+        have = sum(float(c.get("walletBalance") or 0) - float(c.get("locked") or 0)
+                   for acc in w.get("list", []) for c in acc.get("coin", []) if c.get("coin") == base)
+        qty = _round_down(min(float(p["qty"] or 0), have), flt["step"])
+        if qty <= 0:
+            return {"error": "لا توجد كمية حرة لبيعها. راجع المنصة."}
         o = self._req("POST", "/v5/order/create", {"category": "spot", "symbol": sym, "side": "Sell", "orderType": "Market",
                                                    "qty": _fmt(qty)}, signed=True)
         if "_err" in o:
@@ -371,7 +392,9 @@ class BybitConnector:
             for o in h.get("list", []):
                 if o.get("side") == "Sell" and o.get("orderStatus") == "Filled" \
                         and float(o.get("createdTime", 0)) / 1000 > (p["opened_at"] or 0):
-                    out.append({"id": p["id"], "price": float(o.get("avgPrice") or 0)})
+                    px = float(o.get("avgPrice") or 0)
+                    if px > 0:
+                        out.append({"id": p["id"], "price": px})
                     break
         return out
 

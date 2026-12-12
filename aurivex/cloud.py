@@ -79,6 +79,16 @@ def _import_state(cdir: Path) -> None:
         newcoins.load_dynamic()
     if (cdir / "whatsapp.json").exists() and not (db.kv_get("whatsapp", {}) or {}).get("phones"):
         db.kv_set("whatsapp", json.loads((cdir / "whatsapp.json").read_text(encoding="utf-8")))
+    if (cdir / "users.json").exists():   # the cloud needs the people to build the phone screens (mirror)
+        users = json.loads((cdir / "users.json").read_text(encoding="utf-8"))
+        with db.tx() as c:
+            for u in users:
+                if not c.execute("SELECT id FROM users WHERE username=?", (u["username"],)).fetchone():
+                    c.execute("INSERT INTO users(username, display, pw_hash, salt, created_at) VALUES(?,?,?,?,?)",
+                              (u["username"], u.get("display"), u["pw_hash"], u["salt"], u.get("created_at") or 0))
+                else:
+                    c.execute("UPDATE users SET display=?, pw_hash=?, salt=? WHERE username=?",
+                              (u.get("display"), u["pw_hash"], u["salt"], u["username"]))
     if (cdir / "accounts.json").exists():
         from . import accounts
         accounts.import_defs(json.loads((cdir / "accounts.json").read_text(encoding="utf-8")))
@@ -190,8 +200,11 @@ def run(cloud_dir: str) -> int:
             if fed:
                 changed = True
             from . import mirror
-            if mirror.due(state_dir, fed or _acc_digest() != acc_before or bool(actions)) and mirror.publish_files(state_dir):
-                changed = True
+            if mirror.due(state_dir, fed or _acc_digest() != acc_before or bool(actions)):
+                if mirror.publish_files(state_dir):
+                    changed = True
+                else:
+                    print("phone screens NOT built (no users in the cloud database?)")
         except Exception as e:
             print(f"phone feed failed: {type(e).__name__}")
     print(f"scanned {len(jobs)} market/timeframes, published {n_pub}, state changed: {changed}")
@@ -213,7 +226,7 @@ def _run_actions(actions: list[dict]) -> None:
     """Phone buttons pressed while the PC is off, and the coin monitor every 6 hours (cloud side)."""
     from . import clock, db, newcoins, notify
     want_scan = any(a["action"] == "newcoins_scan" for a in actions) or clock.now() - (db.kv_get("cloud_coins_ts", 0) or 0) > 6 * 3600
-    for a in actions:
+    for a in actions:   # each action on its own: one failure never drops the others
         try:
             if a["action"] == "newcoins_remove" and a.get("symbol"):
                 newcoins.remove(a["symbol"])

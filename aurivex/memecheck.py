@@ -69,7 +69,9 @@ def check(query: str, http=None) -> dict:
         t["volume24"] += float((p.get("volume") or {}).get("h24") or 0)
         t["pairs"] += 1
     ranked = sorted(tokens.values(), key=lambda t: -t["liquidity"])
-    best = ranked[0]
+    exact = [t for t in ranked if (t["address"] or "").lower() == q.lower()]
+    best = exact[0] if exact else ranked[0]
+    ranked = [best] + [t for t in ranked if t is not best]
     sym = (best["symbol"] or "").upper()
     lookalikes = [t for t in ranked[1:] if (t["symbol"] or "").upper() == sym][:8]
     reasons, danger = [], False
@@ -81,6 +83,13 @@ def check(query: str, http=None) -> dict:
         danger = True
         reasons.append("لم أستطع فحص العقد أمنياً على هذه الشبكة، فلا يُعتبر آمناً.")
     else:
+        if best["chain"] != "solana" and "is_honeypot" not in sec:
+            reasons.append("⚠️ لم تصل نتيجة فحص الفخ (Honeypot) لهذا العقد، فلا تعتبره آمناً.")
+        if _flag(sec, "cannot_buy") or _flag(sec, "slippage_modifiable") or _flag(sec, "can_take_back_ownership"):
+            reasons.append("⚠️ المالك يملك صلاحيات خطرة (منع الشراء/تغيير الانزلاق/استعادة الملكية).")
+        if best["chain"] == "solana" and (isinstance(sec.get("freezable"), dict) and str(sec["freezable"].get("status")) == "1"):
+            danger = True
+            reasons.append("⛔ العملة قابلة للتجميد من المالك.")
         if _flag(sec, "is_honeypot") or _flag(sec, "cannot_sell_all"):
             danger = True
             reasons.append("⛔ فخ (Honeypot): قد تشتري ولا تستطيع البيع.")

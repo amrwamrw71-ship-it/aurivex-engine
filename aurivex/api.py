@@ -1080,6 +1080,14 @@ class RealIn(BaseModel):
     phrase: str = Field("", max_length=80)
 
 
+def _to_cloud(cmd: dict, done: str) -> dict:
+    """Laptop with the cloud as the engine: send the change to the cloud (encrypted relay); it applies in ~5 min."""
+    from . import remote
+    if not remote.send(cmd):
+        raise HTTPException(502, "تعذّر إرسال الأمر للسحابة. تأكد من الإنترنت وحاول مرة أخرى.")
+    return {"ok": True, "queued": True, "message": done}
+
+
 def _acc_or_400(r: dict):
     if isinstance(r, dict) and r.get("error"):
         raise HTTPException(400, r["error"])
@@ -1096,19 +1104,23 @@ def brokers_get(u=Depends(current_user)):
 def accounts_get(u=Depends(current_user)):
     from . import accounts
     rows = accounts.list_for(u["id"])
-    cv = accounts.cloud_view()   # cloud first: balances, positions and logs live in the 24/7 cloud
-    snap = {a["id"]: a for a in ((cv.get(f"accounts:{u['id']}") or {}).get("accounts") or [])}
-    for a in rows:
-        c = snap.get(a["id"])
-        if c:
-            a.update({k: c[k] for k in ("balance", "day_pnl", "open_positions", "status", "error", "verified_at", "info") if k in c})
-            a["from_cloud"] = True
-    return clean({"accounts": rows, "real": accounts.real_status(u["id"]), "cloud_exec": not accounts.executes_here()})
+    real = accounts.real_status(u["id"])
+    cv = accounts.cloud_view()   # cloud first: the 24/7 cloud owns accounts, balances, positions and logs
+    snap = cv.get(f"accounts:{u['id']}")
+    if snap and isinstance(snap.get("accounts"), list):
+        rows = [dict(a, from_cloud=True) for a in snap["accounts"]]
+        real = snap.get("real") or real
+    return clean({"accounts": rows, "real": real, "cloud_exec": not accounts.executes_here(),
+                  "cloud_ts": cv.get("_ts") if cv else None})
 
 
 @app.post("/api/accounts")
 def accounts_post(body: AccIn, u=Depends(current_user)):
     from . import accounts
+    if not accounts.executes_here():
+        return _to_cloud({"action": "acct_create", "user_id": u["id"], "name": body.name, "market": body.market,
+                          "broker": body.broker, "mode": body.mode, "balance": body.balance, "secret": body.secret or None},
+                         "أُرسل للسحابة: يظهر الحساب خلال 5 دقائق تقريباً")
     r = accounts.create(u["id"], body.name, body.market, body.broker, body.mode, body.balance, body.secret or None)
     if not r.get("error") and body.secret:
         r = accounts.verify(r["id"])
@@ -1118,30 +1130,41 @@ def accounts_post(body: AccIn, u=Depends(current_user)):
 @app.patch("/api/accounts/{acc_id}")
 def accounts_patch(acc_id: int, body: AccPatch, u=Depends(current_user)):
     from . import accounts
+    if not accounts.executes_here():
+        return _to_cloud({"action": "acct_patch", "acct_id": acc_id, "fields": body.model_dump(exclude_none=True)},
+                         "أُرسل للسحابة: يُطبَّق خلال 5 دقائق تقريباً")
     return _acc_or_400(accounts.update(acc_id, u["id"], **body.model_dump(exclude_none=True)))
 
 
 @app.delete("/api/accounts/{acc_id}")
 def accounts_delete(acc_id: int, u=Depends(current_user)):
     from . import accounts
+    if not accounts.executes_here():
+        return _to_cloud({"action": "acct_delete", "acct_id": acc_id}, "أُرسل للسحابة: يُحذف خلال 5 دقائق")
     return _acc_or_400(accounts.delete(acc_id, u["id"]))
 
 
 @app.post("/api/accounts/{acc_id}/link")
 def accounts_link(acc_id: int, body: LinkIn, u=Depends(current_user)):
     from . import accounts
+    if not accounts.executes_here():
+        return _to_cloud({"action": "acct_link", "acct_id": acc_id, "secret": body.secret}, "أُرسلت المفاتيح مشفّرة للسحابة")
     return _acc_or_400(accounts.link(acc_id, u["id"], body.secret))
 
 
 @app.post("/api/accounts/{acc_id}/unlink")
 def accounts_unlink(acc_id: int, u=Depends(current_user)):
     from . import accounts
+    if not accounts.executes_here():
+        return _to_cloud({"action": "acct_unlink", "acct_id": acc_id}, "أُرسل للسحابة: يُفك الربط خلال 5 دقائق")
     return _acc_or_400(accounts.unlink(acc_id, u["id"]))
 
 
 @app.post("/api/accounts/{acc_id}/verify")
 def accounts_verify(acc_id: int, u=Depends(current_user)):
     from . import accounts
+    if not accounts.executes_here():
+        return _to_cloud({"action": "acct_verify", "acct_id": acc_id}, "السحابة تتحقق من الاتصال الآن")
     if not accounts.get(acc_id, u["id"]):
         raise HTTPException(404, "الحساب غير موجود")
     return _acc_or_400(accounts.verify(acc_id))
@@ -1150,6 +1173,9 @@ def accounts_verify(acc_id: int, u=Depends(current_user)):
 @app.get("/api/accounts/{acc_id}/detail")
 def accounts_detail(acc_id: int, u=Depends(current_user)):
     from . import accounts
+    c = accounts.cloud_view().get(f"accounts:{u['id']}:{acc_id}")
+    if c and not accounts.get(acc_id, u["id"]):
+        return clean(c)   # made from the phone: exists only in the cloud
     a = accounts.get(acc_id, u["id"])
     if not a:
         raise HTTPException(404, "الحساب غير موجود")
@@ -1183,6 +1209,12 @@ def memecheck_get(q: str, u=Depends(current_user)):
 @app.post("/api/real")
 def real_post(body: RealIn, u=Depends(current_user)):
     from . import accounts
+    if body.enabled and body.phrase.strip() != accounts.REAL_PHRASE:
+        raise HTTPException(400, f"لتفعيل التداول الحقيقي اكتب الجملة كما هي: «{accounts.REAL_PHRASE}»")
+    if not accounts.executes_here():
+        accounts.set_real(u["id"], body.enabled, body.phrase)   # the laptop's own view
+        return _to_cloud({"action": "real_set", "user_id": u["id"], "enabled": body.enabled, "phrase": body.phrase},
+                         "أُرسل للسحابة")
     return _acc_or_400(accounts.set_real(u["id"], body.enabled, body.phrase))
 
 

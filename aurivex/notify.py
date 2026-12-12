@@ -369,7 +369,7 @@ def push(kind: str, title: str, body: str, symbol: str | None = None, signal_id:
         from . import extras
         quiet = extras.quiet_now(s) and kind not in ("in_zone", "health")
         tg_send(f"{title}\n{body}", silent=quiet, group=extras.group_of(symbol))
-        if kind in ("new_signal", "in_zone", "manage", "cancel", "outcome", "system", "health", "price") and not quiet:
+        if kind in ("new_signal", "in_zone", "manage", "cancel", "outcome", "system", "health", "price", "trade") and not quiet:
             wa_send(f"{title}\n{body}")
     return item
 
@@ -402,29 +402,93 @@ def lot_line(sig: dict) -> str:
     return "" if "error" in r else f"\n📦 الحجم المقترح: {r['text_ar']}{note}"
 
 
-def signal(sig: dict, price: float | None = None) -> None:
-    side = "🟢 شراء" if sig["direction"] == 1 else "🔴 بيع"
+TF_AR = {"1m": "دقيقة", "5m": "5 دقائق", "15m": "15 دقيقة", "30m": "30 دقيقة", "1h": "ساعة", "4h": "4 ساعات",
+         "1d": "يوم", "1w": "أسبوع"}
+LINE = "━━━━━━━━━━━━━━"
+
+
+def _local(ts: float) -> str:
+    """Owner's time zone (Yemen / Saudi, UTC+3)."""
+    return time.strftime("%d/%m %H:%M", time.gmtime(ts + 3 * 3600))
+
+
+def _size(sig: dict) -> dict:
+    from . import extras, risk
+    s = settings.get()
+    k = extras.quality_factor(sig) if s.get("risk_by_quality", True) else 1.0
+    r = risk.suggest(sig["symbol"], float(sig["entry"]), float(sig["stop"]), s["balance"], s["risk_pct"] * k)
+    r["balance"] = s["balance"]
+    return r
+
+
+def entry_steps(sig: dict, price: float | None = None) -> str:
+    """The 'how to enter' block, in numbered steps a beginner can follow on his platform."""
+    inst = config.INSTRUMENT_MAP.get(sig["symbol"])
+    cls = inst.asset_class if inst else ""
+    buy = sig["direction"] == 1
     z = sig.get("entry_zone") or [sig["entry"], sig["entry"]]
-    tm = sig.get("timemachine") or {}
-    st = sig.get("stats") or {}
-    now = ""
-    if price is not None:
-        inside = z[0] <= price <= z[1]
-        now = (f"\nالسعر الآن {_fmt(price)}: " + ("✅ داخل منطقة الدخول، يمكنك الدخول الآن." if inside else
-               f"⏳ انتظر حتى يصل السعر إلى {_fmt(z[0])}–{_fmt(z[1])}، وسأنبهك عند الاقتراب."))
+    mid = (z[0] + z[1]) / 2
     tp1, tp2 = tp_levels(sig)
+    platform = "MT5 (FxPro أو Vantage)" if cls in ("forex", "metal", "commodity", "index") else "Binance أو Bybit"
+    sym = sig["symbol"] if cls in ("forex", "metal", "commodity", "index") else (inst.provider_symbol if inst else sig["symbol"])
+    if price is not None and z[0] <= price <= z[1]:
+        order = f"اضغط {'Buy (شراء)' if buy else 'Sell (بيع)'} الآن بسعر السوق"
+    elif price is not None and ((buy and price > z[1]) or (not buy and price < z[0])):
+        order = f"ضع أمراً معلّقاً {'Buy Limit' if buy else 'Sell Limit'} عند {_fmt(mid)}"
+    elif price is not None:
+        order = f"ضع أمراً معلّقاً {'Buy Stop' if buy else 'Sell Stop'} عند {_fmt(mid)}"
+    else:
+        order = f"ادخل {'شراء' if buy else 'بيع'} عندما يكون السعر بين {_fmt(z[0])} و {_fmt(z[1])}"
+    sz = _size(sig)
+    if sz.get("error"):
+        size_txt = "احسب الحجم بحيث لا تخسر أكثر من 1% عند الوقف"
+    elif sz["kind"] == "lots":
+        size_txt = f"{sz['lots']:.2f} لوت"
+    else:
+        size_txt = f"{sz['units']:,.4g} {'عملة' if cls in ('crypto', 'meme') else 'وحدة'} (≈ ${sz['value']:,.0f})"
+    lines = [f"📍 كيف تدخل:",
+             f"1️⃣ افتح {platform} واختر {sym}",
+             f"2️⃣ {order}",
+             f"3️⃣ الحجم: {size_txt}",
+             f"4️⃣ اكتب الوقف SL = {_fmt(sig['stop'])} والهدف TP = {_fmt(tp2)}"]
+    if cls in ("crypto", "meme") and not buy:
+        lines.append("ℹ️ البيع في Spot غير ممكن؛ هذه للعقود فقط (مخاطرة أعلى). المبتدئ يتجاهلها.")
+    lines += [LINE, "🎯 خطة الخروج:",
+              f"• TP1 = {_fmt(tp1)} ← أغلق نصف الصفقة وانقل الوقف إلى سعر الدخول",
+              f"• TP2 = {_fmt(tp2)} ← الهدف الكامل",
+              f"• 🛑 إذا وصل {_fmt(sig['stop'])} تخرج بخسارة محسوبة"
+              + (f" (≈ ${sz['risk_amount']:,.2f} من رصيد ${sz['balance']:,.0f})" if not sz.get("error") else "")]
+    if sz.get("too_big"):
+        lines.append("⚠️ رصيدك صغير على هذه الصفقة: أصغر حجم يخاطر بأكثر من نسبتك. الأفضل تجاوزها.")
+    return "\n".join(lines)
+
+
+def signal(sig: dict, price: float | None = None) -> None:
+    buy = sig["direction"] == 1
+    st = sig.get("stats") or {}
+    tm = sig.get("timemachine") or {}
     vu = sig.get("valid_until")
-    import time as _t
-    body = (f"{sig['name_ar']} | الإطار {sig['timeframe']} | {sig['strategy_ar']} | الحالة: نشطة\n"
-            f"Entry الدخول: {_fmt(z[0])} – {_fmt(z[1])}\n"
-            f"🛑 SL وقف الخسارة: {_fmt(sig['stop'])}\n🎯 TP1: {_fmt(tp1)} (أغلق النصف وانقل الوقف للدخول)\n🏁 TP2: {_fmt(tp2)}\n"
-            + (f"⏳ صالحة حتى: {_t.strftime('%d/%m %H:%M', _t.gmtime(vu))} UTC\n" if vu else "")
-            + f"⭐ جودة التوصية: {__import__('aurivex.risk', fromlist=['quality']).quality(sig)['score']}/100\n"
-            + f"R:R العائد/المخاطرة: 1:{sig['rr']} | الدرجة {sig['grade']} | اتفاق الوكلاء {sig['score']:.0%}\n"
-            f"نسبة الفوز في الاختبار: {st.get('win_rate', 0):.0%} في {st.get('n', 0)} صفقة"
-            + (f" | آلة الزمن (الأساس): {tm['p_target']:.0%}" if tm.get("p_target") is not None else "")
-            + lot_line(sig) + now + "\n⚠️ تحليل آلي وليس نصيحة استثمارية. نفّذ بيدك وبحجم مناسب.")
-    push("new_signal", f"Aurivex | {side} {sig['name_ar']}", body, sig["symbol"], sig["id"])
+    q = __import__("aurivex.risk", fromlist=["quality"]).quality(sig)["score"]
+    z = sig.get("entry_zone") or [sig["entry"], sig["entry"]]
+    if price is None:
+        status = ""
+    elif z[0] <= price <= z[1]:
+        status = f"✅ السعر الآن {_fmt(price)} داخل منطقة الدخول: يمكنك الدخول الآن."
+    else:
+        status = f"⏳ السعر الآن {_fmt(price)}: انتظر وصوله إلى {_fmt(z[0])}–{_fmt(z[1])}، وسأرسل لك «ادخل الآن»."
+    body = "\n".join(x for x in [
+        f"{'🟢 شراء' if buy else '🔴 بيع'} {sig['name_ar']} · إطار {TF_AR.get(sig['timeframe'], sig['timeframe'])}",
+        status,
+        LINE,
+        entry_steps(sig, price),
+        LINE,
+        (f"⏳ صالحة حتى {_local(vu)} بتوقيتك. إذا لم يصل السعر للمنطقة قبلها فلا تدخل." if vu else ""),
+        f"📊 الجودة {q}/100 · نجحت {st.get('win_rate', 0):.0%} من {st.get('n', 0)} صفقة في الاختبار · العائد 1:{sig['rr']}"
+        + (f" · السوق وحده {tm['p_target']:.0%}" if tm.get("p_target") is not None else ""),
+        f"🧠 السبب: {sig.get('strategy_ar', '')}",
+        "⚠️ تحليل آلي وليس نصيحة استثمارية. لا تخاطر بأكثر من 1–2% في الصفقة.",
+    ] if x)
+    push("new_signal", f"Aurivex | {'🟢 شراء' if buy else '🔴 بيع'} {sig['name_ar']}", body, sig["symbol"], sig["id"])
 
 
 def approach(sig: dict, price: float) -> None:
@@ -437,8 +501,8 @@ def approach(sig: dict, price: float) -> None:
 
 def in_zone(sig: dict, price: float) -> None:
     push("in_zone", f"✅ ادخل الآن | {'شراء' if sig['direction'] == 1 else 'بيع'} {sig['name_ar']}",
-         f"السعر {_fmt(price)} داخل منطقة الدخول.\n🛑 الوقف {_fmt(sig['stop'])} | 🎯 الهدف {_fmt(sig['target'])} | "
-         f"1:{sig['rr']}" + lot_line(sig) + "\nإذا تجاوز السعر المنطقة كثيراً، لا تطارده.", sig["symbol"], sig["id"])
+         f"السعر {_fmt(price)} داخل منطقة الدخول.\n{LINE}\n" + entry_steps(sig, price)
+         + "\nإذا ابتعد السعر عن المنطقة كثيراً، لا تطارده.", sig["symbol"], sig["id"])
 
 
 def tp_levels(sig: dict) -> tuple[float, float]:

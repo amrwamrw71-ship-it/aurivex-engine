@@ -68,7 +68,8 @@ def fetch(since: str = "12h") -> list[dict]:
 
 
 ACTIONS = {"newcoins_scan", "engine_scan", "alerts_test", "newcoins_add", "newcoins_remove", "wa_add", "wa_clear", "tg_token", "tg_code",
-           "acct_patch", "real_set", "pos_close"}
+           "acct_patch", "real_set", "pos_close", "acct_create", "acct_link", "acct_unlink", "acct_delete", "acct_verify"}
+ACCOUNT_ACTIONS = {"acct_patch", "real_set", "pos_close", "acct_create", "acct_link", "acct_unlink", "acct_delete", "acct_verify"}
 _actions: list[dict] = []
 
 
@@ -80,7 +81,8 @@ def send(cmd: dict) -> bool:
     if PREVIEW:
         return False
     try:
-        body = Fernet(feed.key_for(feed.phone_code())).encrypt(json.dumps({**cmd, "patch": {}, "ts": time.time()}).encode())
+        from . import clock
+        body = Fernet(feed.key_for(feed.phone_code())).encrypt(json.dumps({**cmd, "patch": {}, "ts": clock.now()}).encode())
         r = httpx.post(f"{RELAY}/{topic()}", content=body, timeout=15)
         return r.status_code < 400
     except Exception:
@@ -114,7 +116,9 @@ def apply_pending() -> int:
         if age > 1800 or age < -300:
             done.add(c["_id"]); done_list.append(c["_id"])
             continue
-        if c.get("action") in ACTIONS:
+        if c.get("action") in ACCOUNT_ACTIONS:
+            _actions.append({k: v for k, v in c.items() if not k.startswith("_") and k != "patch"})
+        elif c.get("action") in ACTIONS:
             _actions.append({"action": c["action"], "symbol": c.get("symbol"),
                              "phone": str(c.get("phone") or "")[:20], "apikey": str(c.get("apikey") or "")[:40],
                              "token": str(c.get("token") or "")[:120],
@@ -134,26 +138,70 @@ def apply_pending() -> int:
     return n
 
 
+def _acc_owner(a: dict):
+    from . import db as _db
+    try:
+        return _db.q1("SELECT user_id FROM broker_accounts WHERE id=?", (int(a.get("acct_id") or 0),))
+    except (TypeError, ValueError):
+        return None
+
+
 def apply_account_action(a: dict) -> None:
-    """Phone switches for linked accounts (laptop or cloud). Only safe fields; secrets never travel this way."""
+    """Account commands from a phone or the laptop. Applied ONLY where orders run (the cloud), so ids never diverge.
+    Keys travel inside the relay message, encrypted with the phone key, and are sealed again with the vault key."""
     from . import accounts, db as _db, notify
-    if a["action"] == "acct_patch" and a.get("acct_id"):
-        row = _db.q1("SELECT user_id FROM broker_accounts WHERE id=?", (int(a["acct_id"]),))
+    if not accounts.executes_here():
+        return
+    try:
+        _apply_account_action(a, accounts, _db, notify)
+    except Exception as e:   # one bad command must never stop the others
+        log.warning("account command failed: %s", type(e).__name__)
+        notify.push("system", "⚠️ تعذّر تنفيذ أمر حساب", f"{a.get('action')}: {type(e).__name__}")
+
+
+def _apply_account_action(a, accounts, _db, notify) -> None:
+    act = a.get("action")
+    if act == "acct_create":
+        owner = _db.q1("SELECT id FROM users WHERE id=?", (int(a.get("user_id") or 0),)) or _db.q1("SELECT id FROM users ORDER BY id LIMIT 1")
+        r = accounts.create(owner["id"] if owner else 1, str(a.get("name") or ""), str(a.get("market") or ""), str(a.get("broker") or ""),
+                            a.get("mode"), a.get("balance"), a.get("secret") if isinstance(a.get("secret"), dict) else None)
+        if not r.get("error") and a.get("secret"):
+            r = accounts.verify(r["id"])
+        notify.push("system", "➕ حساب جديد" if not r.get("error") else "⚠️ لم يُضف الحساب",
+                    r.get("error") or f"{r['name']}: {'متصل ✅' if r['status'] == 'ready' else (r.get('error') or r['status'])}")
+        return
+    row = _acc_owner(a)
+    if act in ("acct_link", "acct_unlink", "acct_delete", "acct_verify") and row:
+        aid = int(a["acct_id"])
+        if act == "acct_link" and isinstance(a.get("secret"), dict):
+            r = accounts.link(aid, row["user_id"], a["secret"])
+        elif act == "acct_unlink":
+            r = accounts.unlink(aid, row["user_id"])
+        elif act == "acct_delete":
+            r = accounts.delete(aid, row["user_id"])
+        else:
+            r = accounts.verify(aid)
+        if r.get("error"):
+            notify.push("system", "⚠️ أمر الحساب لم ينجح", r["error"])
+        return
+    if act == "acct_patch" and a.get("acct_id"):
         if row:
-            f = {k: v for k, v in (a.get("fields") or {}).items() if k in ("signals_on", "auto_on", "risk", "prop", "name")}
+            f = {k: v for k, v in (a.get("fields") or {}).items() if k in ("signals_on", "auto_on", "risk", "prop", "name", "balance")}
             r = accounts.update(int(a["acct_id"]), row["user_id"], **f)
             if r.get("error"):
                 notify.push("system", "⚠️ لم يُطبّق تغيير الحساب", r["error"])
-    elif a["action"] == "pos_close" and a.get("acct_id") and a.get("pos_id") and accounts.executes_here():
-        row = _db.q1("SELECT user_id FROM broker_accounts WHERE id=?", (int(a["acct_id"]),))
+    elif act == "pos_close" and a.get("pos_id"):
         if row:
             r = accounts.close_position(int(a["acct_id"]), row["user_id"], int(a["pos_id"]))
             notify.push("system", "📲 إغلاق صفقة من الجوال", r.get("error") or "أُغلقت الصفقة كما طلبت.")
-    elif a["action"] == "real_set":
-        # Safety: through the relay real trading can only be switched OFF (for everyone, at once).
-        # Switching it ON needs the person's own logged-in screen (laptop, or phone over the live link).
+    elif act == "real_set":
+        # OFF: everyone at once. ON: only with the exact sentence, for the person named (owner by default),
+        # and every activation is announced on Telegram so a surprise is seen at once.
         if a.get("enabled"):
-            notify.push("system", "⚠️ لم يُفعّل التداول الحقيقي", "التفعيل لا يتم والكمبيوتر مطفأ. فعّله من شاشتك المتصلة.")
+            owner = _db.q1("SELECT id FROM users WHERE id=?", (int(a.get("user_id") or 0),)) or _db.q1("SELECT id FROM users ORDER BY id LIMIT 1")
+            r = accounts.set_real(owner["id"] if owner else 1, True, str(a.get("phrase") or ""))
+            notify.push("system", "⚠️ لم يُفعّل التداول الحقيقي" if r.get("error") else "🔴 فُعّل التداول الحقيقي من الجوال",
+                        r.get("error") or "إذا لم تكن أنت، أوقفه فوراً من «الحسابات».")
         else:
             ids = {r["id"] for r in _db.q("SELECT id FROM users")} | {r["user_id"] for r in _db.q("SELECT DISTINCT user_id FROM broker_accounts")}
             for uid in ids:
