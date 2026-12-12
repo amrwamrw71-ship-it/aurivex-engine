@@ -1167,7 +1167,7 @@
   };
 
   // ------------------------------------------------------------ unified accounts: one dashboard, each person his own
-  const ST_AR = { pending: ["⏳ قيد الإضافة", "warn"], ready: ["متصل ✅", "up"], new: ["يتحقق…", "warn"], error: ["خطأ ⛔", "down"], planned: ["قريباً", "warn"], unlinked: ["غير مربوط", "warn"] };
+  const ST_AR = { linking: ["⏳ قيد الربط", "warn"], pending: ["⏳ قيد الإضافة", "warn"], ready: ["متصل ✅", "up"], new: ["يتحقق…", "warn"], error: ["خطأ ⛔", "down"], planned: ["قريباً", "warn"], unlinked: ["غير مربوط", "warn"] };
   const MODE_AR = { paper: "تجريبي داخلي", testnet: "شبكة اختبار", demo: "ديمو", live: "حقيقي" };
   const LOGK_AR = { account: "إضافة", settings: "إعدادات", verify: "تحقق", order: "أمر", skip: "تخطّي", close: "إغلاق", link: "ربط", unlink: "فك ربط", real: "حقيقي", error: "خطأ", delete: "حذف" };
   const KEY_AR = { metaapi_token: "MetaApi Token", server: "السيرفر (مثل FxPro-MT5 Demo)", api_key: "API Key", api_secret: "Secret Key", client_id: "Client ID", client_secret: "Client Secret", account_id: "رقم الحساب", login: "رقم الدخول", password: "كلمة المرور", server: "السيرفر" };
@@ -1196,8 +1196,9 @@
         <div class="small muted">${esc(a.market_ar)} · ${esc(a.broker_info.name)} · <span class="tag ${a.mode === "live" ? "down" : "brand"}">${MODE_AR[a.mode] || a.mode}</span></div>
         <div class="grid g3 mt small"><div>الرصيد<br><b class="num">${a.balance != null ? "$" + fx(a.balance) : "—"}</b></div>
           <div>اليوم<br><b class="num ${a.day_pnl >= 0 ? "up" : "down"}">$${fx(a.day_pnl)}</b></div><div>مفتوحة<br><b class="num">${a.open_positions}</b></div></div>
-        ${a.error ? `<div class="notice warn small mt">${esc(a.error)}</div>` : ""}
+        ${a.error && a.status === "error" ? `<div class="notice warn small mt">${esc(a.error)}</div>` : ""}
         ${a.status === "pending" ? '<div class="notice small mt">⏳ أُرسل للسحابة، يظهر الاتصال خلال دقائق. اسحب للتحديث.</div>' : ""}
+        ${a.status === "linking" ? '<div class="notice small mt">⏳ MetaApi يجهّز حسابك. أول ربط قد يأخذ حتى 10 دقائق، والتطبيق يعيد المحاولة وحده ويرسل لك «متصل ✅».</div>' : ""}
         ${sw("sig-" + a.id, a.signals_on, "الحساب مفعّل", "إيقافه يوقف الإشارات والتنفيذ عليه")}
         ${sw("auto-" + a.id, a.auto_on, a.mode === "live" ? "🔴 تنفيذ حقيقي تلقائي" : "تنفيذ تلقائي (تجريبي)", a.mode === "live" ? "يحتاج تفعيل «التداول الحقيقي» أعلاه" : "يفتح الصفقات بنفسه حسب إعداداتك")}
         ${a.status === "pending" ? "" : `<div class="row gap mt"><a class="btn sm" href="#/accounts/${a.id}">التفاصيل</a><button class="btn sm" data-verify="${a.id}">تحقق</button>
@@ -1208,7 +1209,7 @@
         <div class="row-between"><div><h2 style="margin:0">${ic("robot", 22)} ${robotOn ? "الروبوت يعمل" : "الروبوت متوقف"}</h2>
           <div class="small">${robotOn ? "يمسح الأسواق كل 5 دقائق من السحابة ويدخل الصفقات على الحسابات التي فعّلت لها التنفيذ التلقائي." : "الإشارات تصلك، لكن الروبوت لا يفتح أي صفقة."}</div></div>
           <button class="btn big ${robotOn ? "danger" : "primary"}" id="robotBtn">${ic(robotOn ? "power" : "bolt", 18)} ${robotOn ? "إيقاف الروبوت" : "تشغيل الروبوت"}</button></div></section>
-      ${alertsCard(kinds, al, d.ntfy_push, d.ntfy_topic)}
+      <div class="small muted mt">🔔 مفاتيح الإشعارات في «الإعدادات».</div>
       <section class="panel mt ${real.enabled ? "real-on" : ""}">
         <div class="row-between"><div><h2 style="margin:0">${real.enabled ? "🔴 التداول الحقيقي مفعّل لك" : "⚪ التداول الحقيقي مطفأ (الوضع الآمن)"}</h2>
         <div class="small muted">خاص بك وحدك، ولا يؤثر على حساب صديقك. الحسابات التجريبية تعمل دائماً.</div></div>

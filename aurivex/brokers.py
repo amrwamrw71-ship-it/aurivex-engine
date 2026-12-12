@@ -414,14 +414,18 @@ class MetaApiConnector:
     def _client(self) -> str:
         return f"https://mt-client-api-v1.{self.info.get('region') or 'new-york'}.agiliumtrade.ai"
 
-    def _req(self, method: str, url: str, body: dict | None = None, extra: dict | None = None) -> dict:
+    LINKING = "⏳ MetaApi يجهّز حسابك (أول ربط قد يأخذ حتى 10 دقائق). سأعيد المحاولة وحدي كل 5 دقائق."
+
+    def _req(self, method: str, url: str, body: dict | None = None, extra: dict | None = None, timeout: float = 60) -> dict:
         tok = self.s.get("metaapi_token", "")
         if not tok:
             return {"_err": "ضع رمز MetaApi (Token) في بيانات الربط"}
         h = {"auth-token": tok, "Content-Type": "application/json", **(extra or {})}
         try:
-            r = self.http.request(method, url, json=body, headers=h, timeout=30)
+            r = self.http.request(method, url, json=body, headers=h, timeout=timeout)
         except Exception as e:
+            if "Timeout" in type(e).__name__:
+                return {"_pending": True, "_timeout": True}   # MetaApi is slow while it sets the account up: not a failure
             return {"_err": "لا اتصال بخدمة MetaApi (" + type(e).__name__ + ")"}
         if r.status_code in (401, 403):
             try:
@@ -446,26 +450,39 @@ class MetaApiConnector:
 
     def _ensure(self) -> dict:
         """Create the cloud MT5 account once, deploy it, return its state."""
+        login, server = str(self.s.get("login", "")).strip(), str(self.s.get("server", "")).strip()
         if not self.info.get("metaapi_id"):
-            body = {"login": str(self.s.get("login", "")).strip(), "password": self.s.get("password", ""),
-                    "server": str(self.s.get("server", "")).strip(), "platform": "mt5", "magic": 20261212,
-                    "name": f"Aurivex {self.a.get('id')}"}
+            # an earlier (timed-out) attempt may already have created it: reuse it instead of creating a second one
+            lst = self._req("GET", self.PROV + "/users/current/accounts", timeout=60)
+            if "رفض الرمز" in lst.get("_err", ""):
+                return lst   # a bad token: say so now; any other hiccup here just means "create it"
+            for acc in lst.get("_list", []):
+                if str(acc.get("login")) == login and str(acc.get("server", "")).lower() == server.lower():
+                    self.info["metaapi_id"] = acc.get("_id") or acc.get("id")
+                    break
+        if not self.info.get("metaapi_id"):
+            body = {"login": login, "password": self.s.get("password", ""), "server": server, "platform": "mt5",
+                    "magic": 20261212, "name": f"Aurivex {login}"}
             r = self._req("POST", self.PROV + "/users/current/accounts", body,
-                          {"transaction-id": hashlib.md5(f"aurivex-{self.a.get('id')}-{body['login']}".encode()).hexdigest()})
+                          {"transaction-id": hashlib.md5(f"aurivex-{login}-{server}".encode()).hexdigest()}, timeout=180)
             if r.get("_pending"):
-                return {"_err": "MetaApi يتعرّف على سيرفر الوسيط الآن. اضغط «تحقق» بعد دقيقتين."}
+                return {"_err": self.LINKING, "_linking": True}
             if "_err" in r:
                 return r
-            self.info["metaapi_id"] = r.get("id")
+            self.info["metaapi_id"] = r.get("id") or r.get("_id")
         acc = self._req("GET", f"{self.PROV}/users/current/accounts/{self.info['metaapi_id']}")
         if "_err" in acc:
             return acc
         self.info["region"] = acc.get("region") or self.info.get("region")
+        if acc.get("_pending"):
+            return {"_err": self.LINKING, "_linking": True}
         if acc.get("state") not in ("DEPLOYED", "DEPLOYING"):
             self._req("POST", f"{self.PROV}/users/current/accounts/{self.info['metaapi_id']}/deploy")
-            return {"_err": "شُغّل حساب MT5 السحابي الآن. اضغط «تحقق» بعد دقيقتين."}
+            return {"_err": self.LINKING, "_linking": True}
         if acc.get("connectionStatus") != "CONNECTED":
-            return {"_err": "حساب MT5 السحابي يتصل بالوسيط (الحالة: " + str(acc.get("connectionStatus")) + "). تحقق بعد دقيقة."}
+            if acc.get("state") == "DEPLOYED" and acc.get("connectionStatus") == "DISCONNECTED_FROM_BROKER":
+                return {"_err": "MetaApi لا يستطيع الدخول لحسابك عند الوسيط: تأكد من رقم الحساب وكلمة المرور الرئيسية واسم السيرفر كما في رسالة الوسيط."}
+            return {"_err": self.LINKING, "_linking": True}
         return acc
 
     def _acc_url(self) -> str:
@@ -474,10 +491,10 @@ class MetaApiConnector:
     def verify(self) -> dict:
         st = self._ensure()
         if "_err" in st:
-            return {"error": st["_err"], "info": self.info}
+            return {"error": st["_err"], "info": self.info, "linking": bool(st.get("_linking"))}
         ai = self._req("GET", self._acc_url() + "/account-information")
-        if "_err" in ai:
-            return {"error": ai["_err"], "info": self.info}
+        if "_err" in ai or ai.get("_pending"):
+            return {"error": ai.get("_err") or self.LINKING, "info": self.info, "linking": not ai.get("_err")}
         self.info.update(network="mt5", broker=ai.get("broker"), server=self.s.get("server"), currency=ai.get("currency"),
                          equity=ai.get("equity"), margin=ai.get("margin"), free_margin=ai.get("freeMargin"),
                          leverage=ai.get("leverage"), balances={ai.get("currency") or "USD": ai.get("balance")})

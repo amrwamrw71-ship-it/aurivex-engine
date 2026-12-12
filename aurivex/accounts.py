@@ -328,9 +328,9 @@ def delete(acc_id: int, user_id: int) -> dict:
     a = get(acc_id, user_id)
     if not a:
         return {"error": "الحساب غير موجود"}
-    if db.q1("SELECT id FROM account_positions WHERE account_id=? AND status='OPEN'", (acc_id,)):
-        return {"error": "في الحساب صفقات مفتوحة. أغلقها أولاً."}
     with db.tx() as c:
+        c.execute("UPDATE account_positions SET status=?, closed_at=? WHERE account_id=? AND status='OPEN'",
+                  ("CLOSED_DELETED" if a["broker"] == "paper" else "DETACHED", clock.now(), acc_id))
         c.execute("DELETE FROM broker_accounts WHERE id=?", (acc_id,))
     _log(acc_id, "delete", None, True, "حُذف الحساب (السجل باقٍ)")
     return {"ok": True}
@@ -361,9 +361,9 @@ def verify(acc_id: int) -> dict:
         else:
             err = res.get("error", "فشل")
             auth = any(w in err for w in ("المفتاح", "صلاحي", "⛔"))   # only a bad/unsafe key switches auto off
-            c.execute("UPDATE broker_accounts SET status='error', error=?, verified_at=?, auto_on=CASE WHEN ? THEN 0 ELSE auto_on END, "
+            c.execute("UPDATE broker_accounts SET status=?, error=?, verified_at=?, auto_on=CASE WHEN ? THEN 0 ELSE auto_on END, "
                       "info=COALESCE(?, info) WHERE id=?",
-                      (err, clock.now(), 1 if auth else 0,
+                      ("linking" if res.get("linking") else "error", err, clock.now(), 1 if auth else 0,
                        json.dumps(res["info"], ensure_ascii=False) if res.get("info") else None, acc_id))
     _log(acc_id, "verify", None, bool(res.get("ok")), "الاتصال سليم" if res.get("ok") else res.get("error", "فشل"))
     return get(acc_id)
@@ -680,7 +680,7 @@ def sync_all() -> int:
         return 0
     try:
         init()
-        for r in db.q("SELECT * FROM broker_accounts WHERE broker!='paper' AND status IN ('ready','error','new')"):
+        for r in db.q("SELECT * FROM broker_accounts WHERE broker!='paper' AND status IN ('ready','error','new','linking')"):
             try:
                 n += _sync_one(_row(r))
             except Exception:
@@ -692,10 +692,15 @@ def sync_all() -> int:
 
 def _sync_one(a: dict) -> int:
     n = 0
-    if clock.now() - (a.get("verified_at") or 0) > 3600:
+    if a.get("status") == "linking" or clock.now() - (a.get("verified_at") or 0) > 3600:
         try:
+            was = a.get("status")
             verify(a["id"])
             a = get(a["id"]) or a
+            if was == "linking" and a.get("status") == "ready":
+                notify_safe("✅ حسابك متصل الآن", f"{a['name']}: الرصيد {a.get('balance')}. فعّل «تنفيذ تلقائي» إذا أردت أن يتداول الروبوت عليه.")
+            elif was == "linking" and a.get("status") == "error":
+                notify_safe("⚠️ تعذّر ربط الحساب", f"{a['name']}: {a.get('error')}")
         except Exception:
             log.warning("verify failed for %s", a["id"], exc_info=True)
     opens = positions(a["id"])

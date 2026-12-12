@@ -57,7 +57,10 @@ def fetch(since: str = "12h") -> list[dict]:
             m = json.loads(line)
             if m.get("event") != "message":
                 continue
-            cmd = json.loads(f.decrypt(m["message"].encode()))
+            raw = m.get("message", "")
+            if m.get("attachment", {}).get("url"):   # ntfy turns messages over 4 KB into an attachment
+                raw = httpx.get(m["attachment"]["url"], timeout=20).text
+            cmd = json.loads(f.decrypt(raw.strip().encode()))
             cmd["_id"] = m["id"]
             cmd["_time"] = m.get("time", 0)
             out.append(cmd)
@@ -196,8 +199,14 @@ def _apply_account_action(a, accounts, _db, notify) -> None:
             r = accounts.verify(r["id"])
         if not r.get("error") and a.get("auto_on"):
             r = accounts.update(r["id"], owner["id"] if owner else 1, auto_on=True) or r
-        notify.push("system", "➕ حساب جديد" if not r.get("error") else "⚠️ لم يُضف الحساب",
-                    r.get("error") or f"{r['name']}: {'متصل ✅' if r['status'] == 'ready' else (r.get('error') or r['status'])}")
+        if r.get("error") and not r.get("id"):
+            notify.push("system", "⚠️ لم يُضف الحساب", r["error"])
+        elif r.get("status") == "ready":
+            notify.push("system", "✅ أُضيف الحساب ومتصل", f"{r['name']}: الرصيد {r.get('balance')}")
+        elif r.get("status") == "linking":
+            notify.push("system", "⏳ أُضيف الحساب، والربط جارٍ", f"{r['name']}: {r.get('error') or ''}")
+        else:
+            notify.push("system", "⚠️ أُضيف الحساب لكن الاتصال لم ينجح", f"{r['name']}: {r.get('error') or r.get('status')}")
         return
     row = _acc_owner(a)
     if act in ("acct_link", "acct_unlink", "acct_delete", "acct_verify") and row:
