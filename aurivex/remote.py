@@ -69,7 +69,11 @@ def fetch(since: str = "12h") -> list[dict]:
 
 ACTIONS = {"newcoins_scan", "engine_scan", "alerts_test", "newcoins_add", "newcoins_remove", "wa_add", "wa_clear", "tg_token", "tg_code",
            "acct_patch", "real_set", "pos_close", "acct_create", "acct_link", "acct_unlink", "acct_delete", "acct_verify"}
-ACCOUNT_ACTIONS = {"acct_patch", "real_set", "pos_close", "acct_create", "acct_link", "acct_unlink", "acct_delete", "acct_verify"}
+ACCOUNT_ACTIONS = {"acct_patch", "real_set", "pos_close", "acct_create", "acct_link", "acct_unlink", "acct_delete", "acct_verify",
+                   "api_call"}
+# writes a phone may send to the cloud's own API (as the owner) while the PC is off
+API_CALL_PREFIXES = ("/api/paper/", "/api/journal", "/api/pricealerts", "/api/telegram/chat/", "/api/telegram/test",
+                     "/api/profile", "/api/newcoins/")
 _actions: list[dict] = []
 
 
@@ -159,8 +163,31 @@ def apply_account_action(a: dict) -> None:
         notify.push("system", "⚠️ تعذّر تنفيذ أمر حساب", f"{a.get('action')}: {type(e).__name__}")
 
 
+def _api_call(a: dict, notify) -> None:
+    """Run one whitelisted write on the cloud's own API, as the owner, exactly as the PC would."""
+    from fastapi.testclient import TestClient
+    from . import api, db as _db
+    path, method = str(a.get("path") or ""), str(a.get("method") or "POST").upper()
+    if method not in ("POST", "DELETE", "PUT", "PATCH") or not path.startswith(API_CALL_PREFIXES) or ".." in path:
+        return
+    u = _db.q1("SELECT id, username, display FROM users WHERE id=?", (int(a.get("user_id") or 0),)) \
+        or _db.q1("SELECT id, username, display FROM users ORDER BY id LIMIT 1")
+    if not u:
+        return
+    api.app.dependency_overrides[api.current_user] = lambda: u
+    try:
+        r = TestClient(api.app).request(method, path, json=a.get("body") if isinstance(a.get("body"), (dict, list)) else None)
+        if r.status_code >= 400:
+            notify.push("system", "⚠️ أمر من الجوال لم ينجح", f"{path}: {str(r.json().get('detail', r.status_code))[:160]}")
+    finally:
+        api.app.dependency_overrides.pop(api.current_user, None)
+
+
 def _apply_account_action(a, accounts, _db, notify) -> None:
     act = a.get("action")
+    if act == "api_call":
+        _api_call(a, notify)
+        return
     if act == "acct_create":
         owner = _db.q1("SELECT id FROM users WHERE id=?", (int(a.get("user_id") or 0),)) or _db.q1("SELECT id FROM users ORDER BY id LIMIT 1")
         r = accounts.create(owner["id"] if owner else 1, str(a.get("name") or ""), str(a.get("market") or ""), str(a.get("broker") or ""),
