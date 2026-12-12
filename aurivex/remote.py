@@ -194,6 +194,8 @@ def _apply_account_action(a, accounts, _db, notify) -> None:
                             a.get("mode"), a.get("balance"), a.get("secret") if isinstance(a.get("secret"), dict) else None)
         if not r.get("error") and a.get("secret"):
             r = accounts.verify(r["id"])
+        if not r.get("error") and a.get("auto_on"):
+            r = accounts.update(r["id"], owner["id"] if owner else 1, auto_on=True) or r
         notify.push("system", "➕ حساب جديد" if not r.get("error") else "⚠️ لم يُضف الحساب",
                     r.get("error") or f"{r['name']}: {'متصل ✅' if r['status'] == 'ready' else (r.get('error') or r['status'])}")
         return
