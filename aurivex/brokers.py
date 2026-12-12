@@ -399,6 +399,136 @@ class BybitConnector:
         return out
 
 
+class MetaApiConnector:
+    """MT5 (FxPro, Vantage, any MT5 broker) through MetaApi's cloud terminal: no MT5 on the PC.
+    Docs: metaapi.cloud/docs/provisioning (create/deploy/read account) and /docs/client (REST trading).
+    The MetaApi account id and region are kept in the account's info after the first verify."""
+    PROV = "https://mt-provisioning-api-v1.agiliumtrade.agiliumtrade.ai"
+
+    def __init__(self, a: dict, secret: dict, http=None):
+        self.a = a
+        self.live = a.get("mode") == "live"
+        self.s = secret
+        self.info = dict(a.get("info") or {})
+        self.http = http or httpx
+
+    def _client(self) -> str:
+        return f"https://mt-client-api-v1.{self.info.get('region') or 'new-york'}.agiliumtrade.ai"
+
+    def _req(self, method: str, url: str, body: dict | None = None, extra: dict | None = None) -> dict:
+        tok = self.s.get("metaapi_token", "")
+        if not tok:
+            return {"_err": "ضع رمز MetaApi (Token) في بيانات الربط"}
+        h = {"auth-token": tok, "Content-Type": "application/json", **(extra or {})}
+        try:
+            r = self.http.request(method, url, json=body, headers=h, timeout=30)
+        except Exception as e:
+            return {"_err": "لا اتصال بخدمة MetaApi (" + type(e).__name__ + ")"}
+        if r.status_code in (401, 403):
+            return {"_err": "رمز MetaApi غير صحيح أو منتهي، أو الحساب غير مسموح"}
+        if r.status_code == 429:
+            return {"_err": "تجاوزنا حد الطلبات في MetaApi، سنعيد لاحقاً"}
+        if r.status_code == 202:
+            return {"_pending": True}
+        if r.status_code == 204:
+            return {}
+        try:
+            data = r.json()
+        except Exception:
+            return {"_err": f"رد غير مفهوم من MetaApi ({r.status_code})"}
+        if r.status_code >= 400:
+            return {"_err": "MetaApi: " + str((data or {}).get("message", r.status_code))[:160]}
+        return data if isinstance(data, dict) else {"_list": data}
+
+    def _ensure(self) -> dict:
+        """Create the cloud MT5 account once, deploy it, return its state."""
+        if not self.info.get("metaapi_id"):
+            body = {"login": str(self.s.get("login", "")).strip(), "password": self.s.get("password", ""),
+                    "server": str(self.s.get("server", "")).strip(), "platform": "mt5", "magic": 20261212,
+                    "name": f"Aurivex {self.a.get('id')}"}
+            r = self._req("POST", self.PROV + "/users/current/accounts", body,
+                          {"transaction-id": hashlib.md5(f"aurivex-{self.a.get('id')}-{body['login']}".encode()).hexdigest()})
+            if r.get("_pending"):
+                return {"_err": "MetaApi يتعرّف على سيرفر الوسيط الآن. اضغط «تحقق» بعد دقيقتين."}
+            if "_err" in r:
+                return r
+            self.info["metaapi_id"] = r.get("id")
+        acc = self._req("GET", f"{self.PROV}/users/current/accounts/{self.info['metaapi_id']}")
+        if "_err" in acc:
+            return acc
+        self.info["region"] = acc.get("region") or self.info.get("region")
+        if acc.get("state") not in ("DEPLOYED", "DEPLOYING"):
+            self._req("POST", f"{self.PROV}/users/current/accounts/{self.info['metaapi_id']}/deploy")
+            return {"_err": "شُغّل حساب MT5 السحابي الآن. اضغط «تحقق» بعد دقيقتين."}
+        if acc.get("connectionStatus") != "CONNECTED":
+            return {"_err": "حساب MT5 السحابي يتصل بالوسيط (الحالة: " + str(acc.get("connectionStatus")) + "). تحقق بعد دقيقة."}
+        return acc
+
+    def _acc_url(self) -> str:
+        return f"{self._client()}/users/current/accounts/{self.info['metaapi_id']}"
+
+    def verify(self) -> dict:
+        st = self._ensure()
+        if "_err" in st:
+            return {"error": st["_err"], "info": self.info}
+        ai = self._req("GET", self._acc_url() + "/account-information")
+        if "_err" in ai:
+            return {"error": ai["_err"], "info": self.info}
+        self.info.update(network="mt5", broker=ai.get("broker"), server=self.s.get("server"), currency=ai.get("currency"),
+                         equity=ai.get("equity"), margin=ai.get("margin"), free_margin=ai.get("freeMargin"),
+                         leverage=ai.get("leverage"), balances={ai.get("currency") or "USD": ai.get("balance")})
+        return {"ok": True, "balance": round(float(ai.get("balance") or 0), 2), "info": self.info}
+
+    def place(self, sig: dict, size: dict, cid: str) -> dict:
+        if self.live and not self.a.get("real_ok"):
+            return {"error": "التداول الحقيقي مطفأ. هذا الحساب للقراءة فقط."}
+        if not self.info.get("metaapi_id"):
+            return {"error": "اضغط «تحقق» أولاً ليتصل الحساب"}
+        sym = sig["symbol"] + str(self.s.get("suffix") or "").strip()
+        lots = max(0.01, int(float(size["lots"]) * 100) / 100)
+        body = {"actionType": "ORDER_TYPE_BUY" if sig["direction"] == 1 else "ORDER_TYPE_SELL", "symbol": sym, "volume": lots,
+                "stopLoss": float(sig["stop"]), "takeProfit": float(sig["target"]), "comment": "Aurivex", "clientId": cid[:30]}
+        r = self._req("POST", self._acc_url() + "/trade", body)
+        if "_err" in r:
+            return {"error": r["_err"] + (f" (الرمز {sym}: إذا كان اسمه عند وسيطك مختلفاً، اكتب اللاحقة في الربط)" if "symbol" in r["_err"].lower() else "")}
+        if r.get("stringCode") not in ("TRADE_RETCODE_DONE", "TRADE_RETCODE_PLACED", "TRADE_RETCODE_DONE_PARTIAL"):
+            return {"error": "الوسيط رفض الأمر: " + str(r.get("message") or r.get("stringCode"))[:120]}
+        price = None
+        pos = self._req("GET", self._acc_url() + "/positions")
+        for p in pos.get("_list", []) if isinstance(pos, dict) else []:
+            if p.get("clientId") == cid[:30]:
+                price = p.get("openPrice")
+        return {"ok": True, "price": price or sig["entry"], "qty": lots, "ref": r.get("positionId") or r.get("orderId")}
+
+    def _position(self, cid: str) -> dict | None:
+        pos = self._req("GET", self._acc_url() + "/positions")
+        return next((p for p in pos.get("_list", []) if p.get("clientId") == (cid or "")[:30]), None) if "_err" not in pos else None
+
+    def close(self, p: dict) -> dict:
+        if self.live and not self.a.get("real_ok"):
+            return {"error": "التداول الحقيقي مطفأ."}
+        pos = self._position(p.get("client_id"))
+        if not pos:
+            return {"error": "لم أجد الصفقة في MT5 (ربما أُغلقت عند الوقف أو الهدف)."}
+        r = self._req("POST", self._acc_url() + "/trade", {"actionType": "POSITION_CLOSE_ID", "positionId": pos["id"]})
+        if "_err" in r:
+            return {"error": r["_err"]}
+        return {"ok": True, "price": pos.get("currentPrice")}
+
+    def sync(self, positions: list[dict]) -> list[dict]:
+        pos = self._req("GET", self._acc_url() + "/positions") if self.info.get("metaapi_id") else {"_err": "x"}
+        if "_err" in pos:
+            return []
+        open_ids = {p.get("clientId") for p in pos.get("_list", [])}
+        out = []
+        for p in positions:
+            if (p.get("client_id") or "")[:30] not in open_ids:
+                deals = self._req("GET", self._acc_url() + f"/history-deals/position/{p.get('broker_ref')}") if p.get("broker_ref") else {}
+                exits = [d for d in deals.get("_list", []) if d.get("entryType") == "DEAL_ENTRY_OUT"] if isinstance(deals, dict) else []
+                out.append({"id": p["id"], "price": float(exits[-1]["price"])} if exits else {"id": p["id"], "price": None, "external": True})
+        return out
+
+
 def for_account(a: dict, secret: dict):
     if a["broker"] == "paper":
         return PaperConnector(a, secret)
@@ -406,6 +536,8 @@ def for_account(a: dict, secret: dict):
         return BinanceConnector(a, secret)
     if a["broker"] == "bybit_testnet":
         return BybitConnector(a, secret)
+    if a["broker"] == "mt5_cloud":
+        return MetaApiConnector(a, secret)
 
     class _Planned:
         def verify(self):

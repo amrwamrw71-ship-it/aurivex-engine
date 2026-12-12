@@ -1140,7 +1140,7 @@
   const ST_AR = { ready: ["متصل", "up"], new: ["غير متحقق", "warn"], error: ["خطأ", "down"], planned: ["قريباً", "warn"], unlinked: ["غير مربوط", "warn"] };
   const MODE_AR = { paper: "تجريبي داخلي", testnet: "شبكة اختبار", demo: "ديمو", live: "حقيقي" };
   const LOGK_AR = { account: "إضافة", settings: "إعدادات", verify: "تحقق", order: "أمر", skip: "تخطّي", close: "إغلاق", link: "ربط", unlink: "فك ربط", real: "حقيقي", error: "خطأ", delete: "حذف" };
-  const KEY_AR = { api_key: "API Key", api_secret: "Secret Key", client_id: "Client ID", client_secret: "Client Secret", account_id: "رقم الحساب", login: "رقم الدخول", password: "كلمة المرور", server: "السيرفر" };
+  const KEY_AR = { metaapi_token: "MetaApi Token", server: "السيرفر (مثل FxPro-MT5 Demo)", api_key: "API Key", api_secret: "Secret Key", client_id: "Client ID", client_secret: "Client Secret", account_id: "رقم الحساب", login: "رقم الدخول", password: "كلمة المرور", server: "السيرفر" };
   VIEWS.accounts = async (v, arg) => {
     if (arg) return accountDetail(v, parseInt(arg, 10));
     const [d, b] = await Promise.all([api("/api/accounts"), api("/api/brokers")]);
@@ -1205,6 +1205,7 @@
       <label>اسم الحساب<input name="name" maxlength="40" placeholder="مثلاً: ذهب ديمو"></label>
       <label>السوق<select name="market" id="aMk">${mk}</select></label>
       <label>المنصة<select name="broker" id="aBr"></select></label>
+      <label id="aMode" style="display:none">نوع الحساب<select name="mode" id="aMd"></select></label>
       <label id="aBal">الرصيد التجريبي $<input name="balance" type="number" min="100" step="100" value="10000" dir="ltr" inputmode="decimal"></label>
       <div id="aKeys" style="grid-column:1/-1"></div>
       <div id="aNote" class="small muted" style="grid-column:1/-1"></div>
@@ -1218,6 +1219,9 @@
     const keys = () => {
       const x = b.brokers[$("#aBr").value] || { needs: [], note: "" };
       $("#aBal").style.display = $("#aBr").value === "paper" ? "" : "none";
+      const MD = { paper: "تجريبي داخلي", testnet: "شبكة اختبار (أموال وهمية)", demo: "ديمو (تجريبي عند الوسيط)", live: "حقيقي 🔴" };
+      $("#aMd").innerHTML = (x.modes || []).map((m) => `<option value="${m}">${MD[m] || m}</option>`).join("");
+      $("#aMode").style.display = (x.modes || []).length > 1 ? "" : "none";
       $("#aKeys").innerHTML = x.needs.map((k) => `<label>${KEY_AR[k] || k}<input name="k_${k}" autocomplete="off" required></label>`).join("") +
         (x.needs.length ? '<div class="small muted">🔒 تُشفَّر المفاتيح فوراً ولا تظهر مرة أخرى. لا تعطِ أي مفتاح صلاحية سحب أبداً.</div>' : "");
       $("#aNote").textContent = x.note;
@@ -1227,7 +1231,7 @@
       e.preventDefault(); const fd = new FormData(e.target); const secret = {};
       for (const [k, val] of fd.entries()) if (k.startsWith("k_")) secret[k.slice(2)] = val;
       try {
-        const a = await api("/api/accounts", { method: "POST", body: { name: fd.get("name"), market: fd.get("market"), broker: fd.get("broker"),
+        const a = await api("/api/accounts", { method: "POST", body: { name: fd.get("name"), market: fd.get("market"), broker: fd.get("broker"), mode: fd.get("mode") || null,
           balance: fd.get("broker") === "paper" ? parseFloat(fd.get("balance")) : null, secret: Object.keys(secret).length ? secret : null } });
         closeModal(); toast(a.status === "ready" ? "✅ أُضيف الحساب والاتصال سليم" : (a.error || "أُضيف الحساب"), 6000); route();
       } catch (err) { toast(err.message, 6000); }

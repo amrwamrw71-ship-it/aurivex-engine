@@ -74,7 +74,11 @@ BROKERS = {
     "fxpro_ctrader": {"name": "FxPro cTrader (ديمو)", "markets": ["forex", "metal", "prop"], "modes": ["demo"], "status": "planned",
                       "needs": ["client_id", "client_secret", "account_id"],
                       "note": "يحتاج تسجيل تطبيق في cTrader Open API (مجاني) وموافقة OAuth. يعمل من السحابة بعد ذلك."},
-    "mt5": {"name": "MetaTrader 5 (FxPro / Vantage ديمو)", "markets": ["forex", "metal", "prop"], "modes": ["demo"], "status": "planned",
+    "mt5_cloud": {"name": "MT5 سحابي (FxPro / Vantage / أي وسيط MT5)", "markets": ["forex", "metal", "prop"], "modes": ["demo", "live"],
+                  "status": "beta", "needs": ["metaapi_token", "login", "password", "server"],
+                  "note": "يعمل من السحابة بلا MT5 على جهازك، عبر خدمة MetaApi (سجّل في app.metaapi.cloud وانسخ Token). "
+                          "اكتب رقم حساب MT5 وكلمة مروره الرئيسية والسيرفر كما في رسالة الوسيط. MetaApi خدمة خارجية قد تطلب اشتراكاً بعد الفترة المجانية؛ لا تدفع شيئاً دون قرارك."},
+    "mt5": {"name": "MetaTrader 5 على الكمبيوتر (FxPro / Vantage ديمو)", "markets": ["forex", "metal", "prop"], "modes": ["demo"], "status": "planned",
             "needs": ["login", "password", "server"],
             "note": "مكتبة MT5 الرسمية تعمل على ويندوز فقط ومع برنامج MT5 مفتوح، أي من الكمبيوتر وليس من السحابة."},
     "dex_wallet": {"name": "محفظة / منصة لامركزية (DEX)", "markets": ["meme"], "modes": ["live"], "status": "blocked",
@@ -87,7 +91,7 @@ DEFAULT_RISK = {"risk_pct": 1.0, "max_open": 3, "daily_loss_pct": 3.0, "min_qual
 DEFAULT_PROP = {"enabled": False, "daily_loss_pct": 5.0, "max_loss_pct": 10.0, "max_lots": 5.0, "max_open": 3,
                 "news_block_min": 30, "no_weekend": True, "risk_cap_pct": 1.0}
 EXECUTABLE_MODES = {"paper", "testnet", "demo"}   # "live" executes ONLY if that person switched real trading on
-LIVE_CAPABLE = {"binance"}                          # real connectors that can place real orders
+LIVE_CAPABLE = {"binance", "mt5_cloud"}                          # real connectors that can place real orders
 REAL_PHRASE = "أفعل التداول الحقيقي على مسؤوليتي"
 LIVE_MAX_RISK_PCT, LIVE_MAX_OPEN = 1.0, 2           # hard caps for real money, whatever the settings say
 
@@ -340,8 +344,10 @@ def verify(acc_id: int) -> dict:
         else:
             err = res.get("error", "فشل")
             auth = any(w in err for w in ("المفتاح", "صلاحي", "⛔"))   # only a bad/unsafe key switches auto off
-            c.execute("UPDATE broker_accounts SET status='error', error=?, verified_at=?, auto_on=CASE WHEN ? THEN 0 ELSE auto_on END "
-                      "WHERE id=?", (err, clock.now(), 1 if auth else 0, acc_id))
+            c.execute("UPDATE broker_accounts SET status='error', error=?, verified_at=?, auto_on=CASE WHEN ? THEN 0 ELSE auto_on END, "
+                      "info=COALESCE(?, info) WHERE id=?",
+                      (err, clock.now(), 1 if auth else 0,
+                       json.dumps(res["info"], ensure_ascii=False) if res.get("info") else None, acc_id))
     _log(acc_id, "verify", None, bool(res.get("ok")), "الاتصال سليم" if res.get("ok") else res.get("error", "فشل"))
     return get(acc_id)
 
