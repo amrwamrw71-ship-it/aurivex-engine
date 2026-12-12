@@ -23,6 +23,9 @@ ALERT_KINDS = {
     "session": "قبل افتتاح جلستي لندن ونيويورك بربع ساعة",
     "spike": "حجم تداول مفاجئ وضخ أو تفريغ في الكريبتو والميم",
     "price": "تنبيهات السعر التي تضعها من الشارت",
+    "trade": "صفقات الروبوت: دخول، إدارة الوقف، إغلاق",
+    "skip": "لماذا لم يدخل الروبوت (مرة لكل سوق كل 6 ساعات)",
+    "system": "رسائل النظام (حسابات، ربط، تغييرات من الجوال)",
 }
 
 
@@ -30,6 +33,8 @@ def defaults() -> dict:
     from .strategies import STRATEGIES
     return {
         "scanner_on": True,
+        "robot_on": True,         # the robot places DEMO orders on accounts with auto on (real ones need the real switch)
+        "ntfy_push": False,       # also push every alert to the ntfy app (arrives with Aurivex closed)
         "groups": {g: True for g in SCAN_GROUPS},
         "styles": {"scalp": True, "day": True, "swing": True},
         "strategies": {k: True for k in STRATEGIES},
@@ -83,7 +88,7 @@ def update(patch: dict) -> dict:
             cur[k] = bool(v)
         elif isinstance(cur[k], dict) and isinstance(v, dict):
             cur[k].update({kk: bool(vv) for kk, vv in v.items() if kk in cur[k]})
-        elif k in ("scanner_on", "sound"):
+        elif k in ("scanner_on", "sound", "robot_on", "ntfy_push"):
             cur[k] = bool(v)
         elif k == "approach_atr":
             cur[k] = min(3.0, max(0.1, float(v)))

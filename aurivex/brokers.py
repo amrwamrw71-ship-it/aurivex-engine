@@ -123,9 +123,8 @@ class BinanceConnector:
             if rest.get("enableFutures") or rest.get("enableMargin") or rest.get("enableInternalTransfer") \
                     or rest.get("permitsUniversalTransfer"):
                 return {"error": "⛔ المفتاح فيه صلاحيات زائدة (عقود/هامش/تحويل). اترك فقط Read و Spot Trading."}
-            if trade and not self.a.get("real_ok"):
-                return {"error": "⛔ المفتاح فيه صلاحية تداول، والتداول الحقيقي مطفأ لك. استخدم مفتاح Read فقط، أو فعّل التداول الحقيقي أولاً."}
-            info["read_only"] = not trade
+            info["read_only"] = not trade   # trading key accepted; orders still wait for this person's real switch
+            info["orders"] = "on" if (trade and self.a.get("real_ok")) else "waiting_real_switch" if trade else "read_only"
         usdt = bals.get("USDT", 0.0)
         return {"ok": True, "balance": round(usdt, 2), "info": info}
 

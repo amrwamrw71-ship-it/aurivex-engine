@@ -1110,7 +1110,11 @@ def accounts_get(u=Depends(current_user)):
     if snap and isinstance(snap.get("accounts"), list):
         rows = [dict(a, from_cloud=True) for a in snap["accounts"]]
         real = snap.get("real") or real
+    from . import settings as _st
+    st = _st.get()
     return clean({"accounts": rows, "real": real, "cloud_exec": not accounts.executes_here(),
+                  "robot_on": st.get("robot_on", True), "ntfy_push": st.get("ntfy_push", False), "alerts": st.get("alerts", {}),
+                  "alert_kinds": _st.ALERT_KINDS, "ntfy_topic": notify.ntfy_topic(),
                   "cloud_ts": cv.get("_ts") if cv else None})
 
 

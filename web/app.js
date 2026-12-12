@@ -1184,7 +1184,18 @@
         ${sw("sig-" + a.id, a.signals_on, "يستقبل الإشارات", "")}
         ${sw("auto-" + a.id, a.auto_on, a.mode === "live" ? "🔴 تنفيذ حقيقي تلقائي" : "تنفيذ تلقائي (تجريبي)", a.mode === "live" ? "يحتاج تفعيل «التداول الحقيقي» أعلاه" : "يفتح الصفقات بنفسه حسب إعداداتك")}
         <div class="row gap mt"><a class="btn sm" href="#/accounts/${a.id}">التفاصيل والسجل</a><button class="btn sm" data-verify="${a.id}">تحقق</button></div></div>`; };
-    v.innerHTML = `<section class="panel ${real.enabled ? "real-on" : ""}">
+    const robotOn = d.robot_on !== false, kinds = d.alert_kinds || {}, al = d.alerts || {};
+    v.innerHTML = `<section class="panel robot-hero ${robotOn ? "is-on" : ""}">
+        <div class="row-between"><div><h2 style="margin:0">${ic("robot", 22)} ${robotOn ? "الروبوت يعمل" : "الروبوت متوقف"}</h2>
+          <div class="small">${robotOn ? "يمسح الأسواق كل 5 دقائق من السحابة ويدخل الصفقات على الحسابات التي فعّلت لها التنفيذ التلقائي." : "الإشارات تصلك، لكن الروبوت لا يفتح أي صفقة."}</div></div>
+          <button class="btn big ${robotOn ? "danger" : "primary"}" id="robotBtn">${ic(robotOn ? "power" : "bolt", 18)} ${robotOn ? "إيقاف الروبوت" : "تشغيل الروبوت"}</button></div></section>
+      <section class="panel mt"><h2>${ic("bell")} الإشعارات</h2>
+        <div class="grid g2">${Object.entries(kinds).map(([k, t]) => sw("al-" + k, al[k] !== false, esc(t))).join("")}</div>
+        ${sw("ntfy-1", !!d.ntfy_push, "🔔 إشعارات والتطبيق مغلق (تطبيق ntfy المجاني)", "تصل فوراً مثل تيليجرام حتى لو كان Aurivex مغلقاً")}
+        ${d.ntfy_push ? `<div class="notice small mt">ثبّت تطبيق <b>ntfy</b> من Google Play، اضغط + واكتب هذا الاسم كما هو:<div class="num" dir="ltr" style="word-break:break-all;margin:6px 0"><b>${esc(d.ntfy_topic)}</b></div>
+          <button class="btn sm" id="ntfyCopy">نسخ الاسم</button> أو افتح <a href="https://ntfy.sh/${esc(d.ntfy_topic)}" target="_blank" rel="noopener">الرابط</a>. ثم من إعدادات الجوال اجعل ntfy «بلا قيود على البطارية».</div>` : ""}
+      </section>
+      <section class="panel mt ${real.enabled ? "real-on" : ""}">
         <div class="row-between"><div><h2 style="margin:0">${real.enabled ? "🔴 التداول الحقيقي مفعّل لك" : "⚪ التداول الحقيقي مطفأ (الوضع الآمن)"}</h2>
         <div class="small muted">خاص بك وحدك، ولا يؤثر على حساب صديقك. الحسابات التجريبية تعمل دائماً.</div></div>
         <button type="button" role="switch" aria-checked="${real.enabled}" class="sw ${real.enabled ? "on" : ""}" id="realSw"><i></i></button></div>
@@ -1196,10 +1207,10 @@
       <div class="card mt"><h2>🐸 فحص عملة ميم قبل أي شراء</h2><p class="small muted">الشبكة، العقد، السيولة، فخ البيع، الضرائب، والعملات المقلّدة بنفس الرمز. قراءة فقط.</p>
         <form id="mcF" class="row"><input name="q" placeholder="اسم العملة أو رمزها أو عنوان العقد" style="flex:1;min-width:200px" dir="auto"><button class="btn primary">افحص</button></form><div id="mcOut" class="mt"></div></div>
       <div class="card mt"><h2>المنصات المدعومة الآن (بصدق)</h2><div class="table-wrap"><table><tr><th>المنصة</th><th>الأسواق</th><th>الحالة</th><th>ملاحظة</th></tr>
-        ${Object.entries(b.brokers).map(([k, x]) => `<tr><td>${esc(x.name)}</td><td class="small">${x.markets.map((m) => esc(b.markets[m])).join("، ")}</td>
+        ${Object.entries(b.brokers).filter(([, x]) => !x.hidden).map(([k, x]) => `<tr><td>${esc(x.name)}</td><td class="small">${x.markets.map((m) => esc(b.markets[m])).join("، ")}</td>
         <td><span class="tag ${x.status === "ready" ? "up" : x.status === "read" || x.status === "beta" ? "brand" : x.status === "blocked" ? "down" : "warn"}">${{ ready: "يعمل", beta: "جاهز، يُتحقق بمفاتيحك", read: "قراءة + حقيقي بالتفعيل", planned: "قريباً", blocked: "مغلق للأمان" }[x.status]}</span></td><td class="small">${esc(x.note)}</td></tr>`).join("")}</table></div></div>
       <div class="notice small mt">⚠️ لا توجد إشارة مضمونة، ونجاح الاختبارات ليس ضماناً للربح. ابدأ تجريبياً، ثم بأصغر حجم.</div>`;
-    v.querySelectorAll("[data-sw]").forEach((el) => el.onclick = async () => {
+    v.querySelectorAll('[data-sw^="sig-"], [data-sw^="auto-"]').forEach((el) => el.onclick = async () => {
       const [kind, id] = el.dataset.sw.split("-"); const on = el.getAttribute("aria-checked") !== "true";
       try { await api("/api/accounts/" + id, { method: "PATCH", body: kind === "sig" ? { signals_on: on } : { auto_on: on } }); toast(on ? "تم التشغيل" : "تم الإيقاف"); } catch (e) { toast(e.message, 6000); }
       route();
@@ -1218,6 +1229,18 @@
       route();
     };
     $("#addAcc").onclick = () => addAccount(b);
+    $("#robotBtn").onclick = async () => {
+      if (robotOn && !confirm("إيقاف الروبوت؟ لن يفتح أي صفقة جديدة حتى تشغّله.")) return;
+      try { await api("/api/settings", { method: "POST", body: { robot_on: !robotOn } }); toast(robotOn ? "أُوقف الروبوت" : "شُغّل الروبوت"); } catch (e) { toast(e.message, 5000); }
+      route();
+    };
+    v.querySelectorAll('[data-sw^="al-"], [data-sw^="ntfy-"]').forEach((el) => el.onclick = async (e) => {
+      e.stopImmediatePropagation(); const on = el.getAttribute("aria-checked") !== "true"; const k = el.dataset.sw;
+      const body = k.startsWith("ntfy") ? { ntfy_push: on } : { alerts: { [k.slice(3)]: on } };
+      try { await api("/api/settings", { method: "POST", body }); toast(on ? "تم التشغيل" : "تم الإيقاف"); } catch (err) { toast(err.message, 5000); }
+      route();
+    });
+    const nc = $("#ntfyCopy"); if (nc) nc.onclick = () => { try { navigator.clipboard.writeText(d.ntfy_topic); toast("نُسخ"); } catch (_) { toast(d.ntfy_topic, 8000); } };
     $("#mcF").onsubmit = async (e) => {
       e.preventDefault(); const q = new FormData(e.target).get("q"); const out = $("#mcOut"); out.innerHTML = '<div class="small muted">يفحص…</div>';
       try { const r = await api("/api/memecheck?q=" + encodeURIComponent(q)); const t = r.token;
@@ -1242,7 +1265,7 @@
       <button class="btn primary" type="submit">إضافة وتحقق</button></form></div>`);
     const fill = () => {
       const m = $("#aMk").value;
-      $("#aBr").innerHTML = Object.entries(b.brokers).filter(([, x]) => x.markets.includes(m) && x.status !== "blocked")
+      $("#aBr").innerHTML = Object.entries(b.brokers).filter(([, x]) => x.markets.includes(m) && x.status !== "blocked" && !x.hidden)
         .map(([k, x]) => `<option value="${k}" ${x.status === "planned" ? "disabled" : ""}>${esc(x.name)}${x.status === "planned" ? " (قريباً)" : ""}</option>`).join("");
       keys();
     };

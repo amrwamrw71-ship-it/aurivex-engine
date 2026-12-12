@@ -21,7 +21,7 @@ log = logging.getLogger("aurivex.remote")
 RELAY = "https://ntfy.sh"
 KEY_APPLIED = "remote_applied"   # message ids already applied
 KEY_PATCH = "remote_patch"       # everything the phones changed, merged (re-applied after each cloud import)
-ALLOWED = {"scanner_on", "groups", "styles", "strategies", "alerts", "sound", "approach_atr", "min_grade", "min_quality",
+ALLOWED = {"robot_on", "ntfy_push", "scanner_on", "groups", "styles", "strategies", "alerts", "sound", "approach_atr", "min_grade", "min_quality",
            "balance", "risk_pct", "daily_loss_pct", "max_open_risk_pct", "risk_by_quality", "confirm_entry", "quiet", "profile"}
 
 

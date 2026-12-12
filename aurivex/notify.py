@@ -351,6 +351,26 @@ def wa_send(text: str, only_phone: str | None = None) -> int:
 
 
 # ------------------------------------------------------------------ feed + dispatch
+def ntfy_topic() -> str:
+    import hashlib
+    from . import feed
+    return "aurivex-alerts-" + hashlib.sha256(("alerts|" + feed.normalize(feed.phone_code()).replace("-", "")).encode()).hexdigest()[:24]
+
+
+def ntfy_send(title: str, body: str, kind: str = "") -> bool:
+    """Push to the ntfy phone app (free, no account): rings with Aurivex closed, like Telegram."""
+    from .config import PREVIEW
+    if PREVIEW:
+        return False
+    try:
+        prio = 4 if kind in ("in_zone", "trade", "new_signal", "health") else 3
+        r = httpx.post("https://ntfy.sh/", json={"topic": ntfy_topic(), "title": title[:180], "message": body[:3500],
+                                                 "priority": prio, "tags": ["chart_with_upwards_trend"]}, timeout=10)
+        return r.status_code < 400
+    except Exception:
+        return False
+
+
 def push(kind: str, title: str, body: str, symbol: str | None = None, signal_id: str | None = None,
          telegram: bool = True) -> dict:
     s = settings.get()
@@ -369,7 +389,9 @@ def push(kind: str, title: str, body: str, symbol: str | None = None, signal_id:
         from . import extras
         quiet = extras.quiet_now(s) and kind not in ("in_zone", "health")
         tg_send(f"{title}\n{body}", silent=quiet, group=extras.group_of(symbol))
-        if kind in ("new_signal", "in_zone", "manage", "cancel", "outcome", "system", "health", "price", "trade") and not quiet:
+        if s.get("ntfy_push") and not quiet:
+            ntfy_send(title, body, kind)
+        if kind in ("new_signal", "in_zone", "manage", "cancel", "outcome", "system", "health", "price", "trade", "skip") and not quiet:
             wa_send(f"{title}\n{body}")
     return item
 

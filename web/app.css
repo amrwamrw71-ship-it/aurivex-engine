@@ -844,3 +844,18 @@ table.corr th:first-child { position: sticky; inset-inline-start: 0; background:
 .ticker { position: relative; }
 .tk-time { position: absolute; inset-inline-end: 10px; bottom: 2px; font-size: 10.5px; pointer-events: none; }
 .tk-empty { padding: 12px 16px; }
+
+/* v1.9.1 — stronger, clearer type and colours everywhere (owner request) */
+:root { --text-2: #3A342B; --text-3: #5A5347; }
+[data-theme="dark"] { --text: #FFFFFF; --text-2: #D6D6DC; --text-3: #AEAEB6; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --text: #FFFFFF; --text-2: #D6D6DC; --text-3: #AEAEB6; } }
+body { font-size: 15.5px; font-weight: 500; line-height: 1.6; }
+.small { font-size: 13.5px; } h2 { font-weight: 800; letter-spacing: 0; } h3 { font-size: 14.5px; font-weight: 700; color: var(--text); }
+.kpi .label, label, .sw-text span, .kpi .sub, .tag { font-weight: 600; }
+.kpi .value { font-weight: 800; }
+.side nav a, .bottom-nav a { font-weight: 600; }
+.btn { font-weight: 700; } .btn.big { padding: 12px 18px; font-size: 15.5px; border-radius: 14px; }
+.btn.danger { background: var(--down); color: #fff; border-color: transparent; }
+.up { color: #19C37D; } .down { color: #FF4D5E; }
+.robot-hero { border: 2px solid var(--line) !important; }
+.robot-hero.is-on { box-shadow: 0 0 0 2px #19C37D inset !important; }

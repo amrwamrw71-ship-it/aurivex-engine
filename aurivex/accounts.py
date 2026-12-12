@@ -51,34 +51,36 @@ CREATE UNIQUE INDEX IF NOT EXISTS ux_exec_client ON exec_log(client_id) WHERE ki
 CREATE INDEX IF NOT EXISTS ix_exec_acc ON exec_log(account_id, ts);
 """
 
-MARKETS = {"forex": "الفوركس", "metal": "الذهب والمعادن", "crypto": "الكريبتو", "meme": "عملات الميم", "prop": "حساب Prop Firm"}
+MARKETS = {"all": "كل الأسواق", "forex": "الفوركس", "metal": "الذهب والمعادن", "crypto": "الكريبتو", "meme": "عملات الميم", "prop": "حساب Prop Firm"}
 # which instrument classes each account market may receive
-MARKET_CLASSES = {"forex": {"forex"}, "metal": {"metal"}, "crypto": {"crypto"}, "meme": {"meme"},
+MARKET_CLASSES = {"all": {"forex", "metal", "index", "commodity", "crypto", "meme", "stock", "etf"}, "forex": {"forex"}, "metal": {"metal"}, "crypto": {"crypto"}, "meme": {"meme"},
                   "prop": {"forex", "metal", "index", "commodity"}}
 
 # status: ready = tested here and works · beta = built and tested against the documented API, waiting for a check
 #         with the owner's own testnet keys · read = can verify and read balances only · planned = not built yet
 #         blocked = will not be built (unsafe or impossible for this user)
 BROKERS = {
-    "paper": {"name": "حساب تجريبي داخلي (Aurivex)", "markets": list(MARKETS), "modes": ["paper"], "status": "ready",
+    "paper": {"name": "حساب تجريبي داخلي (Aurivex)", "markets": ["all", "forex", "metal", "crypto", "meme", "prop"], "classes": None, "modes": ["paper"], "status": "ready",
               "needs": [], "note": "يحاكي الصفقات داخل التطبيق بنفس قواعد السجل المختوم. لا يحتاج أي مفتاح."},
-    "binance_testnet": {"name": "Binance Spot Testnet (أموال وهمية)", "markets": ["crypto", "meme"], "modes": ["testnet"],
+    "binance_testnet": {"name": "Binance Spot Testnet (أموال وهمية)", "hidden": True, "markets": ["crypto", "meme"], "modes": ["testnet"],
                         "status": "beta", "needs": ["api_key", "api_secret"],
                         "note": "مفاتيح من testnet.binance.vision. أوامر حقيقية على شبكة اختبار بأموال وهمية. Spot فقط: شراء ثم بيع، بلا بيع على المكشوف."},
-    "binance": {"name": "Binance (حساب حقيقي)", "markets": ["crypto", "meme"], "modes": ["live"], "status": "read",
+    "binance": {"name": "Binance (حسابك الحقيقي: كريبتو وميم)", "markets": ["all", "crypto", "meme"], "classes": {"crypto", "meme"},
+                "modes": ["live"], "status": "read",
                 "needs": ["api_key", "api_secret"],
                 "note": "قراءة فقط بشكل افتراضي. يُرفض أي مفتاح فيه صلاحية سحب دائماً. التنفيذ الحقيقي فقط إذا فعّل صاحب الحساب «التداول الحقيقي» بنفسه، وبحد 1% و2 صفقات."},
-    "bybit_testnet": {"name": "Bybit Testnet (أموال وهمية)", "markets": ["crypto", "meme"], "modes": ["testnet"], "status": "beta",
+    "bybit_testnet": {"name": "Bybit Testnet (أموال وهمية)", "hidden": True, "markets": ["crypto", "meme"], "modes": ["testnet"], "status": "beta",
                       "needs": ["api_key", "api_secret"],
                       "note": "مفاتيح من testnet.bybit.com (واجهة V5). Spot شراء فقط، والوقف والهدف على نفس الأمر."},
-    "fxpro_ctrader": {"name": "FxPro cTrader (ديمو)", "markets": ["forex", "metal", "prop"], "modes": ["demo"], "status": "planned",
+    "fxpro_ctrader": {"name": "FxPro cTrader (ديمو)", "hidden": True, "markets": ["forex", "metal", "prop"], "modes": ["demo"], "status": "planned",
                       "needs": ["client_id", "client_secret", "account_id"],
                       "note": "يحتاج تسجيل تطبيق في cTrader Open API (مجاني) وموافقة OAuth. يعمل من السحابة بعد ذلك."},
-    "mt5_cloud": {"name": "MT5 سحابي (FxPro / Vantage / أي وسيط MT5)", "markets": ["forex", "metal", "prop"], "modes": ["demo", "live"],
+    "mt5_cloud": {"name": "MetaTrader 5 (أي وسيط: FxPro، Vantage...)", "markets": ["all", "forex", "metal", "crypto", "prop"],
+                  "classes": {"forex", "metal", "index", "commodity", "crypto", "stock"}, "modes": ["live", "demo"],
                   "status": "beta", "needs": ["metaapi_token", "login", "password", "server"],
                   "note": "يعمل من السحابة بلا MT5 على جهازك، عبر خدمة MetaApi (سجّل في app.metaapi.cloud وانسخ Token). "
                           "اكتب رقم حساب MT5 وكلمة مروره الرئيسية والسيرفر كما في رسالة الوسيط. MetaApi خدمة خارجية قد تطلب اشتراكاً بعد الفترة المجانية؛ لا تدفع شيئاً دون قرارك."},
-    "mt5": {"name": "MetaTrader 5 على الكمبيوتر (FxPro / Vantage ديمو)", "markets": ["forex", "metal", "prop"], "modes": ["demo"], "status": "planned",
+    "mt5": {"name": "MetaTrader 5 على الكمبيوتر (FxPro / Vantage ديمو)", "hidden": True, "markets": ["forex", "metal", "prop"], "modes": ["demo"], "status": "planned",
             "needs": ["login", "password", "server"],
             "note": "مكتبة MT5 الرسمية تعمل على ويندوز فقط ومع برنامج MT5 مفتوح، أي من الكمبيوتر وليس من السحابة."},
     "dex_wallet": {"name": "محفظة / منصة لامركزية (DEX)", "markets": ["meme"], "modes": ["live"], "status": "blocked",
@@ -506,7 +508,8 @@ def _execute(a: dict, sig: dict) -> dict:
     sid = sig["id"]
     why = _auto_blocker(a)
     inst = INSTRUMENT_MAP.get(sig["symbol"])
-    if not why and (not inst or inst.asset_class not in MARKET_CLASSES[a["market"]]):
+    allowed = MARKET_CLASSES.get(a["market"], set()) & (BROKERS.get(a["broker"], {}).get("classes") or MARKET_CLASSES["all"])
+    if not why and (not inst or inst.asset_class not in allowed):
         why = "الإشارة ليست من سوق هذا الحساب."
     if not why:
         why = risk_check(a, sig)
@@ -586,6 +589,9 @@ def on_signal(sig: dict) -> list[dict]:
     out = []
     if not executes_here():
         return out
+    from . import settings as _settings
+    if not _settings.get().get("robot_on", True):
+        return out   # the robot is stopped from the app: signals still arrive, nothing is executed
     try:
         init()
         for r in db.q("SELECT * FROM broker_accounts WHERE auto_on=1 AND signals_on=1"):
@@ -611,7 +617,7 @@ def _skip_notice(sig: dict, rows: list[dict]) -> None:
         for o in rows[:8]:
             lines.append(f"• «{o.get('name', o['account'])}»: {o.get('skipped') or o.get('error')}")
         lines += ["", "الحماية تعمل كما ضبطتها. تغيّرها من «الحسابات ← التفاصيل ← إعدادات المخاطرة»."]
-        notify.push("trade", f"⏭️ لم يدخل الروبوت | {name}", "\n".join(lines), sig["symbol"], sig.get("id"))
+        notify.push("skip", f"⏭️ لم يدخل الروبوت | {name}", "\n".join(lines), sig["symbol"], sig.get("id"))
     except Exception:
         log.warning("skip notice failed", exc_info=True)
 
@@ -693,7 +699,11 @@ def _sync_one(a: dict) -> int:
     if hasattr(conn, "manage"):
         for note in conn.manage(opens):
             _log(a["id"], "manage", None, True, note)
-            notify_safe(f"🛡️ إدارة الصفقة | {a['name']}", note)
+            try:
+                from . import notify as _n
+                _n.push("trade", f"🛡️ إدارة الصفقة | {a['name']}", note)
+            except Exception:
+                log.warning("manage notice failed", exc_info=True)
     for hit in conn.sync(opens):
         p = next(x for x in opens if x["id"] == hit["id"])
         if hit.get("price") is None:   # stop/target cancelled by hand at the exchange
