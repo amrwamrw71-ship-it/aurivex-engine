@@ -51,7 +51,8 @@ def write_ini(db_path: str, out: str) -> int:
     a = accs[0]
     with open(out, "w", encoding="utf-16") as fh:
         fh.write("[Common]\n" f"Login={a['login']}\n" f"Password={a['password']}\n" f"Server={a['server']}\n"
-                 "KeepPrivate=1\nNewsEnable=0\nCertInstall=1\n[Experts]\nAllowLiveTrading=1\nEnabled=1\nAccount=0\nProfile=0\n")
+                 "KeepPrivate=1\nNewsEnable=0\nCertInstall=1\n[Experts]\nAllowLiveTrading=1\nAllowDllImport=0\nEnabled=1\nAccount=0\nProfile=0\n"
+                 "[StartUp]\nExpert=AurivexBridge\nSymbol=EURUSD\nPeriod=H1\n")
     return 0
 
 

@@ -22,23 +22,31 @@ jobs:
           Start-Sleep -Seconds 20
           Get-ChildItem "C:\Program Files\MetaTrader 5" -ErrorAction SilentlyContinue | Select-Object -First 5 | ForEach-Object { $_.Name }
       - run: pip install -q MetaTrader5 -r requirements-cloud.txt
-      - name: Start the terminal logged in (startup file on the runner disk only)
+      - name: Compile the Aurivex bridge EA (file bridge, no Python IPC)
+        shell: pwsh
+        run: |
+          $root = "C:\Program Files\MetaTrader 5"
+          New-Item -ItemType Directory -Force "$root\MQL5\Experts" | Out-Null
+          Copy-Item "deploy\mt5-bridge\AurivexBridge.mq5" "$root\MQL5\Experts\AurivexBridge.mq5"
+          Start-Process "$root\metaeditor64.exe" -ArgumentList '/portable','/compile:"MQL5\Experts\AurivexBridge.mq5"','/log:"MQL5\Experts\compile.log"' -WorkingDirectory $root -Wait
+          Get-Content "$root\MQL5\Experts\compile.log" -Encoding Unicode -ErrorAction SilentlyContinue | Select-String "result|error" | Select-Object -Last 3
+          "ex5: " + (Test-Path "$root\MQL5\Experts\AurivexBridge.ex5")
+      - name: Start the terminal logged in with the EA (startup file on the runner disk only)
         shell: pwsh
         env:
           STATE_KEY: ${{ secrets.STATE_KEY }}
           PYTHONPATH: ${{ github.workspace }}
           PYTHONIOENCODING: utf-8
         run: |
-          $t = "C:\Program Files\MetaTrader 5\terminal64.exe"
-          "MT5_PATH=$t" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          $root = "C:\Program Files\MetaTrader 5"
           python -m aurivex.vault unpack state work | Out-Null
           python -m aurivex.mt5bridge ini work/aurivex-cloud.db "$env:RUNNER_TEMP\login.ini"
-          Start-Process $t -ArgumentList "/config:$env:RUNNER_TEMP\login.ini"
-          Start-Sleep -Seconds 90
-          Get-Process terminal64 -ErrorAction SilentlyContinue | Select-Object Id, Responding
-      - name: Attach Aurivex to the terminal
-        shell: pwsh
-        env:
-          PYTHONPATH: ${{ github.workspace }}
-          PYTHONIOENCODING: utf-8
-        run: python -m aurivex.mt5bridge attach "$env:MT5_PATH"
+          Start-Process "$root\terminal64.exe" -ArgumentList '/portable',"/config:$env:RUNNER_TEMP\login.ini" -WorkingDirectory $root
+          $f = "$env:APPDATA\MetaQuotes\Terminal\Common\Files\aurivex_status.txt"
+          foreach ($i in 1..24) { Start-Sleep -Seconds 10; if (Test-Path $f) { break } }
+          if (Test-Path $f) {
+            $line = (Get-Content $f -TotalCount 1)
+            $c = ($line -split ";" | Where-Object { $_ -match "^(connected|trade_allowed|currency|positions)=" }) -join " "
+            "BRIDGE STATUS: $c"
+            if ($line -match "login=0") { "BRIDGE: terminal up but NOT logged in" } else { "BRIDGE: logged in" }
+          } else { "BRIDGE: no status file (EA did not start)" }
