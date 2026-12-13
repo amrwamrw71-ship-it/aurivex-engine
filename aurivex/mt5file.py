@@ -108,6 +108,7 @@ class FileBridgeConnector:
     """MT5 account through the bridge EA. Positions are found by their comment = Aurivex client id."""
     MAX_SPREAD_OF_STOP = 0.25
     MAX_MIN_LOT_OVERRISK = 2.0
+    TICK_WAITS = 8
     MAX_PRICE_GAP = 0.015   # broker price vs signal price: a bigger gap means another contract/scale (e.g. SHIB x1000)
     STALE = 30          # seconds: an older status file means the terminal/EA is not running
 
@@ -167,6 +168,12 @@ class FileBridgeConnector:
         if spec.get("ok") != "1":
             return {"error": f"لم أجد الرمز {sym} عند الوسيط ({spec.get('_err') or spec.get('msg', '')}). إن كان اسمه مختلفاً اكتب اللاحقة في الربط."}
         bid, ask = _f(spec.get("bid")), _f(spec.get("ask"))
+        for _ in range(self.TICK_WAITS):       # a symbol just added to Market Watch has no price for a moment
+            if bid > 0 and ask > 0:
+                break
+            self.b.sleep(1.5)
+            spec = self.b.call("SPEC", sym)
+            bid, ask = _f(spec.get("bid")), _f(spec.get("ask"))
         if bid <= 0 or ask <= 0:
             return {"error": "لا يوجد سعر حي من الوسيط الآن (السوق مغلق؟). لا تنفيذ."}
         price = ask if sig["direction"] == 1 else bid
