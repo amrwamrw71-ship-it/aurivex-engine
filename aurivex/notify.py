@@ -595,7 +595,7 @@ _poll_stop = threading.Event()
 HELP = ("أوامر Aurivex من جوالك:\n"
         "• الذهب • الفوركس • الكريبتو • الميم • المؤشرات: رصد المجموعة\n"
         "• إشارات: الإشارات النشطة الآن\n• تقرير: الأداء والسجل المختوم\n"
-        "• تشغيل / إيقاف: الماسح\n• حالة: هل المحرك يعمل؟\n"
+        "• تشغيل / إيقاف: الماسح\n• حالة: هل المحرك يعمل؟\n• رمز الجوال: رمز التطبيق لتعطيه لصديقك (لك فقط)\n"
         "يعمل من السحابة حتى والكمبيوتر مغلق (الرد قد يتأخر حتى 5 دقائق).")
 GROUP_WORDS = {"الذهب": "gold", "ذهب": "gold", "gold": "gold", "الفوركس": "forex", "فوركس": "forex", "forex": "forex",
                "الكريبتو": "crypto", "كريبتو": "crypto", "crypto": "crypto", "الميم": "meme", "ميم": "meme", "meme": "meme",
@@ -643,6 +643,14 @@ def _handle(chat_id, name: str, text: str) -> None:
     elif t in ("إيقاف", "ايقاف", "وقف", "off"):
         settings.update({"scanner_on": False})
         tg_send("⏸ أوقفت الماسح. لن تصلك إشارات جديدة حتى ترسل «تشغيل».", chat_id)
+    elif t.replace("ـ", "") in ("رمز الجوال", "رمز التطبيق", "phone code"):
+        # the owner (the first phone paired with the bot) gets the phone-app code to give his friend; no PC needed
+        if c["chats"] and str(c["chats"][0]["id"]) == str(chat_id):
+            from . import feed
+            tg_send("رمز تطبيق الجوال (لك ولصديقك فقط):\n" + feed.phone_code() +
+                    "\n\nأعطه لصديقك ليكتبه مرة واحدة في تطبيق Aurivex على جواله. لا تنشره لأي شخص آخر.", chat_id)
+        else:
+            tg_send("هذا الأمر لصاحب التطبيق فقط. اطلب الرمز منه.", chat_id)
     elif t in ("حالة", "status"):
         sc = engine.state["scan"]
         on = settings.get()["scanner_on"]

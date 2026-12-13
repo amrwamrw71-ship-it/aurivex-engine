@@ -820,6 +820,7 @@
         <label class="sw-row"><span class="sw-text"><b>قفل بالبصمة</b><span>يطلب بصمتك أو رمز الجوال عند فتح Aurivex</span></span>
           <button type="button" role="switch" class="sw ${P.lockOn() ? "on" : ""}" id="phLock"><i></i></button></label>
         ${P.update().newer ? `<p><b class="up">يوجد إصدار أحدث (${P.update().latest}).</b> ${P.update().url ? `<a class="btn sm primary" href="${P.update().url}">تنزيل التحديث</a>` : "افتح Aurivex على الكمبيوتر ليظهر رابط التحديث."}</p>` : `<p class="small muted">الإصدار ${P.update().version} (الأحدث).</p>`}
+        ${P.code && P.code() ? `<div class="pair"><span class="muted">رمز الجوال لصديقك</span><b class="num" style="font-size:15px;letter-spacing:0">${esc(P.code())}</b><button class="btn sm" id="phCode">نسخ</button></div>` : ""}
         ${P.people().length > 1 ? `<div class="row"><span>هذا الجوال لـ: <b>${esc(P.person().display || P.person().username || "")}</b> ${P.isOwner() ? "(صاحب التطبيق)" : ""}</span><button class="btn sm" id="phWho">تغيير</button></div>` : ""}
         <p class="small muted">كل الشاشات والأزرار هنا نفسها التي على الكمبيوتر. ويدجت Aurivex: اضغط مطولاً على الشاشة الرئيسية للجوال ← الأدوات ← Aurivex.</p>`;
       v.querySelector(".control").prepend(box);
@@ -829,6 +830,7 @@
       $("#phRefresh").onclick = async () => { await P.refresh(); toast("تم التحديث"); route(); };
       $("#phUnpair").onclick = () => { if (confirm("فك ربط هذا الجوال؟")) P.unpair(); };
       if ($("#phWho")) $("#phWho").onclick = () => P.choosePerson();
+      if ($("#phCode")) $("#phCode").onclick = async () => { try { await navigator.clipboard.writeText(P.code()); toast("نُسخ الرمز: أرسله لصديقك فقط"); } catch (_) { toast(P.code(), 8000); } };
       v.querySelectorAll("#appPanel, #renderForm").forEach((x) => x.closest("section") && x.closest("section").classList.add("hidden"));
     }
     const apBox = P ? null : $("#appPanel");
