@@ -215,19 +215,26 @@ def _mean_shrunk(total: float, n: int, base: float, k: float = PRIOR) -> float:
     return (total + k * base) / (n + k)
 
 
+SOURCE_WEIGHT = {"live": 3.0, "shadow": 2.0, "replay": 1.0}   # today's real market counts more than old history
+
+
+def _w(s: dict) -> float:
+    return SOURCE_WEIGHT.get(s.get("source"), 1.0)
+
+
 def _lifts(samples: list[dict]) -> dict:
-    """{agent: (lift_in_R, n_plus, n_minus)} for one group of samples."""
+    """{agent: (lift_in_R, n_plus, n_minus)} for one group of samples (live and shadow trades weigh more)."""
     if not samples:
         return {}
-    base = sum(s["r"] for s in samples) / len(samples)
+    base = sum(_w(s) * s["r"] for s in samples) / sum(_w(s) for s in samples)
     out = {}
     for a in LEARNABLE:
-        plus = [s["r"] for s in samples if s["votes"].get(a) == 1]
-        minus = [s["r"] for s in samples if s["votes"].get(a) == -1]
+        plus = [s for s in samples if s["votes"].get(a) == 1]
+        minus = [s for s in samples if s["votes"].get(a) == -1]
         if not plus and not minus:
             continue
-        mp = _mean_shrunk(sum(plus), len(plus), base)
-        mm = _mean_shrunk(sum(minus), len(minus), base)
+        mp = _mean_shrunk(sum(_w(s) * s["r"] for s in plus), sum(_w(s) for s in plus), base)
+        mm = _mean_shrunk(sum(_w(s) * s["r"] for s in minus), sum(_w(s) for s in minus), base)
         out[a] = (mp - mm, len(plus), len(minus))
     return out
 
@@ -274,7 +281,7 @@ def top_half_r(samples: list[dict], w: dict) -> float:
         return 0.0
     ranked = sorted(samples, key=lambda s: _score(s, w), reverse=True)
     top = ranked[: max(1, len(ranked) // 2)]
-    return sum(s["r"] for s in top) / len(top)
+    return sum(_w(s) * s["r"] for s in top) / sum(_w(s) for s in top)
 
 
 def _step(old: dict, new: dict) -> dict:
