@@ -791,9 +791,10 @@
         confirm_entry: exp === "new", quiet: { on: exp === "new" } };
       try {
         await saveSettings(acct);
-        if (window.AurivexPhone) { window.AurivexPhone.setGroups(markets); await saveSettings(common); }
+        const friend = window.AurivexPhone && window.AurivexPhone.isOwner && !window.AurivexPhone.isOwner();
+        if (window.AurivexPhone) { window.AurivexPhone.setGroups(markets); if (!friend) await saveSettings(common); }
         else await saveSettings({ ...common, groups: Object.fromEntries(["gold", "forex", "crypto", "meme", "indices"].map((k) => [k, markets.includes(k)])) });
-        try { await saveSettings({ profile: { risk, exp } }); } catch (_) {}
+        if (!friend) { try { await saveSettings({ profile: { risk, exp } }); } catch (_) {} }
         toast("طُبّق ملفك: " + { safe: "محافظ", balanced: "متوازن", bold: "جريء" }[risk] + "، " + styles.length + " أسلوب، " + markets.length + " أسواق", 4000);
       } catch (err) { toast(err.message, 5000); }
     };
