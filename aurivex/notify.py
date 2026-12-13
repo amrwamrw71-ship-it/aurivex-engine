@@ -657,7 +657,9 @@ def _handle(chat_id, name: str, text: str) -> None:
         tg_send(f"المحرك يعمل ✅\nالماسح: {'يعمل' if on else 'متوقف'}\n"
                 f"آخر مسح: {time.strftime('%H:%M', time.gmtime(sc['last_cycle'])) + ' UTC' if sc['last_cycle'] else 'لم يكتمل بعد'}", chat_id)
     else:
-        tg_send("لم أفهم. " + HELP, chat_id)
+        from . import claudelink   # the owner's free text goes to Claude (answered on its next cloud run)
+        if not claudelink.receive(chat_id, text):
+            tg_send("لم أفهم. " + HELP, chat_id)
 
 
 def _poll_loop() -> None:

@@ -1,0 +1,138 @@
+"""Talk to Claude from the phone while the PC is off.
+
+The owner writes to the Telegram bot (any text that is not a command). The cloud engine stores it, seals it
+for Claude with Claude's PUBLIC key (state/claude_inbox.enc: only Claude's private key, kept outside the
+repo, opens it), and replies "received". Claude's scheduled run (every ~4 hours) reads the inbox, does the
+work and writes its answer sealed with the ENGINE's public key (state/claude_reply.enc). The engine opens
+it with its private key (kept only inside the encrypted cloud database) and sends it to the owner on
+Telegram and WhatsApp. The engine repo is public, so everything on the way is encrypted.
+
+Only the owner's chat (the first phone paired with the bot) can reach Claude."""
+from __future__ import annotations
+
+import base64
+import json
+import os
+import time
+from pathlib import Path
+
+from cryptography.fernet import Fernet
+from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.asymmetric import padding, rsa
+
+CLAUDE_PUBLIC_PEM = b"""-----BEGIN PUBLIC KEY-----
+MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAouLviIAQO6H1AgSEE3lP
+CD6v9gtzvXboHaAnMJAwOF5VMV+AlHPQNI/hZLZ6ttxG1jFOodgzAWcOreOuf7zX
+tPVMbVuJXEEQnfA8xwGWBQS8VKHPpXDR1WUJxpCwEOHqpQwUPwORFzrxTUdjdi+7
+16JvMByJb07Y2wbkbuwgGpo45BHlYNDBKPJ6z0ziDK/D2nPmSXT3tDs3I2tdVVJe
+kU7Ojnl44egfYm19y+/NaqAelspSAe8q01Z+qEorww7QZ5oTzK8MoezYfK92Vfnu
+1N9zQTM05N40vm9nkOD41e9HdNb4b3cRHkV104edDTHG8ZHZUNyd6TY1ip3MBeRG
+nrRQsL50d3GJ2OA4oosDt0UhNcW2a1dakEHEEpatZq/e+fYzMM/sS19OSLUg7qSO
+3GezH1xdiy6MCZNeArxIN8MXfD9B06Bxl3Bss42zvVR1Be1VlQPDZGhbnxfh1SSx
+9HjggYqWfhjoU9tpkViM9/fA4Fh5dc9u4mjL6aFjqZT3AgMBAAE=
+-----END PUBLIC KEY-----
+"""
+INBOX, REPLY, ENGINE_PUB = "claude_inbox.enc", "claude_reply.enc", "engine_public.pem"
+_OAEP = padding.OAEP(mgf=padding.MGF1(algorithm=hashes.SHA256()), algorithm=hashes.SHA256(), label=None)
+
+
+def seal(obj, public_pem: bytes) -> bytes:
+    """Hybrid encryption: a fresh Fernet key, itself encrypted with the RSA public key."""
+    pub = serialization.load_pem_public_key(public_pem)
+    k = Fernet.generate_key()
+    return json.dumps({"k": base64.b64encode(pub.encrypt(k, _OAEP)).decode(),
+                       "d": Fernet(k).encrypt(json.dumps(obj, ensure_ascii=False).encode()).decode()}).encode()
+
+
+def open_sealed(blob: bytes, private_pem: bytes):
+    priv = serialization.load_pem_private_key(private_pem, password=None)
+    w = json.loads(blob)
+    k = priv.decrypt(base64.b64decode(w["k"]), _OAEP)
+    return json.loads(Fernet(k).decrypt(w["d"].encode()))
+
+
+def _engine_keys() -> tuple[bytes, bytes]:
+    from . import db
+    kp = db.kv_get("claude_link_keys") or {}
+    if not kp.get("private"):
+        key = rsa.generate_private_key(public_exponent=65537, key_size=3072)
+        kp = {"private": key.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8,
+                                           serialization.NoEncryption()).decode(),
+              "public": key.public_key().public_bytes(serialization.Encoding.PEM,
+                                                       serialization.PublicFormat.SubjectPublicKeyInfo).decode()}
+        db.kv_set("claude_link_keys", kp)
+    return kp["private"].encode(), kp["public"].encode()
+
+
+def is_owner(chat_id) -> bool:
+    from . import notify
+    chats = notify.tg_config()["chats"]
+    return bool(chats) and str(chats[0]["id"]) == str(chat_id)
+
+
+def receive(chat_id, text: str) -> bool:
+    """Telegram: keep the owner's free text for Claude. Returns True when it was taken."""
+    from . import clock, db, notify
+    if not is_owner(chat_id) or not text.strip():
+        return False
+    box = db.kv_get("claude_inbox", []) or []
+    nid = (max((m["id"] for m in box), default=0) + 1)
+    box.append({"id": nid, "ts": clock.now(), "text": text.strip()[:2000]})
+    db.kv_set("claude_inbox", box[-50:])
+    notify.tg_send("📨 وصلت رسالتك إلى Claude. سيرد عليك هنا وعلى الواتساب خلال 4 ساعات تقريباً "
+                   "(Claude يعمل في السحابة على دورات، وليس فورياً).", chat_id)
+    return True
+
+
+def sync(state_dir: str) -> bool:
+    """Cloud round: publish the sealed inbox + engine public key, deliver Claude's new replies. True if files changed."""
+    from . import db, notify
+    sd = Path(state_dir)
+    changed = False
+    _, pub = _engine_keys()
+    if not (sd / ENGINE_PUB).exists() or (sd / ENGINE_PUB).read_bytes() != pub:
+        (sd / ENGINE_PUB).write_bytes(pub)
+        changed = True
+    box = db.kv_get("claude_inbox", []) or []
+    mark = json.dumps([m["id"] for m in box])
+    if box and db.kv_get("claude_inbox_published") != mark:
+        (sd / INBOX).write_bytes(seal({"messages": box, "at": time.time()}, CLAUDE_PUBLIC_PEM))
+        db.kv_set("claude_inbox_published", mark)
+        changed = True
+    if (sd / REPLY).exists():
+        try:
+            priv, _ = _engine_keys()
+            replies = open_sealed((sd / REPLY).read_bytes(), priv).get("replies", [])
+        except Exception:
+            replies = []
+        done = set(db.kv_get("claude_replies_sent", []) or [])
+        chats = notify.tg_config()["chats"]
+        for r in replies:
+            if r.get("id") in done or not r.get("text"):
+                continue
+            text = "🤖 Claude:\n" + str(r["text"])[:3500]
+            if chats:
+                notify.tg_send(text, chats[0]["id"])
+            notify.wa_send(text[:1400])
+            done.add(r["id"])
+        db.kv_set("claude_replies_sent", sorted(done)[-200:])
+    return changed
+
+
+def claude_read(state_dir: str, private_pem_path: str) -> dict:
+    """Claude's side: open the inbox."""
+    return open_sealed((Path(state_dir) / INBOX).read_bytes(), Path(private_pem_path).read_bytes())
+
+
+def claude_reply(state_dir: str, replies: list[dict]) -> None:
+    """Claude's side: seal replies [{id, text}] for the engine. ids must be new, unique strings."""
+    pub = (Path(state_dir) / ENGINE_PUB).read_bytes()
+    (Path(state_dir) / REPLY).write_bytes(seal({"replies": replies, "at": time.time()}, pub))
+
+
+if __name__ == "__main__":   # python -m aurivex.claudelink read <state_dir> <private.pem> | reply <state_dir> <json>
+    import sys
+    if sys.argv[1] == "read":
+        print(json.dumps(claude_read(sys.argv[2], sys.argv[3]), ensure_ascii=False, indent=1))
+    elif sys.argv[1] == "reply":
+        claude_reply(sys.argv[2], json.loads(sys.argv[3]))

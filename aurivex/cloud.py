@@ -200,6 +200,13 @@ def run(cloud_dir: str) -> int:
     db.conn().execute("PRAGMA wal_checkpoint(TRUNCATE)")
     changed = _digest() != before or learned
     state_dir = os.environ.get("AURIVEX_STATE_DIR")
+    if state_dir:
+        try:
+            from . import claudelink   # owner <-> Claude messages, sealed both ways
+            if claudelink.sync(state_dir):
+                changed = True
+        except Exception:
+            log.warning("claude link failed", exc_info=True)
     if state_dir and learned:
         try:   # public, non-private summary (no symbols, balances or accounts) so the owner can see it ran
             from . import learning
