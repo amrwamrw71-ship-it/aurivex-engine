@@ -1,0 +1,27 @@
+name: Robot diagnosis
+# Why the robot did or did not trade: settings, validated strategies, rejected candidates by reason, exec log.
+# Aggregates only: no money, no account numbers.
+on:
+  workflow_dispatch:
+    inputs:
+      hours:
+        default: "48"
+permissions:
+  contents: read
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q -r requirements-cloud.txt
+      - env:
+          PYTHONPATH: ${{ github.workspace }}
+          STATE_KEY: ${{ secrets.STATE_KEY }}
+          PYTHONIOENCODING: utf-8
+        run: |
+          python -m aurivex.vault unpack state work > /dev/null
+          AURIVEX_DB=work/aurivex-cloud.db python -m aurivex.diag "${{ inputs.hours }}"

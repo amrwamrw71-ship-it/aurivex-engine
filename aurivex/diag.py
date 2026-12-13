@@ -1,0 +1,61 @@
+"""Why did the robot (not) trade? Aggregates only (no money, no account numbers): python -m aurivex.diag [hours]"""
+from __future__ import annotations
+
+import collections
+import json
+import sys
+import time
+
+
+def main(hours: float = 48) -> int:
+    from . import accounts, db, settings
+    from .config import INSTRUMENT_MAP
+    db.init(); accounts.init()
+    since = time.time() - hours * 3600
+    s = settings.get()
+    print("== settings")
+    print({k: s.get(k) for k in ("scanner_on", "robot_on", "min_grade", "min_quality", "styles", "groups", "profile")})
+    print("enabled symbols:", sorted(settings.enabled_symbols(s)))
+    off = [k for k, v in (s.get("strategies") or {}).items() if not v]
+    print("strategies switched off:", off)
+    print("== validation (passed per symbol/tf)")
+    passed = collections.Counter(); total = collections.Counter(); upd = []
+    for r in db.q("SELECT key, passed, updated_at FROM validations"):
+        k = r["key"].split("|")
+        total[(k[0], k[1])] += 1
+        passed[(k[0], k[1])] += 1 if r["passed"] else 0
+        upd.append(r["updated_at"] or 0)
+    for key in sorted(total):
+        print(f"  {key[0]:8s} {key[1]:4s} passed {passed[key]}/{total[key]}")
+    if upd:
+        print("  validations last updated (h ago): newest", round((time.time() - max(upd)) / 3600, 1), "oldest", round((time.time() - min(upd)) / 3600, 1))
+    print("== signals published since", hours, "h")
+    for r in db.q("SELECT symbol, timeframe, strategy, direction, status, published_at FROM signals WHERE published_at>=? ORDER BY published_at", (since,)):
+        print("  ", time.strftime("%m-%d %H:%M", time.gmtime(r["published_at"])), r["symbol"], r["timeframe"], r["strategy"], r["direction"], r["status"])
+    print("== rejected candidates since", hours, "h, by first blocker")
+    why = collections.Counter(); per = collections.Counter()
+    for r in db.q("SELECT symbol, timeframe, data FROM no_trade WHERE created_at>=?", (since,)):
+        try:
+            d = json.loads(r["data"])
+        except Exception:
+            d = {}
+        b = (d.get("blocked_by") or ["(score too low)"])
+        for x in b[:3]:
+            why[str(x)[:70]] += 1
+        per[(r["symbol"], r["timeframe"])] += 1
+    for k, n in why.most_common(20):
+        print(f"  {n:5d}  {k}")
+    print("  by market:", dict(per.most_common(15)))
+    print("== accounts")
+    for r in db.q("SELECT id, broker, mode, market, status, auto_on, signals_on FROM broker_accounts"):
+        print("  ", dict(r), "classes:", sorted(accounts.MARKET_CLASSES.get(r["market"], [])))
+    print("== exec log since", hours, "h")
+    for r in db.q("SELECT ts, account_id, kind, ok, message FROM exec_log WHERE ts>=? AND kind!='verify' ORDER BY id", (since,)):
+        print("  ", time.strftime("%m-%d %H:%M", time.gmtime(r["ts"])), r["account_id"], r["kind"], r["ok"], (r["message"] or "")[:90])
+    sym_cls = {sym: INSTRUMENT_MAP[sym].asset_class for sym in settings.enabled_symbols(s) if sym in INSTRUMENT_MAP}
+    print("asset classes of enabled:", collections.Counter(sym_cls.values()))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(float(sys.argv[1]) if len(sys.argv) > 1 else 48))
