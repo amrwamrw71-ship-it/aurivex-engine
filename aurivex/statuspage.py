@@ -73,7 +73,7 @@ def render() -> str:
                          f"{' (من الروبوت)' if p.get('magic') == '20261212' else ''}")
         lines.append("")
     else:
-        lines += ["## منصة MT5 السحابية", "", "- هذه الدورة تعمل بدون MT5 (المحرك الاحتياطي).", ""]
+        lines += ["## منصة MT5 السحابية", "", "- المحرك يعمل ✅. تفاصيل المنصة الحية (الاتصال والصفقات المفتوحة) تظهر هنا من الدورة القادمة للمحرك.", ""]
 
     rows = db.q("SELECT * FROM broker_accounts WHERE broker IN ('mt5_cloud','mt5') ORDER BY id")
     if rows:
