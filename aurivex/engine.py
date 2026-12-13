@@ -20,7 +20,7 @@ from . import agents, calendar, learning, clock, config, context, db, ledger, no
 from .config import HIGHER_TF, INSTRUMENT_MAP, INSTRUMENTS
 from .data.market import get_bars, quality
 from .quant.backtest import walk_forward
-from .quant import timemachine
+from .quant import goldfilter, timemachine
 from .quant.features import build
 from .quant.regime import REGIME_AR
 from .strategies import FUNCS, STRATEGIES, candidates
@@ -217,6 +217,13 @@ def evaluate_candidate(symbol: str, tf: str, strategy: str, f: pd.DataFrame, can
         decision["approved"] = decision["approved"] and base["approved"]
         decision["learned"] = learned
         decision["score_before_learning"] = base["score"]
+    gf = goldfilter.check(symbol, strategy, f, cand, bar_time)   # gold: the study's smart filter must agree too
+    if gf is not None:
+        decision["gold_filter"] = gf
+        if not gf["ok"]:
+            decision["approved"] = False
+            decision["blocked_by"] = list(decision.get("blocked_by") or []) + [
+                f"الفلتر الذكي للذهب: فرصة الوصول للهدف {gf['p']:.0%} أقل من {gf['threshold']:.0%}"]
     return {"decision": decision, "rr": rr, "validation": val, "row": row, "direction": d, "news": risk,
             "timemachine": tm}
 

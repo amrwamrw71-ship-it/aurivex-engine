@@ -1,0 +1,23 @@
+name: Train gold smart filter
+# Retrains the win-rate study's gold filter with the same recipe and writes aurivex/data/gold_filter.* ONLY if it
+# reproduces the study's positive untouched 2025-2026 holdout. Public market data only, nothing private.
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  train:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q -r requirements-cloud.txt numba
+      - run: python research/train_gold_filter.py
+      - name: Save the model
+        run: |
+          git config user.name "aurivex-cloud"; git config user.email "aurivex-cloud@users.noreply.github.com"
+          git add aurivex/data/gold_filter.pkl aurivex/data/gold_filter.json
+          git commit -qm "Gold smart filter model" && for i in 1 2 3; do git push -q && break; git pull -q --rebase -X theirs; done
