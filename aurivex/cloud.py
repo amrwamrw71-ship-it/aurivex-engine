@@ -202,7 +202,7 @@ def _digest() -> str:
              json.dumps(db.kv_get("pricewatch_state", {}), sort_keys=True),
              json.dumps(db.kv_get("remote_patch", {}), sort_keys=True), json.dumps(db.kv_get("remote_applied", [])),
              json.dumps(db.kv_get("cloud_coins_ts", 0)), json.dumps(db.kv_get("dynamic_coins", []), sort_keys=True),
-             json.dumps(db.kv_get("whatsapp", {}), sort_keys=True),
+             json.dumps(db.kv_get("whatsapp", {}), sort_keys=True), json.dumps(db.kv_get("wa_retry", []), sort_keys=True),
              json.dumps(db.kv_get("cloud_tg_chats", []), sort_keys=True), _acc_digest(), json.dumps(db.kv_get("phone_tg_info", {}), sort_keys=True), json.dumps((db.kv_get("telegram", {}) or {}).get("offset", 0))]
     return hashlib.sha1("|".join(parts).encode()).hexdigest()
 
@@ -258,6 +258,11 @@ def run(cloud_dir: str) -> int:
             print(f"scan failed {sym} {tf}: {type(e).__name__}")
     pricewatch.check_once()
     _owner_note()
+    try:
+        from . import notify
+        notify.wa_flush()   # WhatsApp messages refused earlier (rate limits) go out now
+    except Exception:
+        log.warning("whatsapp retry failed", exc_info=True)
     learned = False
     try:
         from . import learning   # once a day: the agents grade each other and re-weight themselves

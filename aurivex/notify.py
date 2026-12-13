@@ -326,6 +326,60 @@ def _digits(phone: str) -> str:
     return "".join(ch for ch in (phone or "") if ch.isdigit())
 
 
+def _wa_one(phone: dict, text: str) -> bool:
+    try:
+        r = httpx.get("https://api.callmebot.com/whatsapp.php",
+                      params={"phone": phone["phone"], "text": text[:1500], "apikey": phone["apikey"]}, timeout=20)
+        ok = r.status_code == 200 and "error" not in r.text.lower()[:300]
+    except Exception as e:
+        ok, r = False, None
+        DELIVERY["wa_error"] = type(e).__name__
+    if ok:
+        DELIVERY["wa_ok"] = clock.now()
+    else:
+        DELIVERY.update(wa_fail=clock.now(), wa_error=(r.text[:120] if r is not None else DELIVERY["wa_error"]))
+    return ok
+
+
+WA_RETRY_KEY = "wa_retry"
+WA_RETRY_MAX, WA_RETRY_HOURS = 30, 24
+
+
+def _wa_queue(phone: str, text: str) -> None:
+    """WhatsApp is the owner's only channel while travelling: a message refused now (CallMeBot rate limits) is
+    kept and retried on the next rounds for up to a day."""
+    q = db.kv_get(WA_RETRY_KEY, []) or []
+    q.append({"phone": phone, "text": text, "ts": clock.now(), "tries": 1})
+    db.kv_set(WA_RETRY_KEY, q[-WA_RETRY_MAX:])
+
+
+def wa_flush(limit: int = 5, pause: float = 2.0) -> int:
+    """Retry queued WhatsApp messages (oldest first, a few per round, spaced out). Returns how many went out."""
+    from .config import PREVIEW
+    c = wa_config()
+    q = [m for m in (db.kv_get(WA_RETRY_KEY, []) or []) if clock.now() - m["ts"] < WA_RETRY_HOURS * 3600]
+    if PREVIEW or not c["enabled"] or not q:
+        db.kv_set(WA_RETRY_KEY, q)
+        return 0
+    phones = {_digits(p["phone"]): p for p in c["phones"]}
+    keep, sent = [], 0
+    for i, m in enumerate(q):
+        p = phones.get(_digits(m["phone"]))
+        if not p:
+            continue
+        if i >= limit:
+            keep.append(m)
+            continue
+        if i:
+            time.sleep(pause)
+        if _wa_one(p, m["text"]):
+            sent += 1
+        else:
+            keep.append({**m, "tries": m.get("tries", 1) + 1})
+    db.kv_set(WA_RETRY_KEY, keep)
+    return sent
+
+
 def wa_send(text: str, only_phone: str | None = None) -> int:
     from .config import PREVIEW
     c = wa_config()
@@ -335,18 +389,10 @@ def wa_send(text: str, only_phone: str | None = None) -> int:
     for p in c["phones"]:
         if only_phone and _digits(p["phone"]) != _digits(only_phone):
             continue
-        try:
-            r = httpx.get("https://api.callmebot.com/whatsapp.php",
-                          params={"phone": p["phone"], "text": text[:1500], "apikey": p["apikey"]}, timeout=20)
-            ok = r.status_code == 200 and "error" not in r.text.lower()[:300]
-        except Exception as e:
-            ok, r = False, None
-            DELIVERY["wa_error"] = type(e).__name__
-        if ok:
+        if _wa_one(p, text):
             sent += 1
-            DELIVERY["wa_ok"] = clock.now()
         else:
-            DELIVERY.update(wa_fail=clock.now(), wa_error=DELIVERY["wa_error"] or (r.text[:120] if r is not None else ""))
+            _wa_queue(p["phone"], text)
     return sent
 
 
