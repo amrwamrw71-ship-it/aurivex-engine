@@ -9,11 +9,11 @@
    "symbols": 3
   },
   "Forex": {
-   "open": 0,
+   "open": 5,
    "symbols": 41
   },
   "Indexes": {
-   "open": 0,
+   "open": 2,
    "symbols": 32
   },
   "Local": {
@@ -33,13 +33,15 @@
    "symbols": 13
   }
  },
- "open_now": 57,
+ "open_now": 64,
  "open_symbols": [
   "AAVE",
   "ADA",
   "APT",
   "AR",
   "ATOM",
+  "AUDUSD",
+  "AUS200",
   "AVAX",
   "AXS",
   "BCH",
@@ -57,9 +59,12 @@
   "ETC",
   "ETH",
   "ETHUSD",
+  "EURUSD",
   "FET",
   "FIL",
   "FTT",
+  "GBPUSD",
+  "HK50",
   "ICP",
   "IMXM",
   "INJ",
@@ -81,6 +86,8 @@
   "TRUMP",
   "TRX",
   "UNIS",
+  "USDCAD",
+  "USDCHF",
   "VOL_10",
   "VOL_100",
   "VOL_20",
@@ -108,7 +115,7 @@
   },
   "AUDUSD": {
    "broker": "AUDUSD",
-   "open": false
+   "open": true
   },
   "AVAXUSD": {
    "broker": "AVAX",
@@ -144,7 +151,7 @@
   },
   "EURUSD": {
    "broker": "EURUSD",
-   "open": false
+   "open": true
   },
   "FLOKIUSD": {
    "broker": null,
@@ -156,7 +163,7 @@
   },
   "GBPUSD": {
    "broker": "GBPUSD",
-   "open": false
+   "open": true
   },
   "GER40": {
    "broker": "DE30",
@@ -208,11 +215,11 @@
   },
   "USDCAD": {
    "broker": "USDCAD",
-   "open": false
+   "open": true
   },
   "USDCHF": {
    "broker": "USDCHF",
-   "open": false
+   "open": true
   },
   "USDJPY": {
    "broker": "USDJPY",
@@ -240,5 +247,5 @@
   }
  },
  "total": 357,
- "updated": 1797198238
+ "updated": 1797201839
 }
