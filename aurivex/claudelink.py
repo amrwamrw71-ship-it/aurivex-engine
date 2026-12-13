@@ -115,6 +115,15 @@ def sync(state_dir: str) -> bool:
         for r in replies:
             if r.get("id") in done:
                 continue
+            if r.get("action") == "set_tg_token" and r.get("token"):   # token reached Claude privately; sealed here
+                res = notify.tg_set_token(str(r["token"]).strip())
+                notify.wa_send("🤖 Claude: " + ("تم ربط بوت تيليجرام ✅" if res.get("ok") else
+                               "لم يقبل تيليجرام هذا المفتاح. انسخه كاملاً من BotFather وأرسله مرة أخرى."))
+                if res.get("ok"):
+                    r = {**r, "action": "send_pair_code"}
+                else:
+                    done.add(r["id"])
+                    continue
             if r.get("action") == "send_pair_code":   # WhatsApp only: the code never touches the public repo
                 c = notify.tg_config()
                 if c.get("token"):
@@ -140,7 +149,11 @@ def health() -> dict:
     """Private delivery status for Claude (sealed): is Telegram/WhatsApp set up and working? No secrets."""
     from . import notify
     c, w = notify.tg_config(), notify.wa_config()
-    d = notify.DELIVERY
+    from . import db
+    last = db.kv_get("delivery_last", {}) or {}
+    last.update({k: v for k, v in notify.DELIVERY.items() if v})     # remember results across cloud rounds
+    db.kv_set("delivery_last", last)
+    d = last
     return {"tg_token": bool(c.get("token")), "tg_bot": c.get("bot", ""), "tg_chats": len(c.get("chats") or []),
             "tg_pair_code_set": bool(c.get("pair_code")), "wa_enabled": bool(w.get("enabled")),
             "wa_phones": len(w.get("phones") or []), "tg_ok": d.get("tg_ok"), "tg_fail": d.get("tg_fail"),
