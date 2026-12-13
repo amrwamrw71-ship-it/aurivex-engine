@@ -16,7 +16,8 @@ from pathlib import Path
 
 from .config import INSTRUMENTS
 
-FRESH_TICK = 15 * 60          # a symbol whose last price is older than this is treated as closed
+FRESH_TICK = 15 * 60
+MAX_AGE = 20 * 60             # the engine refreshes the scan every ~10 minutes; older is not trusted          # a symbol whose last price is older than this is treated as closed
 
 
 def catalog(bridge) -> list[dict]:
@@ -89,9 +90,14 @@ def summarize(items: list[dict]) -> dict:
 def offered_open(state_dir: str = "state") -> dict | None:
     """{aurivex_symbol: {'broker': name|None, 'open': bool}} from the last scan, or None if never scanned."""
     try:
-        return json.loads((Path(state_dir) / "broker.json").read_text(encoding="utf-8"))["ours"]
+        d = json.loads((Path(state_dir) / "broker.json").read_text(encoding="utf-8"))
     except Exception:
         return None
+    if time.time() - float(d.get("updated") or 0) > MAX_AGE:
+        # too old to say what is open now (sessions change at the weekly open): keep the broker's names, and let
+        # the live price check decide whether the market is open
+        return {k: {"broker": v.get("broker"), "open": bool(v.get("broker"))} for k, v in d["ours"].items()}
+    return d["ours"]
 
 
 if __name__ == "__main__":

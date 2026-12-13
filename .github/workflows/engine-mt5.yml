@@ -138,8 +138,9 @@ jobs:
             # watchdog: restart the terminal if the bridge stopped writing its status
             age=$(python -c "import os,time; p=r'$AURIVEX_MT5_BRIDGE'+'/aurivex_status.txt'; print(int(time.time()-os.path.getmtime(p)) if os.path.exists(p) else 999)")
             if [ "$age" -gt 60 ]; then echo "MT5 restarted (status ${age}s old)"; pwsh -File "$RUNNER_TEMP/start-mt5.ps1"; sleep 60; fi
-            # hourly: what the broker offers and what is open now (symbol names only, public)
-            if [ $(( ( $(date +%s) - begin ) / 300 % 12 )) = "0" ] || [ ! -f state/broker.json ]; then
+            # every ~10 minutes: what the broker offers and what is open now (symbol names only, public)
+            bage=$(python -c "import json,time; print(int(time.time()-json.load(open('state/broker.json'))['updated']))" 2>/dev/null || echo 99999)
+            if [ "$bage" -gt 540 ]; then
               python -m aurivex.brokerscan "$AURIVEX_MT5_BRIDGE" state/broker.json > /dev/null 2>&1 && git add state/broker.json
             fi
             rm -rf work
