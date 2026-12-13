@@ -144,10 +144,11 @@ jobs:
             if grep -q "changed=true" "$GITHUB_OUTPUT"; then
               python -m aurivex.vault pack state work > /dev/null
               git add -A state
-              if ! git diff --cached --quiet; then
-                git commit -qm "scan"
-                for i in 1 2 3; do git push -q && break; git pull -q --rebase -X theirs || true; done
-              fi
+            fi
+            AURIVEX_DB=work/aurivex-cloud.db python -m aurivex.statuspage STATUS.md > /dev/null 2>&1 && git add STATUS.md
+            if ! git diff --cached --quiet; then
+              git commit -qm "scan"
+              for i in 1 2 3; do git push -q && break; git pull -q --rebase -X theirs || true; done
             fi
             if [ "$handed" = "0" ] && [ $(( $(date +%s) - begin )) -gt $(( 310*60 )) ]; then
               gh workflow run engine-mt5.yml -R "${{ github.repository }}" -f prev_run="${{ github.run_id }}" && handed=1

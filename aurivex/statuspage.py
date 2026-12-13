@@ -1,0 +1,119 @@
+"""STATUS.md: a public, always-fresh page in the engine repo that shows the owner (on his phone, no login) that the
+24/7 engine and the real MT5 link are alive. GitHub renders it at github.com/<owner>/aurivex-engine/blob/main/STATUS.md.
+
+Public repo, so it shows NO money: no balance, no lot size, no profit, no account number, no password, no IP.
+Only: is it running, is MT5 connected, is auto-execution on, how many trades are open (symbol + direction), and the
+robot's last actions in words. Usage: python -m aurivex.statuspage <out.md>  (AURIVEX_DB points at the cloud db)."""
+from __future__ import annotations
+
+import json
+import os
+import sys
+import time
+from datetime import datetime, timedelta, timezone
+
+ADEN = timezone(timedelta(hours=3))
+
+
+def _t(ts) -> str:
+    try:
+        return datetime.fromtimestamp(float(ts), ADEN).strftime("%Y-%m-%d %H:%M")
+    except (TypeError, ValueError, OSError):
+        return "—"
+
+
+def _ago(ts) -> str:
+    try:
+        m = int((time.time() - float(ts)) // 60)
+    except (TypeError, ValueError):
+        return ""
+    if m < 1:
+        return "الآن"
+    if m < 60:
+        return f"قبل {m} دقيقة"
+    h = m // 60
+    return f"قبل {h} ساعة" if h < 48 else f"قبل {h // 24} يوم"
+
+
+def _bridge() -> dict:
+    from . import mt5file
+    d = mt5file.bridge_dir()
+    if not d:
+        return {}
+    st = mt5file.FileBridge(d).status()
+    return st or {}
+
+
+def _clean(msg: str) -> str:
+    """Exec-log words only: drop any number that looks like money/lots and any line break."""
+    import re
+    msg = (msg or "").replace("\n", " ").replace("|", "/")
+    msg = re.sub(r"\$?\d+(\.\d+)?\s*(USC|USD|\$|لوت|وحدة)", "…", msg)
+    return msg[:140]
+
+
+def render() -> str:
+    from . import accounts, db
+    db.init()
+    accounts.init()
+    now = time.time()
+    lines = ["# 🟢 حالة روبوت Aurivex", "",
+             f"آخر تحديث لهذه الصفحة: **{_t(now)}** بتوقيت اليمن/السعودية. تتحدث وحدها كل 5 دقائق تقريباً.", ""]
+    br = _bridge()
+    acc = br.get("account", {})
+    if br:
+        fresh = br.get("age", 1e9) < 60
+        ok = fresh and acc.get("connected") == "1" and acc.get("login") not in (None, "", "0")
+        lines += ["## منصة MT5 السحابية (Headway)", "",
+                  f"- المنصة: {'✅ تعمل ومتصلة بحسابك الحقيقي' if ok else '⚠️ غير متصلة الآن (تُعاد تلقائياً)'}",
+                  f"- التداول الآلي داخل المنصة: {'✅ مسموح' if acc.get('trade_allowed') == '1' else '⛔ غير مسموح'}",
+                  f"- الصفقات المفتوحة الآن على الحساب: **{len(br.get('positions', []))}**"]
+        for p in br.get("positions", [])[:10]:
+            lines.append(f"  - {p.get('symbol')} {'🟢 شراء' if p.get('type') == '0' else '🔴 بيع'}"
+                         f"{' (من الروبوت)' if p.get('magic') == '20261212' else ''}")
+        lines.append("")
+    else:
+        lines += ["## منصة MT5 السحابية", "", "- هذه الدورة تعمل بدون MT5 (المحرك الاحتياطي).", ""]
+
+    rows = db.q("SELECT * FROM broker_accounts WHERE broker IN ('mt5_cloud','mt5') ORDER BY id")
+    if rows:
+        lines += ["## حسابك في التطبيق", ""]
+        for r in rows:
+            a = accounts._row(r)
+            real = accounts.real_status(a["user_id"]).get("enabled")
+            lines += [f"- «{a['name']}»: الاتصال {'✅ جاهز' if a['status'] == 'ready' else '⏳ ' + str(a['status'])}"
+                      f" · آخر تحقق {_ago(a.get('verified_at'))}",
+                      f"- التنفيذ التلقائي: {'🟢 مفعّل: الروبوت يفتح الصفقات بنفسه' if a['auto_on'] else '⚪ مطفأ: الروبوت يرسل الإشارات فقط'}"
+                      f" · التداول الحقيقي: {'مفعّل' if real else 'مطفأ'}",
+                      f"- الحماية: مخاطرة {min(a['risk'].get('risk_pct', 1), accounts.LIVE_MAX_RISK_PCT):g}% كحد أقصى للصفقة، "
+                      f"{accounts.LIVE_MAX_OPEN} صفقات مفتوحة كحد أقصى، والوقف والهدف محفوظان عند الوسيط.", ""]
+        ids = tuple(r["id"] for r in rows)
+        log = db.q(f"SELECT ts, kind, ok, message FROM exec_log WHERE account_id IN ({','.join('?' * len(ids))}) "
+                   "ORDER BY id DESC LIMIT 8", ids)
+        if log:
+            lines += ["### آخر ما فعله الروبوت على حساب MT5", ""]
+            lines += [f"- {_t(e['ts'])} · {'✅' if e['ok'] else '⏭️'} {_clean(e['message'])}" for e in log]
+            lines.append("")
+
+    sig = db.q("SELECT symbol, timeframe, direction, published_at, status FROM signals ORDER BY published_at DESC LIMIT 5")
+    if sig:
+        lines += ["## آخر الإشارات", ""]
+        lines += [f"- {_t(s['published_at'])} · {s['symbol']} {s['timeframe'] or ''} "
+                  f"{'شراء' if s['direction'] == 1 else 'بيع'} · {s['status']}" for s in sig]
+        lines.append("")
+    lines += ["---", "Aurivex لا يضمن الربح. لإيقاف التنفيذ: التطبيق ← الحسابات ← أطفئ «تنفيذ تلقائي»."]
+    return "\n".join(lines) + "\n"
+
+
+def main(out: str) -> int:
+    try:
+        text = render()
+    except Exception as e:     # never break the engine loop for a status page
+        text = f"# حالة روبوت Aurivex\n\nتعذر تحديث الصفحة هذه المرة ({type(e).__name__}).\n"
+    with open(out, "w", encoding="utf-8") as fh:
+        fh.write(text)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1] if len(sys.argv) > 1 else "STATUS.md"))
