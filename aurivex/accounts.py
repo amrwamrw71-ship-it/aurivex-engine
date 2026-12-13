@@ -68,7 +68,7 @@ BROKERS = {
     "binance": {"name": "Binance (حسابك الحقيقي: كريبتو وميم)", "markets": ["all", "crypto", "meme"], "classes": {"crypto", "meme"},
                 "modes": ["live"], "status": "read",
                 "needs": ["api_key", "api_secret"],
-                "note": "قراءة فقط بشكل افتراضي. يُرفض أي مفتاح فيه صلاحية سحب دائماً. التنفيذ الحقيقي فقط إذا فعّل صاحب الحساب «التداول الحقيقي» بنفسه، وبحد 1% و2 صفقات."},
+                "note": "قراءة فقط بشكل افتراضي. يُرفض أي مفتاح فيه صلاحية سحب دائماً. التنفيذ الحقيقي فقط إذا فعّل صاحب الحساب «التداول الحقيقي» بنفسه، وبحد 1% و3 صفقات."},
     "bybit_testnet": {"name": "Bybit Testnet (أموال وهمية)", "hidden": True, "markets": ["crypto", "meme"], "modes": ["testnet"], "status": "beta",
                       "needs": ["api_key", "api_secret"],
                       "note": "مفاتيح من testnet.bybit.com (واجهة V5). Spot شراء فقط، والوقف والهدف على نفس الأمر."},
@@ -98,7 +98,7 @@ DEFAULT_PROP = {"enabled": False, "daily_loss_pct": 5.0, "max_loss_pct": 10.0, "
 EXECUTABLE_MODES = {"paper", "testnet", "demo"}   # "live" executes ONLY if that person switched real trading on
 LIVE_CAPABLE = {"binance", "mt5_cloud"}                          # real connectors that can place real orders
 REAL_PHRASE = "أفعل التداول الحقيقي على مسؤوليتي"
-LIVE_MAX_RISK_PCT, LIVE_MAX_OPEN = 1.0, 2           # hard caps for real money, whatever the settings say
+LIVE_MAX_RISK_PCT, LIVE_MAX_OPEN = 1.0, 3           # hard caps for real money, whatever the settings say
 
 
 # ------------------------------------------------------------------ the per-person real-trading switch
