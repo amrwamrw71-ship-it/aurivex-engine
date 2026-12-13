@@ -48,6 +48,10 @@ def main(argv=None):
     cs = sub.add_parser("cloud-scan")
     cs.add_argument("dir", nargs="?", default="cloud")
     sub.add_parser("cloud-release")
+    cv = sub.add_parser("cloud-validate")
+    cv.add_argument("state", nargs="?", default="state")
+    cv.add_argument("--symbols", default="")
+    cv.add_argument("--tfs", default="")
     r = sub.add_parser("report")
     r.add_argument("--json", action="store_true")
     a = p.parse_args(argv)
@@ -95,6 +99,9 @@ def main(argv=None):
     elif a.cmd == "cloud-scan":
         from . import cloud
         sys.exit(cloud.run(a.dir))
+    elif a.cmd == "cloud-validate":
+        from . import cloud
+        cloud.validate(a.state, [x for x in a.symbols.split(",") if x] or None, [x for x in a.tfs.split(",") if x] or None)
     elif a.cmd == "cloud-release":
         from . import cloudsync
         cloudsync.stop_and_release()

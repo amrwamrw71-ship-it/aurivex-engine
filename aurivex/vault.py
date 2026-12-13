@@ -54,7 +54,7 @@ def unpack_to(blob_path: str, out_dir: str) -> list[str]:
     """Workflow side: decrypt state/*.enc into a working folder."""
     os.makedirs(out_dir, exist_ok=True)
     names = []
-    for enc in ("bundle.enc", "cloud-db.enc"):
+    for enc in ("bundle.enc", "cloud-db.enc", "validations.enc"):
         p = os.path.join(blob_path, enc)
         if os.path.exists(p):
             for name, data in open_files(open(p, "rb").read()).items():

@@ -220,12 +220,14 @@ def mtf_agent(d: int, trends: dict[str, int]) -> Vote:
 # ---------------------------------------------------------------- entry quality & exposure (v0.9)
 def legs(symbol: str, asset_class: str, d: int) -> dict[str, int]:
     """What a trade really bets on, as currency/asset legs: buy EURUSD = +EUR -USD; buy gold = +XAU -USD;
-    crypto/meme share one 'CRYPTO' bucket (they move together); indices/stocks = 'US-EQ'."""
+    crypto majors share one 'CRYPTO' bucket, meme coins one 'MEME' bucket; indices/stocks = 'US-EQ'."""
     if asset_class == "forex":
         return {symbol[:3]: d, symbol[3:6]: -d}
     if symbol in ("XAUUSD", "XAGUSD"):
         return {symbol[:3]: d, "USD": -d}
-    if asset_class in ("crypto", "meme"):
+    if asset_class == "meme":
+        return {"MEME": d}      # meme coins live on Binance/paper only, never on the MT5 broker: their own bucket,
+    if asset_class == "crypto":  # so paper meme signals cannot fill the slots the real account needs
         return {"CRYPTO": d}
     if asset_class in ("index", "stock", "etf"):
         return {"US-EQ": d} if symbol != "GER40" else {"EU-EQ": d}
@@ -240,6 +242,9 @@ def exposure_agent(symbol: str, asset_class: str, d: int, active: list[dict], in
     """Mandatory portfolio guard: no piling up on one idea (e.g. long gold + short USDJPY + long EURUSD
     are three bets against the dollar), and a cap on simultaneous open signals."""
     name = "وكيل التعرّض (المحفظة)"
+    meme = asset_class == "meme"   # meme (Binance/paper) and broker markets are two separate books
+    active = [s for s in active if instruments.get(s["symbol"]) is None
+              or (instruments[s["symbol"]].asset_class == "meme") == meme]
     if len(active) >= MAX_ACTIVE:
         return Vote("exposure", name, -1, 1.5, True, f"يوجد {len(active)} توصيات مفتوحة، وهذا الحد الأقصى. انتظر إغلاق بعضها.")
     mine = legs(symbol, asset_class, d)
@@ -252,7 +257,7 @@ def exposure_agent(symbol: str, asset_class: str, d: int, active: list[dict], in
             load[k] = load.get(k, 0) + v
     for k, v in mine.items():
         if load.get(k, 0) * v >= MAX_SAME_LEG:
-            word = {"USD": "الدولار", "CRYPTO": "الكريبتو", "US-EQ": "الأسهم الأمريكية", "XAU": "الذهب"}.get(k, k)
+            word = {"USD": "الدولار", "CRYPTO": "الكريبتو", "MEME": "عملات الميم", "US-EQ": "الأسهم الأمريكية", "XAU": "الذهب"}.get(k, k)
             return Vote("exposure", name, -1, 1.5, True,
                         f"عندك أصلاً {abs(load[k])} توصيات تراهن على {word} في الاتجاه نفسه. صفقة ثالثة تضاعف الخطر نفسه.")
     return Vote("exposure", name, 1, 1.0, True, "لا تكدّس للمخاطر: هذه الصفقة لا تكرر رهاناً مفتوحاً.")

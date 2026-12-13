@@ -60,6 +60,59 @@ def _fresh_heartbeat(cdir: Path) -> bool:
         return False
 
 
+def _import_cloud_validations(cdir: Path) -> None:
+    """validations.enc is written by the cloud validation run (validate.yml), so the strategy lab no longer
+    needs the laptop. A cloud row replaces the laptop's row for the same key when it is newer (also when it
+    now FAILS the gate: a strategy that stopped working stops signalling)."""
+    from . import db
+    p = cdir / "validations-cloud.json"
+    if not p.exists():
+        return
+    rows = json.loads(p.read_text(encoding="utf-8"))
+    with db.tx() as c:
+        for r in rows:
+            old = c.execute("SELECT updated_at FROM validations WHERE key=?", (r["key"],)).fetchone()
+            if old and float(old[0] or 0) >= float(r["updated_at"] or 0):
+                continue
+            c.execute("INSERT INTO validations(key,symbol,timeframe,strategy,objective,grade,passed,data,updated_at) "
+                      "VALUES(?,?,?,?,?,?,?,?,?) ON CONFLICT(key) DO UPDATE SET objective=excluded.objective, "
+                      "grade=excluded.grade, passed=excluded.passed, data=excluded.data, updated_at=excluded.updated_at",
+                      (r["key"], r["symbol"], r["timeframe"], r["strategy"], r["objective"], r["grade"], r["passed"],
+                       r["data"], r["updated_at"]))
+
+
+def validate(state_dir: str, symbols: list[str] | None = None, tfs: list[str] | None = None) -> dict:
+    """Cloud strategy lab: walk-forward every strategy on every timeframe of the chosen markets (same gate as
+    the laptop) and seal the results into state/validations.enc. Rows from earlier cloud runs for markets not
+    re-tested this time are kept."""
+    from . import db, engine, vault
+    db.init()
+    sp = Path(state_dir) / "validations.enc"
+    keep = {}
+    if sp.exists():
+        try:
+            keep = {r["key"]: r for r in json.loads(vault.open_files(sp.read_bytes())["validations-cloud.json"])}
+        except Exception:
+            keep = {}
+    t0 = time.time()
+    engine.run_validation(symbols, tfs)
+    rows = db.q("SELECT key, symbol, timeframe, strategy, objective, grade, passed, data, updated_at FROM validations")
+    summary: dict[str, list[int]] = {}
+    for r in rows:
+        d = json.loads(r["data"])
+        r["data"] = json.dumps({k: d[k] for k in ("strategy", "objective", "stats", "gate", "grade", "live_params") if k in d})
+        keep[r["key"]] = r
+        s = summary.setdefault(f"{r['symbol']} {r['timeframe']}", [0, 0])
+        s[0] += int(r["passed"])
+        s[1] += 1
+    blob = json.dumps(sorted(keep.values(), key=lambda r: r["key"]), ensure_ascii=False, sort_keys=True).encode()
+    sp.write_bytes(vault.seal_files({"validations-cloud.json": blob}))
+    for k in sorted(summary):
+        print(f"  {k:14s} passed {summary[k][0]}/{summary[k][1]}")
+    print(f"validated {len(rows)} strategy/market pairs in {time.time() - t0:.0f}s; kept {len(keep)} rows")
+    return summary
+
+
 def _import_state(cdir: Path) -> None:
     from . import db, notify, settings
     vals = json.loads((cdir / "validations.json").read_text(encoding="utf-8")) if (cdir / "validations.json").exists() else []
@@ -69,6 +122,7 @@ def _import_state(cdir: Path) -> None:
             c.execute("INSERT INTO validations(key,symbol,timeframe,strategy,objective,grade,passed,data,updated_at) "
                       "VALUES(?,?,?,?,?,?,?,?,?)", (r["key"], r["symbol"], r["timeframe"], r["strategy"], r["objective"],
                                                     r["grade"], r["passed"], r["data"], r["updated_at"]))
+    _import_cloud_validations(cdir)
     if (cdir / "dynamic.json").exists():
         mine = db.kv_get("dynamic_coins", []) or []
         theirs = json.loads((cdir / "dynamic.json").read_text(encoding="utf-8"))

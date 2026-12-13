@@ -120,7 +120,10 @@ HIGHER_TF = {"1m": "5m", "5m": "15m", "15m": "1h", "30m": "4h", "1h": "4h", "4h"
 # Trading styles (the owner picks which to receive): which timeframes each style trades on.
 STYLE_TFS = {"scalp": ["5m", "15m"], "day": ["15m", "1h"], "swing": ["4h", "1d"]}
 STYLE_AR = {"scalp": "سكالبينج (5 و15 دقيقة)", "day": "مضاربة يومية (15 دقيقة وساعة)", "swing": "سوينج (4 ساعات ويوم)"}
-MULTI_STYLE = {"XAUUSD"}   # gold trades every style: scalp, day and swing
+# gold and the broker majors trade every style: scalp (5m/15m), day and swing. Each strategy still has to pass
+# the out-of-sample gate on that timeframe before it may signal, so adding a timeframe never lowers the bar.
+MULTI_STYLE = {"XAUUSD", "XAGUSD", "BTCUSD", "ETHUSD", "SOLUSD", "XRPUSD", "EURUSD", "GBPUSD", "USDJPY", "GBPJPY",
+               "AUDUSD", "US30", "NAS100", "US500"}
 SCAN_TIMEFRAMES = ["1h", "4h"]   # live signal timeframes
 
 # Scalping (meme coins): fast in/out on 5m and 15m bars, on top of the usual 1h/4h.

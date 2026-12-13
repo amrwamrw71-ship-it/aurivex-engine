@@ -1,0 +1,54 @@
+name: Aurivex strategy lab (cloud validation)
+# The laptop used to re-test every strategy each day; with the PC off the tests went stale. This job re-tests
+# them here for free: walk-forward on every timeframe (5m/15m scalping included), the same pass/fail gate,
+# results sealed in state/validations.enc (encrypted). The engine reads them on its next round.
+on:
+  schedule:
+    - cron: "17 21 * * *"     # daily, before the week's forex/gold open (00:17 Aden)
+  workflow_dispatch:
+    inputs:
+      symbols:
+        description: "Comma list (empty = gold, broker majors and the rest)"
+        default: ""
+      tfs:
+        description: "Comma list of timeframes (empty = each market's own)"
+        default: ""
+concurrency:
+  group: aurivex-validate
+  cancel-in-progress: false
+permissions:
+  contents: write
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-cloud.txt
+      - run: pip install -q -r requirements-cloud.txt
+      - name: Re-test strategies
+        env:
+          PYTHONPATH: ${{ github.workspace }}
+          STATE_KEY: ${{ secrets.STATE_KEY }}
+          AURIVEX_DB: ${{ runner.temp }}/lab.db
+          AURIVEX_LIGHT: "1"
+          SYMS: ${{ inputs.symbols }}
+          TFS: ${{ inputs.tfs }}
+        run: python -m aurivex cloud-validate state --symbols "$SYMS" --tfs "$TFS"
+      - name: Save (encrypted)
+        run: |
+          git config user.name "aurivex-cloud"
+          git config user.email "aurivex-cloud@users.noreply.github.com"
+          cp state/validations.enc "$RUNNER_TEMP/v.enc"
+          for i in 1 2 3 4 5; do
+            git reset -q --hard HEAD; git pull -q --rebase -X theirs || true
+            cp "$RUNNER_TEMP/v.enc" state/validations.enc
+            git add state/validations.enc
+            git diff --cached --quiet && break
+            git commit -qm "cloud validation" && git push -q && break
+            sleep $((i*7))
+          done
