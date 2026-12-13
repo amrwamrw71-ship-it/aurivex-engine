@@ -67,8 +67,9 @@ jobs:
           wine --version
           Xvfb :99 -screen 0 1280x1024x24 > /dev/null 2>&1 &
           sleep 3
-          wineboot -u > /dev/null 2>&1 || true
-          winecfg -v win10 > /dev/null 2>&1 || true
+          WINEDLLOVERRIDES="mscoree,mshtml=" wineboot -u > /dev/null 2>&1 || true   # no Mono/Gecko install dialogs
+          wineserver -w || true
+          wine reg add "HKCU\\Software\\Wine" /v Version /d win10 /f > /dev/null 2>&1 || true
       - uses: actions/download-artifact@v4
         with:
           name: mt5-folder
