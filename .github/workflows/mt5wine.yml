@@ -59,12 +59,16 @@ jobs:
       - name: Install Wine + virtual screen
         run: |
           sudo dpkg --add-architecture i386
+          sudo mkdir -pm755 /etc/apt/keyrings
+          sudo wget -qO /etc/apt/keyrings/winehq-archive.key https://dl.winehq.org/wine-builds/winehq.key
+          sudo wget -qNP /etc/apt/sources.list.d/ https://dl.winehq.org/wine-builds/ubuntu/dists/$(lsb_release -cs)/winehq-$(lsb_release -cs).sources
           sudo apt-get update -qq
-          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq wine64 wine32:i386 xvfb winbind xdotool > /dev/null
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --install-recommends winehq-devel xvfb winbind xdotool > /dev/null
           wine --version
           Xvfb :99 -screen 0 1280x1024x24 > /dev/null 2>&1 &
           sleep 3
           wineboot -u > /dev/null 2>&1 || true
+          winecfg -v win10 > /dev/null 2>&1 || true
       - uses: actions/download-artifact@v4
         with:
           name: mt5-folder
