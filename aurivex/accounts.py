@@ -76,7 +76,7 @@ BROKERS = {
                       "needs": ["client_id", "client_secret", "account_id"],
                       "note": "يحتاج تسجيل تطبيق في cTrader Open API (مجاني) وموافقة OAuth. يعمل من السحابة بعد ذلك."},
     "mt5_cloud": {"name": "MetaTrader 5 (أي وسيط: FxPro، Vantage...)", "markets": ["all", "forex", "metal", "crypto", "prop"],
-                  "classes": {"forex", "metal", "index", "commodity", "crypto", "stock"}, "modes": ["live", "demo"],
+                  "classes": {"forex", "metal", "index", "commodity", "crypto", "meme", "stock"}, "modes": ["live", "demo"],
                   "status": "beta", "needs": ["metaapi_token", "login", "password", "server"],
                   "note": "يعمل من السحابة بلا MT5 على جهازك، عبر خدمة MetaApi (سجّل في app.metaapi.cloud وانسخ Token). "
                           "اكتب رقم حساب MT5 وكلمة مروره الرئيسية والسيرفر كما في رسالة الوسيط. MetaApi خدمة خارجية قد تطلب اشتراكاً بعد الفترة المجانية؛ لا تدفع شيئاً دون قرارك."},

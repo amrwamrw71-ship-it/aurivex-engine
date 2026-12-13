@@ -42,25 +42,39 @@ def catalog(bridge) -> list[dict]:
     return out
 
 
-def broker_name(symbol: str, names: set[str]) -> str | None:
-    """Aurivex symbol -> the broker's name for it (exact, or with a suffix like XAUUSD.m / XAUUSDm)."""
-    if symbol in names:
-        return symbol
-    alias = {"US500": ["SP500", "SPX500", "US500Cash"], "NAS100": ["NDX100", "USTEC", "US100", "NAS100Cash"],
-             "US30": ["DJ30", "WS30", "US30Cash"], "GER40": ["DE40", "GER30", "DAX40"], "WTI": ["USOIL", "XTIUSD", "WTI"]}
-    for cand in [symbol] + alias.get(symbol, []):
-        for n in sorted(names):
-            if n.upper().startswith(cand.upper()) and len(n) - len(cand) <= 2:
-                return n
-    return None
+ALIAS = {"US500": ["US500", "SP500", "SPX500"], "NAS100": ["NASDAQ-100", "USTEC", "US100", "NDX100"],
+         "US30": ["DJ30", "WS30", "US30"], "GER40": ["DE40", "DE30", "GER30", "DAX40"], "WTI": ["XTIUSD", "USOIL"]}
+
+
+def broker_name(symbol: str, names: set[str], open_names: set[str] | None = None) -> str | None:
+    """Aurivex symbol -> the broker's name for it: exact, alias, crypto base (XRPUSD -> XRP) or a short suffix
+    (XAUUSD.m). A name that is open now wins over one that is closed (Headway has both SOL and SOLUSD)."""
+    cands = ALIAS.get(symbol, [symbol])
+    if symbol.endswith("USD") and len(symbol) > 6:
+        cands = cands + [symbol[:-3]]
+    elif symbol.endswith("USD") and symbol[:3] not in ("EUR", "GBP", "AUD", "NZD", "USD", "XAU", "XAG"):
+        cands = cands + [symbol[:-3]]
+    found = [c for c in cands if c in names]
+    for n in sorted(names):
+        for c in cands:
+            if n not in found and n.upper().startswith(c.upper()) and 0 < len(n) - len(c) <= 2 and not n[len(c)].isalpha():
+                found.append(n)
+    if not found:
+        return None
+    if open_names:
+        for f in found:
+            if f in open_names:
+                return f
+    return found[0]
 
 
 def summarize(items: list[dict]) -> dict:
     names = {s["symbol"] for s in items}
+    opened = {s["symbol"] for s in items if s["open"]}
     by = {s["symbol"]: s for s in items}
     ours = {}
     for inst in INSTRUMENTS:
-        b = broker_name(inst.symbol, names)
+        b = broker_name(inst.symbol, names, opened)
         ours[inst.symbol] = {"broker": b, "open": bool(b and by[b]["open"])}
     groups: dict[str, list[int]] = {}
     for s in items:

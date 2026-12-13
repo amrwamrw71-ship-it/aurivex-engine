@@ -108,6 +108,7 @@ class FileBridgeConnector:
     """MT5 account through the bridge EA. Positions are found by their comment = Aurivex client id."""
     MAX_SPREAD_OF_STOP = 0.25
     MAX_MIN_LOT_OVERRISK = 2.0
+    MAX_PRICE_GAP = 0.015   # broker price vs signal price: a bigger gap means another contract/scale (e.g. SHIB x1000)
     STALE = 30          # seconds: an older status file means the terminal/EA is not running
 
     def __init__(self, a: dict, secret: dict, bridge: FileBridge | None = None):
@@ -172,6 +173,10 @@ class FileBridgeConnector:
         stop_dist = abs(price - float(sig["stop"]))
         if not (min(sig["stop"], sig["target"]) < price < max(sig["stop"], sig["target"])):
             return {"error": "السعر الآن خارج نطاق الإشارة (تجاوز الوقف أو الهدف)."}
+        ref = float(sig.get("entry") or 0)
+        if ref > 0 and abs(price - ref) / ref > self.MAX_PRICE_GAP:
+            return {"error": f"سعر {sym} عند الوسيط ({price:g}) يختلف عن سعر الإشارة ({ref:g}) بأكثر من "
+                             f"{self.MAX_PRICE_GAP:.1%}. لم يُرسل الأمر."}
         if stop_dist <= 0 or (ask - bid) > self.MAX_SPREAD_OF_STOP * stop_dist:
             return {"error": f"السبريد عالٍ الآن ({ask - bid:g}) مقارنة بالوقف ({stop_dist:g}). انتظرت فرصة أفضل."}
         step, vmin, vmax = _f(spec.get("step"), 0.01) or 0.01, _f(spec.get("vmin"), 0.01) or 0.01, _f(spec.get("vmax"), 100) or 100
@@ -182,8 +187,9 @@ class FileBridgeConnector:
         risk_amount = float(size["risk_amount"])
         lots = min(vmax, _round_down(risk_amount / loss_per_lot, step))
         if lots < vmin:
-            if vmin * loss_per_lot > self.MAX_MIN_LOT_OVERRISK * risk_amount:
-                return {"error": f"أصغر لوت ({vmin:g}) يخاطر بأكثر من ضعف نسبتك على هذا الوقف. تجاوزت الصفقة لحماية الحساب."}
+            over = 1.0 if self.live else self.MAX_MIN_LOT_OVERRISK    # real money: never above the chosen risk
+            if vmin * loss_per_lot > over * risk_amount:
+                return {"error": f"أصغر لوت ({vmin:g}) يخاطر بأكثر من نسبتك على هذا الوقف. تجاوزت الصفقة لحماية الحساب."}
             lots = vmin
         return {"lots": lots, "price": price, "spread": ask - bid, "step": step, "vmin": vmin, "risk": round(lots * loss_per_lot, 2)}
 
