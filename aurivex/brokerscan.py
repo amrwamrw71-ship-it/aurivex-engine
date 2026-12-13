@@ -37,8 +37,8 @@ def catalog(bridge) -> list[dict]:
                         "tick_age": int(p[4]) if p[4].lstrip("-").isdigit() else 10 ** 9,
                         "spread": int(p[5]) if p[5].isdigit() else None})
         off += len(items)
-    for s in out:
-        s["open"] = s["tradable"] and s["session"] and 0 <= s["tick_age"] < FRESH_TICK
+    for s in out:   # ticks only arrive for symbols in Market Watch, so the trading session decides "open"
+        s["open"] = s["tradable"] and s["session"]
     return out
 
 
@@ -82,7 +82,14 @@ def offered_open(state_dir: str = "state") -> dict | None:
 
 if __name__ == "__main__":
     from .mt5file import FileBridge
-    items = catalog(FileBridge(sys.argv[1]))
+    b = FileBridge(sys.argv[1])
+    for _ in range(30):                       # right after login the terminal is not synced yet
+        st = b.status() or {}
+        if (st.get("account") or {}).get("connected") == "1":
+            break
+        time.sleep(3)
+    time.sleep(5)
+    items = catalog(b)
     if not items:
         print("broker catalog: no answer from the bridge")
         sys.exit(1)
@@ -93,3 +100,6 @@ if __name__ == "__main__":
         print(f"  {g:24s} {v['symbols']:4d} symbols, {v['open']:4d} open")
     print("  ours open now:", ", ".join(k for k, v in s["ours"].items() if v["open"]) or "none")
     print("  ours missing at broker:", ", ".join(k for k, v in s["ours"].items() if not v["broker"]) or "none")
+    if "--names" in sys.argv:
+        for g in ("Crypto", "Indexes", "Metals", "Energies", "Synthetics"):
+            print(f"  {g}: " + ", ".join(sorted(x["symbol"] + ("*" if x["open"] else "") for x in items if x["group"] == g)))
