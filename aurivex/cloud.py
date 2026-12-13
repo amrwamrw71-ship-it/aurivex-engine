@@ -184,6 +184,7 @@ def run(cloud_dir: str) -> int:
         except Exception as e:
             print(f"scan failed {sym} {tf}: {type(e).__name__}")
     pricewatch.check_once()
+    _owner_note()
     learned = False
     try:
         from . import learning   # once a day: the agents grade each other and re-weight themselves
@@ -271,6 +272,24 @@ def _run_actions(actions: list[dict]) -> None:
             db.kv_set("cloud_coins_ts", clock.now())
         except Exception as e:
             print(f"coin monitor failed: {type(e).__name__}")
+
+
+def _owner_note() -> None:
+    """Claude's improvement runs leave a short Arabic note in the engine repo (owner_note.json, public: never
+    anything private). The engine delivers it once to the owner's app feed, Telegram and WhatsApp."""
+    try:
+        from . import db, notify
+        p = Path(os.environ.get("AURIVEX_STATE_DIR") or "state") / "owner_note.json"
+        if not p.exists():
+            return
+        n = json.loads(p.read_text(encoding="utf-8"))
+        sent = db.kv_get("owner_notes_sent", []) or []
+        if not n.get("id") or n["id"] in sent or not n.get("text"):
+            return
+        notify.push("system", n.get("title") or "🤖 رسالة من Claude", str(n["text"])[:1200])
+        db.kv_set("owner_notes_sent", (sent + [n["id"]])[-50:])
+    except Exception:
+        log.warning("owner note failed", exc_info=True)
 
 
 def _safe(fn, *a):

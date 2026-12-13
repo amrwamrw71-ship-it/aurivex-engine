@@ -399,8 +399,9 @@ def maybe_run(features_fn=None, resolve=None, announce: bool = True) -> bool:
         return True
     if announce and (rep.get("adopted") or rep.get("paused")):
         try:
-            from . import notify
-            notify.tg_send(rep["text_ar"], silent=True)
+            from . import notify   # app feed + Telegram + WhatsApp
+            title, _, body = rep["text_ar"].partition("\n")
+            notify.push("system", title, body)
         except Exception:
             pass
     return True
