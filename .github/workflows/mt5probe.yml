@@ -74,6 +74,7 @@ jobs:
             } else { "BRIDGE: no status file (EA did not start)" }
           }
           Show-Status
+          python -m aurivex.brokerscan "$env:APPDATA\MetaQuotes\Terminal\Common\Files" "$env:RUNNER_TEMP\broker.json"
           $m = [int]("0" + $env:MINUTES)
           foreach ($i in 1..$m) { Start-Sleep 60; Show-Status }
       - name: Terminal journal (account numbers masked)
