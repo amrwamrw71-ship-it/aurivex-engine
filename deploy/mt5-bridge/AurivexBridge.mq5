@@ -7,6 +7,8 @@
 //|   PING                       -> alive check, never trades        |
 //|   SPEC;symbol                -> contract/tick/volume + bid/ask   |
 //|   SYMBOLS;text               -> symbol names containing text     |
+//|   CATALOG;offset             -> 40 symbols from offset with      |
+//|        name|group|tradable|open_now|tick_age_s|spread_points     |
 //|   BUY|SELL;symbol;volume;sl;tp;comment                            |
 //|   CLOSE;ticket   MODIFY;ticket;sl;tp   PARTIAL;ticket;volume      |
 //|   DEAL;positionTicket        -> exit price of a closed position  |
@@ -116,6 +118,39 @@ string Symbols(string text)
    return out;
 }
 
+bool InSession(string sym)
+{
+   MqlDateTime t; datetime now = TimeTradeServer(); TimeToStruct(now, t);
+   datetime from, to; uint secs = t.hour * 3600 + t.min * 60 + t.sec;
+   for(uint i = 0; i < 10; i++)
+   {
+      if(!SymbolInfoSessionTrade(sym, (ENUM_DAY_OF_WEEK)t.day_of_week, i, from, to)) break;
+      uint f = (uint)(from % 86400), e = (uint)(to % 86400);
+      if(to - from >= 86400) return true;
+      if(f <= e ? (secs >= f && secs < e) : (secs >= f || secs < e)) return true;
+   }
+   return false;
+}
+
+string Catalog(int offset)
+{
+   int n = SymbolsTotal(false);
+   string out = StringFormat("ok=1;total=%d;items=", n);
+   for(int i = offset; i < n && i < offset + 40; i++)
+   {
+      string s = SymbolName(i, false);
+      string g = SymbolInfoString(s, SYMBOL_PATH);
+      int cut = StringFind(g, "\\");
+      if(cut > 0) g = StringSubstr(g, 0, cut);
+      StringReplace(g, ",", " "); StringReplace(g, ";", " "); StringReplace(g, "|", " ");
+      long mode = SymbolInfoInteger(s, SYMBOL_TRADE_MODE);
+      long age = (long)(TimeTradeServer() - (datetime)SymbolInfoInteger(s, SYMBOL_TIME));
+      out += (i > offset ? "," : "") + StringFormat("%s|%s|%d|%d|%I64d|%d", s, g, mode == SYMBOL_TRADE_MODE_FULL ? 1 : 0,
+             InSession(s) ? 1 : 0, age, (int)SymbolInfoInteger(s, SYMBOL_SPREAD));
+   }
+   return out;
+}
+
 string DealExit(ulong position)
 {
    if(!HistorySelectByPosition(position)) return "ok=0;msg=no history";
@@ -150,6 +185,7 @@ void RunCommands()
                                              (int)(TerminalInfoInteger(TERMINAL_TRADE_ALLOWED) && MQLInfoInteger(MQL_TRADE_ALLOWED)));
       else if(cmd == "SPEC" && k >= 3) res = Spec(p[2]);
       else if(cmd == "SYMBOLS" && k >= 3) res = Symbols(p[2]);
+      else if(cmd == "CATALOG" && k >= 3) res = Catalog((int)StringToInteger(p[2]));
       else if(cmd == "DEAL" && k >= 3) res = DealExit((ulong)StringToInteger(p[2]));
       else if((cmd == "BUY" || cmd == "SELL") && k >= 7)
       {

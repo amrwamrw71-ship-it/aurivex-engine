@@ -1,0 +1,95 @@
+"""What the MT5 broker really offers, and what is open right now.
+
+The bridge EA lists every symbol of the logged-in broker (CATALOG command): its group, whether it is fully
+tradable, whether its trading session is open now, how old its last tick is and its spread. This module
+pages through that list and writes state/broker.json (public: symbol names only, never account data), and
+tells the engine which of Aurivex's markets the broker has and which are open now.
+
+    python -m aurivex.brokerscan <bridge_folder> <out.json>
+"""
+from __future__ import annotations
+
+import json
+import sys
+import time
+from pathlib import Path
+
+from .config import INSTRUMENTS
+
+FRESH_TICK = 15 * 60          # a symbol whose last price is older than this is treated as closed
+
+
+def catalog(bridge) -> list[dict]:
+    out, off, total = [], 0, None
+    while total is None or off < total:
+        r = bridge.call("CATALOG", off)
+        if r.get("ok") != "1":
+            break
+        total = int(r.get("total") or 0)
+        items = [x for x in (r.get("items") or "").split(",") if x]
+        if not items:
+            break
+        for it in items:
+            p = it.split("|")
+            if len(p) < 6:
+                continue
+            out.append({"symbol": p[0], "group": p[1], "tradable": p[2] == "1", "session": p[3] == "1",
+                        "tick_age": int(p[4]) if p[4].lstrip("-").isdigit() else 10 ** 9,
+                        "spread": int(p[5]) if p[5].isdigit() else None})
+        off += len(items)
+    for s in out:
+        s["open"] = s["tradable"] and s["session"] and 0 <= s["tick_age"] < FRESH_TICK
+    return out
+
+
+def broker_name(symbol: str, names: set[str]) -> str | None:
+    """Aurivex symbol -> the broker's name for it (exact, or with a suffix like XAUUSD.m / XAUUSDm)."""
+    if symbol in names:
+        return symbol
+    alias = {"US500": ["SP500", "SPX500", "US500Cash"], "NAS100": ["NDX100", "USTEC", "US100", "NAS100Cash"],
+             "US30": ["DJ30", "WS30", "US30Cash"], "GER40": ["DE40", "GER30", "DAX40"], "WTI": ["USOIL", "XTIUSD", "WTI"]}
+    for cand in [symbol] + alias.get(symbol, []):
+        for n in sorted(names):
+            if n.upper().startswith(cand.upper()) and len(n) - len(cand) <= 2:
+                return n
+    return None
+
+
+def summarize(items: list[dict]) -> dict:
+    names = {s["symbol"] for s in items}
+    by = {s["symbol"]: s for s in items}
+    ours = {}
+    for inst in INSTRUMENTS:
+        b = broker_name(inst.symbol, names)
+        ours[inst.symbol] = {"broker": b, "open": bool(b and by[b]["open"])}
+    groups: dict[str, list[int]] = {}
+    for s in items:
+        g = groups.setdefault(s["group"] or "other", [0, 0])
+        g[0] += 1
+        g[1] += int(s["open"])
+    return {"updated": int(time.time()), "total": len(items), "open_now": sum(s["open"] for s in items),
+            "groups": {k: {"symbols": v[0], "open": v[1]} for k, v in sorted(groups.items())},
+            "ours": ours, "open_symbols": sorted(s["symbol"] for s in items if s["open"])}
+
+
+def offered_open(state_dir: str = "state") -> dict | None:
+    """{aurivex_symbol: {'broker': name|None, 'open': bool}} from the last scan, or None if never scanned."""
+    try:
+        return json.loads((Path(state_dir) / "broker.json").read_text(encoding="utf-8"))["ours"]
+    except Exception:
+        return None
+
+
+if __name__ == "__main__":
+    from .mt5file import FileBridge
+    items = catalog(FileBridge(sys.argv[1]))
+    if not items:
+        print("broker catalog: no answer from the bridge")
+        sys.exit(1)
+    s = summarize(items)
+    Path(sys.argv[2]).write_text(json.dumps(s, ensure_ascii=False, indent=1, sort_keys=True), encoding="utf-8")
+    print(f"broker catalog: {s['total']} symbols, {s['open_now']} open now")
+    for g, v in s["groups"].items():
+        print(f"  {g:24s} {v['symbols']:4d} symbols, {v['open']:4d} open")
+    print("  ours open now:", ", ".join(k for k, v in s["ours"].items() if v["open"]) or "none")
+    print("  ours missing at broker:", ", ".join(k for k, v in s["ours"].items() if not v["broker"]) or "none")

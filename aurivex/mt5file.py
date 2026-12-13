@@ -98,6 +98,12 @@ class FileBridge:
         return {"_err": "لا رد من الجسر خلال المهلة", "_unknown": True}
 
 
+def _broker_map() -> dict | None:
+    """The last CATALOG scan of the broker (state/broker.json), or None when there is none yet."""
+    from . import brokerscan
+    return brokerscan.offered_open(os.environ.get("AURIVEX_STATE_DIR") or "state")
+
+
 class FileBridgeConnector:
     """MT5 account through the bridge EA. Positions are found by their comment = Aurivex client id."""
     MAX_SPREAD_OF_STOP = 0.25
@@ -134,7 +140,12 @@ class FileBridgeConnector:
         return next((p for p in st["positions"] if p.get("comment") == self._cid(cid)), None)
 
     def _sym(self, sig: dict) -> str:
-        return sig["symbol"] + str(self.s.get("suffix") or "").strip()
+        suffix = str(self.s.get("suffix") or "").strip()
+        if not suffix:
+            m = (_broker_map() or {}).get(sig["symbol"]) or {}
+            if m.get("broker"):
+                return m["broker"]        # the broker's own name for it (from the CATALOG scan)
+        return sig["symbol"] + suffix
 
     # ------------------------------------------------------------------ API
     def verify(self) -> dict:
@@ -186,6 +197,12 @@ class FileBridgeConnector:
             return {"error": "التداول الآلي غير مسموح في MT5 السحابي الآن. لم يُرسل الأمر."}
         if self._find(cid, st):
             return {"error": "هذه الصفقة مفتوحة من قبل (منع التكرار)."}
+        bm = _broker_map()
+        if bm is not None and sig["symbol"] in bm:
+            if not bm[sig["symbol"]].get("broker"):
+                return {"error": "الوسيط لا يملك هذا الرمز. لم يُرسل الأمر."}
+            if not bm[sig["symbol"]].get("open"):
+                return {"error": "سوق هذا الرمز مغلق الآن عند الوسيط. لم يُرسل الأمر."}
         sym = self._sym(sig)
         plan = self.size_for(sym, sig, size)
         if "error" in plan:
