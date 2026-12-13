@@ -81,6 +81,9 @@ def _import_cloud_validations(cdir: Path) -> None:
                        r["data"], r["updated_at"]))
 
 
+MIN_LAB_BARS = 2000
+
+
 def validate(state_dir: str, symbols: list[str] | None = None, tfs: list[str] | None = None) -> dict:
     """Cloud strategy lab: walk-forward every strategy on every timeframe of the chosen markets (same gate as
     the laptop) and seal the results into state/validations.enc. Rows from earlier cloud runs for markets not
@@ -94,21 +97,37 @@ def validate(state_dir: str, symbols: list[str] | None = None, tfs: list[str] | 
             keep = {r["key"]: r for r in json.loads(vault.open_files(sp.read_bytes())["validations-cloud.json"])}
         except Exception:
             keep = {}
+    if os.environ.get("AURIVEX_LIGHT"):
+        raise SystemExit("cloud-validate needs full history: run it without AURIVEX_LIGHT")
     t0 = time.time()
     engine.run_validation(symbols, tfs)
     rows = db.q("SELECT key, symbol, timeframe, strategy, objective, grade, passed, data, updated_at FROM validations")
+    bars: dict[tuple[str, str], int] = {}
+    for r in rows:
+        k = (r["symbol"], r["timeframe"])
+        if k not in bars:
+            try:
+                bars[k] = len(engine.features(*k, max_age=3600))
+            except Exception:
+                bars[k] = 0
     summary: dict[str, list[int]] = {}
     for r in rows:
+        if bars[(r["symbol"], r["timeframe"])] < MIN_LAB_BARS:
+            continue           # too little history for a fair test: keep whatever result existed before
+        summary.setdefault(f"{r['symbol']} {r['timeframe']}", [0, 0])
         d = json.loads(r["data"])
         r["data"] = json.dumps({k: d[k] for k in ("strategy", "objective", "stats", "gate", "grade", "live_params") if k in d})
         keep[r["key"]] = r
-        s = summary.setdefault(f"{r['symbol']} {r['timeframe']}", [0, 0])
+        s = summary[f"{r['symbol']} {r['timeframe']}"]
         s[0] += int(r["passed"])
         s[1] += 1
     blob = json.dumps(sorted(keep.values(), key=lambda r: r["key"]), ensure_ascii=False, sort_keys=True).encode()
     sp.write_bytes(vault.seal_files({"validations-cloud.json": blob}))
     for k in sorted(summary):
-        print(f"  {k:14s} passed {summary[k][0]}/{summary[k][1]}")
+        print(f"  {k:14s} passed {summary[k][0]}/{summary[k][1]}  ({bars[tuple(k.split())]} bars)")
+    for k, n in sorted(bars.items()):
+        if n < MIN_LAB_BARS:
+            print(f"  {k[0]:7s}{k[1]:7s} skipped: only {n} bars of history")
     print(f"validated {len(rows)} strategy/market pairs in {time.time() - t0:.0f}s; kept {len(keep)} rows")
     return summary
 

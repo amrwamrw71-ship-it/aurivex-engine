@@ -35,7 +35,6 @@ jobs:
           PYTHONPATH: ${{ github.workspace }}
           STATE_KEY: ${{ secrets.STATE_KEY }}
           AURIVEX_DB: ${{ runner.temp }}/lab.db
-          AURIVEX_LIGHT: "1"
           SYMS: ${{ inputs.symbols }}
           TFS: ${{ inputs.tfs }}
         run: python -m aurivex cloud-validate state --symbols "$SYMS" --tfs "$TFS"
