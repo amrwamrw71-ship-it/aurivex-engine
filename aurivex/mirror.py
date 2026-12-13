@@ -33,10 +33,43 @@ def _owner() -> dict | None:
     return db.q1("SELECT id, username, display FROM users ORDER BY id LIMIT 1")
 
 
+def people() -> list[dict]:
+    """The two people of this private app (owner first). The phone asks once "who uses this phone?"."""
+    return [{"id": r["id"], "username": r["username"], "display": r["display"] or r["username"]}
+            for r in db.q("SELECT id, username, display FROM users ORDER BY id")]
+
+
+def adopt_cloud_people() -> int:
+    """Laptop: a friend added from the phone exists first in the cloud. Copy him here with the SAME id
+    (accounts are keyed by user id in the cloud), with an unusable password until the owner sets one."""
+    import secrets
+    try:
+        from . import accounts
+        if accounts.executes_here():
+            return 0
+        cloud = accounts.cloud_view().get("people") or []
+    except Exception:
+        return 0
+    n = 0
+    for p in cloud if isinstance(cloud, list) else []:
+        try:
+            pid, name = int(p.get("id")), str(p.get("username") or "").strip().lower()
+        except (TypeError, ValueError, AttributeError):
+            continue
+        if not name or db.q1("SELECT id FROM users WHERE username=?", (name,)) or db.q1("SELECT id FROM users WHERE id=?", (pid,)):
+            continue
+        with db.tx() as c:
+            c.execute("INSERT INTO users(id, username, display, pw_hash, salt, created_at) VALUES(?,?,?,?,?,?)",
+                      (pid, name, str(p.get("display") or name)[:40], "!" + secrets.token_hex(16), secrets.token_hex(16), clock.now()))
+        n += 1
+    return n
+
+
 def build() -> dict:
     from fastapi.testclient import TestClient
     from . import api
     from .config import WATCH_GROUPS
+    adopt_cloud_people()
     u = _owner()
     if not u:
         return {}
@@ -95,8 +128,9 @@ def build() -> dict:
             chat._log = real_log
     finally:
         api.app.dependency_overrides.pop(api.current_user, None)
+    out["people"] = people()
     from . import remote as _rm
-    return {"v": 1, "ts": clock.now(), "responses": out, "remote": _remote(u), "apk": _apk(), "relay": {"url": _rm.RELAY, "topic": _rm.topic()}}
+    return {"v": 1, "ts": clock.now(), "responses": out, "people": out["people"], "remote": _remote(u), "apk": _apk(), "relay": {"url": _rm.RELAY, "topic": _rm.topic()}}
 
 
 def _apk() -> dict | None:

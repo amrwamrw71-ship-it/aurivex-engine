@@ -820,6 +820,7 @@
         <label class="sw-row"><span class="sw-text"><b>قفل بالبصمة</b><span>يطلب بصمتك أو رمز الجوال عند فتح Aurivex</span></span>
           <button type="button" role="switch" class="sw ${P.lockOn() ? "on" : ""}" id="phLock"><i></i></button></label>
         ${P.update().newer ? `<p><b class="up">يوجد إصدار أحدث (${P.update().latest}).</b> ${P.update().url ? `<a class="btn sm primary" href="${P.update().url}">تنزيل التحديث</a>` : "افتح Aurivex على الكمبيوتر ليظهر رابط التحديث."}</p>` : `<p class="small muted">الإصدار ${P.update().version} (الأحدث).</p>`}
+        ${P.people().length > 1 ? `<div class="row"><span>هذا الجوال لـ: <b>${esc(P.person().display || P.person().username || "")}</b> ${P.isOwner() ? "(صاحب التطبيق)" : ""}</span><button class="btn sm" id="phWho">تغيير</button></div>` : ""}
         <p class="small muted">كل الشاشات والأزرار هنا نفسها التي على الكمبيوتر. ويدجت Aurivex: اضغط مطولاً على الشاشة الرئيسية للجوال ← الأدوات ← Aurivex.</p>`;
       v.querySelector(".control").prepend(box);
       $("#phTest").onclick = () => P.testNotification();
@@ -827,6 +828,7 @@
       $("#phLock").onclick = async (e) => { const b = e.currentTarget, on = !b.classList.contains("on"); try { await P.setLock(on); b.classList.toggle("on", on); toast(on ? "فُعّل القفل بالبصمة" : "أُلغي القفل"); } catch (err) { toast(err.message || "لم يُفعَّل", 5000); } };
       $("#phRefresh").onclick = async () => { await P.refresh(); toast("تم التحديث"); route(); };
       $("#phUnpair").onclick = () => { if (confirm("فك ربط هذا الجوال؟")) P.unpair(); };
+      if ($("#phWho")) $("#phWho").onclick = () => P.choosePerson();
       v.querySelectorAll("#appPanel, #renderForm").forEach((x) => x.closest("section") && x.closest("section").classList.add("hidden"));
     }
     const apBox = P ? null : $("#appPanel");
@@ -1208,7 +1210,7 @@
     v.innerHTML = `<section class="panel robot-hero ${robotOn ? "is-on" : ""}">
         <div class="row-between"><div><h2 style="margin:0">${ic("robot", 22)} ${robotOn ? "الروبوت يعمل" : "الروبوت متوقف"}</h2>
           <div class="small">${robotOn ? "يمسح الأسواق كل 5 دقائق من السحابة ويدخل الصفقات على الحسابات التي فعّلت لها التنفيذ التلقائي." : "الإشارات تصلك، لكن الروبوت لا يفتح أي صفقة."}</div></div>
-          <button class="btn big ${robotOn ? "danger" : "primary"}" id="robotBtn">${ic(robotOn ? "power" : "bolt", 18)} ${robotOn ? "إيقاف الروبوت" : "تشغيل الروبوت"}</button></div></section>
+          ${window.AurivexPhone && !window.AurivexPhone.isOwner() ? '<span class="small muted">يشغّله ويوقفه صاحب التطبيق. أنت تتحكم بحساباتك من الأسفل.</span>' : `<button class="btn big ${robotOn ? "danger" : "primary"}" id="robotBtn">${ic(robotOn ? "power" : "bolt", 18)} ${robotOn ? "إيقاف الروبوت" : "تشغيل الروبوت"}</button>`}</div></section>
       <div class="small muted mt">🔔 مفاتيح الإشعارات في «الإعدادات».</div>
       <section class="panel mt ${real.enabled ? "real-on" : ""}">
         <div class="row-between"><div><h2 style="margin:0">${real.enabled ? "🔴 التداول الحقيقي مفعّل لك" : "⚪ التداول الحقيقي مطفأ (الوضع الآمن)"}</h2>
@@ -1260,7 +1262,7 @@
       $("#rlF").onsubmit = async (e) => { e.preventDefault(); const secret = Object.fromEntries(new FormData(e.target).entries());
         try { await api(`/api/accounts/${a.id}/link`, { method: "POST", body: { secret } }); closeModal(); toast("أُرسلت مشفّرة، يتحقق الآن", 6000); route(); } catch (err) { toast(err.message, 6000); } };
     });
-    $("#robotBtn").onclick = async () => {
+    if ($("#robotBtn")) $("#robotBtn").onclick = async () => {
       if (robotOn && !confirm("إيقاف الروبوت؟ لن يفتح أي صفقة جديدة حتى تشغّله.")) return;
       try { await api("/api/settings", { method: "POST", body: { robot_on: !robotOn } }); toast(robotOn ? "أُوقف الروبوت" : "شُغّل الروبوت"); } catch (e) { toast(e.message, 5000); }
       route();
@@ -1573,7 +1575,7 @@
         <h3>إضافة حساب صديقك</h3><form id="addU" class="form-grid">
           <label>اسمه<input name="display" maxlength="40"></label>
           <label>اسم المستخدم<input name="username" dir="ltr" required></label>
-          <label>كلمة مرور مؤقتة<input name="password" type="password" dir="ltr" minlength="8" required autocomplete="new-password"></label>
+          ${window.AurivexPhone ? '<p class="small muted">اسم المستخدم بالإنجليزية بلا مسافات (مثل sami). بعد 5 دقائق يفتح صديقك التطبيق على جواله ويختار اسمه.</p>' : '<label>كلمة مرور مؤقتة<input name="password" type="password" dir="ltr" minlength="8" required autocomplete="new-password"></label>'}
           <button class="btn primary">إضافة</button></form></div>
       <div class="card"><h2>تغيير كلمة المرور</h2><form id="pwF" class="form-grid">
           <label>الحالية<input name="current" type="password" dir="ltr" required autocomplete="current-password"></label>
@@ -1591,7 +1593,7 @@
     $("#ulist").innerHTML = us.map((x) => `• ${esc(x.display || x.username)} <span class="num faint">(${esc(x.username)})</span>`).join("<br>");
     $("#addU").onsubmit = async (ev) => {
       ev.preventDefault(); const f = Object.fromEntries(new FormData(ev.target));
-      try { await api("/api/users", { method: "POST", body: { username: f.username, display: f.display || null, password: f.password } }); toast("تمت إضافة الحساب. أعطِ صديقك اسم المستخدم وكلمة المرور."); route(); } catch (err) { toast(err.message, 4000); }
+      try { const r = await api("/api/users", { method: "POST", body: { username: f.username, display: f.display || null, password: f.password || "" } }); if (!r.queued) toast("تمت إضافة الحساب. أعطِ صديقك اسم المستخدم وكلمة المرور."); route(); } catch (err) { toast(err.message, 4000); }
     };
     $("#pwF").onsubmit = async (ev) => {
       ev.preventDefault(); const f = Object.fromEntries(new FormData(ev.target));

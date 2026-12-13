@@ -73,7 +73,8 @@ def fetch(since: str = "12h") -> list[dict]:
 ACTIONS = {"newcoins_scan", "engine_scan", "alerts_test", "newcoins_add", "newcoins_remove", "wa_add", "wa_clear", "tg_token", "tg_code",
            "acct_patch", "real_set", "pos_close", "acct_create", "acct_link", "acct_unlink", "acct_delete", "acct_verify"}
 ACCOUNT_ACTIONS = {"acct_patch", "real_set", "pos_close", "acct_create", "acct_link", "acct_unlink", "acct_delete", "acct_verify",
-                   "api_call"}
+                   "api_call", "person_add"}
+MAX_PEOPLE = 2   # the owner and one friend (the app is private for two people)
 # writes a phone may send to the cloud's own API (as the owner) while the PC is off
 API_CALL_PREFIXES = ("/api/paper/", "/api/journal", "/api/pricealerts", "/api/telegram/chat/", "/api/telegram/test",
                      "/api/profile", "/api/newcoins/")
@@ -173,8 +174,7 @@ def _api_call(a: dict, notify) -> None:
     path, method = str(a.get("path") or ""), str(a.get("method") or "POST").upper()
     if method not in ("POST", "DELETE", "PUT", "PATCH") or not path.startswith(API_CALL_PREFIXES) or ".." in path:
         return
-    u = _db.q1("SELECT id, username, display FROM users WHERE id=?", (int(a.get("user_id") or 0),)) \
-        or _db.q1("SELECT id, username, display FROM users ORDER BY id LIMIT 1")
+    u = _person(a, _db)
     if not u:
         return
     api.app.dependency_overrides[api.current_user] = lambda: u
@@ -186,13 +186,54 @@ def _api_call(a: dict, notify) -> None:
         api.app.dependency_overrides.pop(api.current_user, None)
 
 
+def _person(a: dict, _db):
+    """The person a phone command is for. Old phones send no user_id: the owner. A user_id that does not
+    exist is refused (never silently put a friend's account in the owner's list)."""
+    try:
+        uid = int(a.get("user_id") or 0)
+    except (TypeError, ValueError):
+        return None
+    if uid:
+        return _db.q1("SELECT id, username, display FROM users WHERE id=?", (uid,))
+    return _db.q1("SELECT id, username, display FROM users ORDER BY id LIMIT 1")
+
+
+def _person_add(a: dict, _db, notify) -> None:
+    """The owner adds his friend from the phone (PC off). Max two people. The friend gets no password:
+    he uses the phone app only (the owner can give him a laptop password later from the PC)."""
+    import re
+    import secrets
+    from . import clock
+    name = str(a.get("username") or "").strip().lower()
+    display = str(a.get("display") or "").strip()[:40] or name
+    if not re.fullmatch(r"[a-z0-9_.-]{3,24}", name):
+        notify.push("system", "⚠️ لم يُضف الشخص", "اسم المستخدم: 3 إلى 24 حرفاً إنجليزياً أو أرقاماً، بلا مسافات.")
+        return
+    if _db.q1("SELECT id FROM users WHERE username=?", (name,)):
+        notify.push("system", "ℹ️ الشخص موجود مسبقاً", f"{display}: يظهر في الجوال باسم «{display}».")
+        return
+    if _db.q1("SELECT COUNT(*) n FROM users")["n"] >= MAX_PEOPLE:
+        notify.push("system", "⚠️ لم يُضف الشخص", "Aurivex خاص بشخصين فقط: أنت وصديقك.")
+        return
+    with _db.tx() as c:
+        c.execute("INSERT INTO users(username, display, pw_hash, salt, created_at) VALUES(?,?,?,?,?)",
+                  (name, display, "!" + secrets.token_hex(16), secrets.token_hex(16), clock.now()))
+    notify.push("system", "✅ أُضيف صديقك", f"{display}: يختار اسمه في تطبيق الجوال ثم يضيف حسابه.")
+
+
 def _apply_account_action(a, accounts, _db, notify) -> None:
     act = a.get("action")
     if act == "api_call":
         _api_call(a, notify)
         return
+    if act == "person_add":
+        _person_add(a, _db, notify)
+        return
     if act == "acct_create":
-        owner = _db.q1("SELECT id FROM users WHERE id=?", (int(a.get("user_id") or 0),)) or _db.q1("SELECT id FROM users ORDER BY id LIMIT 1")
+        owner = _person(a, _db)
+        if owner is None:
+            notify.push("system", "⚠️ لم يُضف الحساب", "صاحب الحساب غير موجود في السحابة بعد. أضف الشخص أولاً ثم أعد المحاولة.")
+            return
         r = accounts.create(owner["id"] if owner else 1, str(a.get("name") or ""), str(a.get("market") or ""), str(a.get("broker") or ""),
                             a.get("mode"), a.get("balance"), a.get("secret") if isinstance(a.get("secret"), dict) else None)
         if not r.get("error") and a.get("secret"):
@@ -236,12 +277,22 @@ def _apply_account_action(a, accounts, _db, notify) -> None:
         # OFF: everyone at once. ON: only with the exact sentence, for the person named (owner by default),
         # and every activation is announced on Telegram so a surprise is seen at once.
         if a.get("enabled"):
-            owner = _db.q1("SELECT id FROM users WHERE id=?", (int(a.get("user_id") or 0),)) or _db.q1("SELECT id FROM users ORDER BY id LIMIT 1")
-            r = accounts.set_real(owner["id"] if owner else 1, True, str(a.get("phrase") or ""))
-            notify.push("system", "⚠️ لم يُفعّل التداول الحقيقي" if r.get("error") else "🔴 فُعّل التداول الحقيقي من الجوال",
+            owner = _person(a, _db)
+            if owner is None:
+                notify.push("system", "⚠️ لم يُفعّل التداول الحقيقي", "الشخص غير موجود في السحابة.")
+                return
+            r = accounts.set_real(owner["id"], True, str(a.get("phrase") or ""))
+            who = owner["display"] or owner["username"]
+            notify.push("system", "⚠️ لم يُفعّل التداول الحقيقي" if r.get("error") else f"🔴 فُعّل التداول الحقيقي من الجوال ({who})",
                         r.get("error") or "إذا لم تكن أنت، أوقفه فوراً من «الحسابات».")
         else:
-            ids = {r["id"] for r in _db.q("SELECT id FROM users")} | {r["user_id"] for r in _db.q("SELECT DISTINCT user_id FROM broker_accounts")}
+            # the owner's phone (or an old phone, or the laptop) stops EVERYONE; the friend's phone stops only the friend
+            first = _db.q1("SELECT id FROM users ORDER BY id LIMIT 1")
+            me = _person(a, _db) if a.get("user_id") else None
+            if me and first and me["id"] != first["id"]:
+                ids = {me["id"]}
+            else:
+                ids = {r["id"] for r in _db.q("SELECT id FROM users")} | {r["user_id"] for r in _db.q("SELECT DISTINCT user_id FROM broker_accounts")}
             for uid in ids:
                 accounts.set_real(uid, False)
 
