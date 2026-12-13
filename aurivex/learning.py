@@ -356,7 +356,8 @@ def run(features_fn=None, resolve=None) -> dict:
         from .engine import get_validation
         from .strategies import FUNCS
         for inst in config.INSTRUMENTS:
-            for tf in ("1h", "4h"):
+            # every timeframe the market is traded on live (scalp markets include 5m/15m), the daily chart excluded
+            for tf in [t for t in config.timeframes_for(inst.symbol, ["1h", "4h"]) if t != "1d"]:
                 try:
                     f = None
                     for strat in FUNCS:
