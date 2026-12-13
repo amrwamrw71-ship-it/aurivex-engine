@@ -99,6 +99,11 @@ def sync(state_dir: str) -> bool:
         (sd / INBOX).write_bytes(seal({"messages": box, "at": time.time()}, CLAUDE_PUBLIC_PEM))
         db.kv_set("claude_inbox_published", mark)
         changed = True
+    st = health()
+    if db.kv_get("claude_status_published") != json.dumps(st, sort_keys=True):
+        (sd / "claude_status.enc").write_bytes(seal({"status": st, "at": time.time()}, CLAUDE_PUBLIC_PEM))
+        db.kv_set("claude_status_published", json.dumps(st, sort_keys=True))
+        changed = True
     if (sd / REPLY).exists():
         try:
             priv, _ = _engine_keys()
@@ -108,7 +113,19 @@ def sync(state_dir: str) -> bool:
         done = set(db.kv_get("claude_replies_sent", []) or [])
         chats = notify.tg_config()["chats"]
         for r in replies:
-            if r.get("id") in done or not r.get("text"):
+            if r.get("id") in done:
+                continue
+            if r.get("action") == "send_pair_code":   # WhatsApp only: the code never touches the public repo
+                c = notify.tg_config()
+                if c.get("token"):
+                    if not c.get("pair_code"):
+                        notify.tg_new_code()
+                        c = notify.tg_config()
+                    bot = f"@{c['bot']}" if c.get("bot") else "بوت Aurivex"
+                    notify.wa_send(f"🤖 Claude: لربط تيليجرام افتح {bot} واضغط Start ثم أرسل هذا الرقم: {c['pair_code']}")
+                done.add(r["id"])
+                continue
+            if not r.get("text"):
                 continue
             text = "🤖 Claude:\n" + str(r["text"])[:3500]
             if chats:
@@ -117,6 +134,17 @@ def sync(state_dir: str) -> bool:
             done.add(r["id"])
         db.kv_set("claude_replies_sent", sorted(done)[-200:])
     return changed
+
+
+def health() -> dict:
+    """Private delivery status for Claude (sealed): is Telegram/WhatsApp set up and working? No secrets."""
+    from . import notify
+    c, w = notify.tg_config(), notify.wa_config()
+    d = notify.DELIVERY
+    return {"tg_token": bool(c.get("token")), "tg_bot": c.get("bot", ""), "tg_chats": len(c.get("chats") or []),
+            "tg_pair_code_set": bool(c.get("pair_code")), "wa_enabled": bool(w.get("enabled")),
+            "wa_phones": len(w.get("phones") or []), "tg_ok": d.get("tg_ok"), "tg_fail": d.get("tg_fail"),
+            "tg_error": d.get("tg_error"), "wa_ok": d.get("wa_ok"), "wa_fail": d.get("wa_fail"), "wa_error": d.get("wa_error")}
 
 
 def claude_read(state_dir: str, private_pem_path: str) -> dict:
@@ -132,7 +160,10 @@ def claude_reply(state_dir: str, replies: list[dict]) -> None:
 
 if __name__ == "__main__":   # python -m aurivex.claudelink read <state_dir> <private.pem> | reply <state_dir> <json>
     import sys
-    if sys.argv[1] == "read":
+    if sys.argv[1] == "status":
+        print(json.dumps(open_sealed((Path(sys.argv[2]) / "claude_status.enc").read_bytes(),
+                                     Path(sys.argv[3]).read_bytes()), ensure_ascii=False, indent=1))
+    elif sys.argv[1] == "read":
         print(json.dumps(claude_read(sys.argv[2], sys.argv[3]), ensure_ascii=False, indent=1))
     elif sys.argv[1] == "reply":
         claude_reply(sys.argv[2], json.loads(sys.argv[3]))
