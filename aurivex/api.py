@@ -226,6 +226,13 @@ def status():
             "desktop": bool(os.environ.get("AURIVEX_DESKTOP_TOKEN"))}
 
 
+@app.get("/api/learning")
+def learning_report(user=Depends(current_user)):
+    """The team's daily self-learning report: learned agent weights, walk-forward test, paused strategies."""
+    from . import learning
+    return {"report": db.kv_get("learn_report", {}) or {}, "weights": learning.weights()}
+
+
 # --------------------------------------------------------------- overview
 def _signal_rows(where: str, args: tuple = (), limit: int = 100) -> list[dict]:
     rows = db.q(f"SELECT * FROM signals {where} ORDER BY published_at DESC LIMIT ?", args + (limit,))

@@ -184,6 +184,12 @@ def run(cloud_dir: str) -> int:
         except Exception as e:
             print(f"scan failed {sym} {tf}: {type(e).__name__}")
     pricewatch.check_once()
+    learned = False
+    try:
+        from . import learning   # once a day: the agents grade each other and re-weight themselves
+        learned = learning.maybe_run(lambda s_, t_: engine.features(s_, t_, max_age=3600), engine._resolve)
+    except Exception:
+        log.warning("learning failed", exc_info=True)
     acc_before = _acc_digest()
     try:
         from . import accounts
@@ -191,8 +197,15 @@ def run(cloud_dir: str) -> int:
     except Exception:
         log.warning("accounts sync failed", exc_info=True)
     db.conn().execute("PRAGMA wal_checkpoint(TRUNCATE)")
-    changed = _digest() != before
+    changed = _digest() != before or learned
     state_dir = os.environ.get("AURIVEX_STATE_DIR")
+    if state_dir and learned:
+        try:   # public, non-private summary (no symbols, balances or accounts) so the owner can see it ran
+            from . import learning
+            (Path(state_dir) / "learning.json").write_text(json.dumps(learning.public_summary(), ensure_ascii=False),
+                                                           encoding="utf-8")
+        except Exception:
+            log.warning("learning summary failed", exc_info=True)
     if state_dir and os.environ.get("AURIVEX_PHONE_CODE"):
         try:
             from . import feed

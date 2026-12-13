@@ -73,7 +73,7 @@ def render() -> str:
                          f"{' (من الروبوت)' if p.get('magic') == '20261212' else ''}")
         lines.append("")
     else:
-        lines += ["## منصة MT5 السحابية", "", "- المحرك يعمل ✅. تفاصيل المنصة الحية (الاتصال والصفقات المفتوحة) تظهر هنا من الدورة القادمة للمحرك.", ""]
+        lines += ["## منصة MT5 السحابية", "", "- هذه الدورة تعمل بدون MT5 (المحرك الاحتياطي).", ""]
 
     rows = db.q("SELECT * FROM broker_accounts WHERE broker IN ('mt5_cloud','mt5') ORDER BY id")
     if rows:
@@ -101,6 +101,30 @@ def render() -> str:
         lines += [f"- {_t(s['published_at'])} · {s['symbol']} {s['timeframe'] or ''} "
                   f"{'شراء' if s['direction'] == 1 else 'بيع'} · {s['status']}" for s in sig]
         lines.append("")
+    try:
+        from . import learning
+        rep = db.kv_get("learn_report", {}) or {}
+        lines += ["## 🧠 التعلم الذاتي للوكلاء", ""]
+        if rep.get("at"):
+            src = rep.get("sources") or {}
+            lines += [f"- آخر جولة تعلم: **{_t(rep['at'])}** ({_ago(rep['at'])}) · تتكرر كل يوم تلقائياً",
+                      f"- تعلّم من {rep.get('n', 0)} صفقة: حقيقية {src.get('live', 0)}، مرفوضة تمت متابعتها "
+                      f"{src.get('shadow', 0)}، تاريخية {src.get('replay', 0)}",
+                      f"- النتيجة: {'✅ اعتُمدت أوزان جديدة بعد نجاحها في اختبار على صفقات لم ترها' if rep.get('adopted') else '⏸️ بقيت الأوزان الحالية'}"]
+            if rep.get("test_r_new") is not None:
+                lines.append(f"- الاختبار: الحالية {rep['test_r_current']:+.2f}R مقابل الجديدة {rep['test_r_new']:+.2f}R لكل صفقة")
+            g = ((rep.get("weights") or {}).get("global") or {})
+            if g:
+                top = sorted(g.items(), key=lambda x: -x[1])
+                lines.append("- أقوى الوكلاء الآن: " + "، ".join(f"{learning.NAME_AR.get(a, a)} ×{m:.2f}" for a, m in top[:3]))
+                lines.append("- أضعفهم الآن: " + "، ".join(f"{learning.NAME_AR.get(a, a)} ×{m:.2f}" for a, m in top[-3:]))
+            if rep.get("paused"):
+                lines.append(f"- استراتيجيات أُوقفت مؤقتاً بعد خسائر: {len(rep['paused'])}")
+        else:
+            lines.append("- أول جولة تعلم تبدأ خلال دورة المحرك القادمة.")
+        lines += ["- التعلم يجعل الفريق أكثر تشدداً فقط، وحراس الأمان لا يتغيرون.", ""]
+    except Exception:
+        pass
     lines += ["---", "Aurivex لا يضمن الربح. لإيقاف التنفيذ: التطبيق ← الحسابات ← أطفئ «تنفيذ تلقائي»."]
     return "\n".join(lines) + "\n"
 

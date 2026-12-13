@@ -16,7 +16,7 @@ import traceback
 
 import pandas as pd
 
-from . import agents, calendar, clock, config, context, db, ledger, notify, settings
+from . import agents, calendar, learning, clock, config, context, db, ledger, notify, settings
 from .config import HIGHER_TF, INSTRUMENT_MAP, INSTRUMENTS
 from .data.market import get_bars, quality
 from .quant.backtest import walk_forward
@@ -209,7 +209,14 @@ def evaluate_candidate(symbol: str, tf: str, strategy: str, f: pd.DataFrame, can
         agents.cooldown_agent(db.q("SELECT outcome, closed_at FROM signals WHERE symbol=? AND strategy=? AND status!='ACTIVE' "
                                    "ORDER BY closed_at DESC LIMIT 3", (symbol, strategy)), clock.now()),
     ]
+    base = agents.decide(votes)
+    learned = learning.adjust(votes, inst.asset_class)   # weights the team learned from its own trades
     decision = agents.decide(votes)
+    if learned:
+        # learning can only make the team stricter: a candidate the original team rejected stays rejected
+        decision["approved"] = decision["approved"] and base["approved"]
+        decision["learned"] = learned
+        decision["score_before_learning"] = base["score"]
     return {"decision": decision, "rr": rr, "validation": val, "row": row, "direction": d, "news": risk,
             "timemachine": tm}
 
@@ -229,6 +236,8 @@ def scan_symbol(symbol: str, tf: str) -> list[dict]:
             continue
         if not settings.scan_allowed(symbol, strategy, val.get("grade", "X"), prefs, tf):
             continue
+        if learning.paused(symbol, strategy):   # paused by the learner after a run of live losses
+            continue
         cands = candidates(strategy, f.tail(400), params)
         if cands.empty or cands.index[-1] != last_t:
             continue
@@ -244,6 +253,7 @@ def scan_symbol(symbol: str, tf: str) -> list[dict]:
         ev = evaluate_candidate(symbol, tf, strategy, f, cand, last_t)
         dec = ev["decision"]
         if not dec["approved"]:
+            learning.record_rejected(symbol, tf, strategy, cand, dec, last_t)   # followed anyway: learn from misses
             with db.tx() as c:
                 c.execute("INSERT OR IGNORE INTO no_trade(symbol,timeframe,strategy,bar_time,direction,score,data,created_at) "
                           "VALUES(?,?,?,?,?,?,?,?)", (symbol, tf, strategy, last_t.isoformat(), ev["direction"],
@@ -285,6 +295,7 @@ def scan_high_accuracy(symbol: str, tf: str, f: pd.DataFrame, prefs: dict) -> li
             continue
         ev = evaluate_candidate(symbol, tf, strategy, f, cand, last_t, val=val, min_rr=0.95)
         if not ev["decision"]["approved"]:
+            learning.record_rejected(symbol, tf, strategy + "_acc", cand, ev["decision"], last_t)
             continue
         out.append(publish(symbol, tf, strategy, cand, ev, last_t, profile="high_acc"))
     return out
@@ -379,6 +390,7 @@ def track_active(symbol: str, tf: str, f: pd.DataFrame) -> None:
     # paper trades follow the same bars
     from . import paper
     paper.track(symbol, tf, f, _resolve)
+    learning.track_shadow(symbol, tf, f, _resolve)
 
 
 # -------------------------------------------------------------------- weather
@@ -518,6 +530,7 @@ def loop() -> None:
                 run_validation(symbols=todo)
                 db.kv_set("validation_attempted", sorted(set(db.kv_get("validation_attempted", [])) | set(todo)))
             scan_all()
+            learning.maybe_run(lambda s_, t_: features(s_, t_, max_age=3600), _resolve)
         except Exception:
             log.error("engine loop error\n%s", traceback.format_exc())
         _stop.wait(config.SCAN_INTERVAL_SECONDS)
