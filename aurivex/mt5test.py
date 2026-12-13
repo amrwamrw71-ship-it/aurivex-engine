@@ -25,7 +25,13 @@ def run(folder: str, want: str, minutes: int, side: str = "BUY") -> int:
     sym = next((n for n in names if n == want), names[0] if names and names[0] else "")
     if not sym:
         print(f"STOP: no symbol like {want}"); return 1
-    s = b.call("SPEC", sym)
+    print(f"symbol: {sym} (from {','.join(names[:6])})", flush=True)
+    s = {}
+    for _ in range(24):     # a symbol just added to Market Watch has no price until its first tick arrives
+        s = b.call("SPEC", sym)
+        if s.get("ok") == "1" and _f(s.get("bid")) > 0 and b.status().get("account", {}).get("connected") == "1":
+            break
+        time.sleep(5)
     if s.get("ok") != "1":
         print(f"STOP: spec failed {s}"); return 1
     bid, ask = _f(s.get("bid")), _f(s.get("ask"))
