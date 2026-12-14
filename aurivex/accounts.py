@@ -453,9 +453,11 @@ def risk_check(a: dict, sig: dict) -> str | None:
 
 def quality_check(r: dict, sig: dict) -> str | None:
     """Accuracy filters for automatic execution (each one is a lesson from real losing trades)."""
-    strong = sig.get("grade") == "A" and float((sig.get("stats") or {}).get("win_rate") or 0) >= 0.55
+    # owner's choice 2026-12-14: scalping from grade B with a 50%+ tested win rate (risk per trade unchanged)
+    swr = float((sig.get("stats") or {}).get("win_rate") or 0)
+    strong = (sig.get("grade") == "A" and swr >= 0.50) or (sig.get("grade") == "B" and swr >= 0.50)
     if sig.get("timeframe") in SCALP_TFS and not (r.get("allow_scalp") or strong):
-        return f"سكالبينج على إطار {sig.get('timeframe')} بدرجة {sig.get('grade')}: يدخل الروبوت السكالبينج القوي فقط (درجة A وفوز 55%+)."
+        return f"سكالبينج على إطار {sig.get('timeframe')} بدرجة {sig.get('grade')} وفوز {swr:.0%}: يدخل الروبوت السكالبينج بدرجة B فما فوق وفوز 50%+ فقط."
     if GRADE_RANK.get(sig.get("grade"), 0) < GRADE_RANK.get(r.get("min_grade", "B"), 2):
         return f"درجة الاستراتيجية {sig.get('grade')} أقل من الحد {r.get('min_grade', 'B')}."
     wr = float((sig.get("stats") or {}).get("win_rate") or 0)
