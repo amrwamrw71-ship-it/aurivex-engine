@@ -72,6 +72,26 @@ INSTRUMENTS: list[Instrument] = [
     Instrument("EURGBP", "يورو/باوند", "EUR/GBP", "forex", "yahoo", "EURGBP=X", 0.0001, 0.00015, 100_000),
     Instrument("AUDJPY", "أسترالي/ين", "AUD/JPY", "forex", "yahoo", "AUDJPY=X", 0.01, 0.025, 100_000),
     Instrument("NZDUSD", "نيوزيلندي/دولار", "NZD/USD", "forex", "yahoo", "NZDUSD=X", 0.0001, 0.00018, 100_000),
+    # 2026-12-14 owner: «trade everything the broker offers». Markets the owner's MT5 broker lists AND free data covers.
+    Instrument("EURAUD", "يورو/أسترالي", "EUR/AUD", "forex", "yahoo", "EURAUD=X", 0.0001, 0.00025, 100_000),
+    Instrument("EURCAD", "يورو/كندي", "EUR/CAD", "forex", "yahoo", "EURCAD=X", 0.0001, 0.00025, 100_000),
+    Instrument("EURCHF", "يورو/فرنك", "EUR/CHF", "forex", "yahoo", "EURCHF=X", 0.0001, 0.0002, 100_000),
+    Instrument("GBPAUD", "باوند/أسترالي", "GBP/AUD", "forex", "yahoo", "GBPAUD=X", 0.0001, 0.0003, 100_000),
+    Instrument("GBPCAD", "باوند/كندي", "GBP/CAD", "forex", "yahoo", "GBPCAD=X", 0.0001, 0.0003, 100_000),
+    Instrument("GBPCHF", "باوند/فرنك", "GBP/CHF", "forex", "yahoo", "GBPCHF=X", 0.0001, 0.0003, 100_000),
+    Instrument("CADJPY", "كندي/ين", "CAD/JPY", "forex", "yahoo", "CADJPY=X", 0.01, 0.025, 100_000),
+    Instrument("CHFJPY", "فرنك/ين", "CHF/JPY", "forex", "yahoo", "CHFJPY=X", 0.01, 0.03, 100_000),
+    Instrument("AUDCAD", "أسترالي/كندي", "AUD/CAD", "forex", "yahoo", "AUDCAD=X", 0.0001, 0.00025, 100_000),
+    Instrument("AUDNZD", "أسترالي/نيوزيلندي", "AUD/NZD", "forex", "yahoo", "AUDNZD=X", 0.0001, 0.00025, 100_000),
+    Instrument("NZDJPY", "نيوزيلندي/ين", "NZD/JPY", "forex", "yahoo", "NZDJPY=X", 0.01, 0.025, 100_000),
+    Instrument("XNGUSD", "الغاز الطبيعي", "Natural Gas", "commodity", "yahoo", "NG=F", 0.001, 0.006, 10_000),
+    Instrument("XBRUSD", "نفط برنت", "Brent Crude", "commodity", "yahoo", "BZ=F", 0.01, 0.05, 1000),
+    Instrument("UK100", "فوتسي 100", "FTSE 100", "index", "yahoo", "^FTSE", 1, 2.0, 1),
+    Instrument("MSFT", "مايكروسوفت", "Microsoft", "stock", "yahoo", "MSFT", 0.01, 0.06, 1),
+    Instrument("AMZN", "أمازون", "Amazon", "stock", "yahoo", "AMZN", 0.01, 0.05, 1),
+    Instrument("GOOGL", "جوجل", "Alphabet", "stock", "yahoo", "GOOGL", 0.01, 0.05, 1),
+    Instrument("META", "ميتا", "Meta", "stock", "yahoo", "META", 0.01, 0.1, 1),
+    Instrument("AMD", "إيه إم دي", "AMD", "stock", "yahoo", "AMD", 0.01, 0.04, 1),
 ]
 INSTRUMENT_MAP = {i.symbol: i for i in INSTRUMENTS}
 
