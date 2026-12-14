@@ -16,7 +16,7 @@ def position_size(symbol: str, balance: float, risk_pct: float, entry: float, st
     units = risk_amount / per_unit
     lots = units / inst.contract
     return {
-        "risk_amount": round(risk_amount, 2), "units": round(units, 4), "lots": round(lots, 3),
+        "risk_amount": round(risk_amount, 2), "risk_pct": risk_pct, "units": round(units, 4), "lots": round(lots, 3),
         "contract": inst.contract, "stop_distance": per_unit,
         "note": "اللوت يُحسب على عقد قياسي، فتأكد من مواصفات العقد لدى وسيطك." if inst.contract > 1 else "",
     }

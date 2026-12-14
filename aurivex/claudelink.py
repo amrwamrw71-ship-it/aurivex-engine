@@ -79,8 +79,8 @@ def receive(chat_id, text: str) -> bool:
     nid = (max((m["id"] for m in box), default=0) + 1)
     box.append({"id": nid, "ts": clock.now(), "text": text.strip()[:2000]})
     db.kv_set("claude_inbox", box[-50:])
-    notify.tg_send("📨 وصلت رسالتك إلى Claude. سيرد عليك هنا وعلى الواتساب خلال 4 ساعات تقريباً "
-                   "(Claude يعمل في السحابة على دورات، وليس فورياً).", chat_id)
+    notify.tg_send("📨 وصلت رسالتك إلى Claude. سيرد عليك هنا خلال ساعة تقريباً "
+                   "(Claude يعمل في السحابة على دورات كل ساعة).", chat_id)
     return True
 
 
@@ -99,7 +99,7 @@ def receive_media(chat_id, media: dict, caption: str = "") -> bool:
     nid = (max((m["id"] for m in box), default=0) + 1)
     box.append({"id": nid, "ts": clock.now(), "text": caption.strip()[:2000], "media": {**media, "pending": True}})
     db.kv_set("claude_inbox", box[-50:])
-    notify.tg_send("📎 وصل الملف إلى Claude. سيراه ويرد عليك خلال 4 ساعات تقريباً.", chat_id)
+    notify.tg_send("📎 وصل الملف إلى Claude. سيراه ويرد عليك خلال ساعة تقريباً.", chat_id)
     return True
 
 
@@ -191,8 +191,10 @@ def sync(state_dir: str) -> bool:
                 # the owner's written request (inbox): change HIS real accounts' entry filters. The hard caps for real
                 # money (risk 1%/trade, 3 open trades, daily-loss stop) stay in accounts.py and cannot be raised here.
                 from . import accounts
-                allowed = {"min_grade", "min_wr", "allow_scalp", "cooldown_h", "min_reach", "min_quality"}
+                allowed = {"min_grade", "min_wr", "allow_scalp", "cooldown_h", "min_reach", "min_quality", "risk_pct"}
                 vals = {k: v for k, v in (r.get("values") or {}).items() if k in allowed}
+                if "risk_pct" in vals:   # never above the hard cap in accounts.py
+                    vals["risk_pct"] = max(0.1, min(float(vals["risk_pct"]), accounts.LIVE_MAX_RISK_PCT))
                 owner = db.q1("SELECT id FROM users ORDER BY id LIMIT 1")
                 for acc in db.q("SELECT id, user_id FROM broker_accounts WHERE user_id=? AND broker IN ('mt5_cloud','mt5')",
                                 (owner["id"] if owner else -1,)):

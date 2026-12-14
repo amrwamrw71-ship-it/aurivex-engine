@@ -98,7 +98,7 @@ DEFAULT_PROP = {"enabled": False, "daily_loss_pct": 5.0, "max_loss_pct": 10.0, "
 EXECUTABLE_MODES = {"paper", "testnet", "demo"}   # "live" executes ONLY if that person switched real trading on
 LIVE_CAPABLE = {"binance", "mt5_cloud"}                          # real connectors that can place real orders
 REAL_PHRASE = "أفعل التداول الحقيقي على مسؤوليتي"
-LIVE_MAX_RISK_PCT, LIVE_MAX_OPEN = 1.0, 3           # hard caps for real money, whatever the settings say
+LIVE_MAX_RISK_PCT, LIVE_MAX_OPEN = 2.0, 3           # hard caps for real money (owner raised 1% -> 2% in writing, 2026-12-14)
 
 
 # ------------------------------------------------------------------ the per-person real-trading switch

@@ -194,9 +194,14 @@ class FileBridgeConnector:
         risk_amount = float(size["risk_amount"])
         lots = min(vmax, _round_down(risk_amount / loss_per_lot, step))
         if lots < vmin:
-            over = 1.0 if self.live else self.MAX_MIN_LOT_OVERRISK    # real money: never above the chosen risk
+            if self.live:   # real money: the smallest lot may use up to the hard cap, never more
+                from .accounts import LIVE_MAX_RISK_PCT
+                rp = float(size.get("risk_pct") or LIVE_MAX_RISK_PCT)
+                over = max(1.0, LIVE_MAX_RISK_PCT / rp) if rp > 0 else 1.0
+            else:
+                over = self.MAX_MIN_LOT_OVERRISK
             if vmin * loss_per_lot > over * risk_amount:
-                return {"error": f"أصغر لوت ({vmin:g}) يخاطر بأكثر من نسبتك على هذا الوقف. تجاوزت الصفقة لحماية الحساب."}
+                return {"error": f"أصغر لوت ({vmin:g}) يخاطر بأكثر من الحد الأقصى (2%) على هذا الوقف. تجاوزت الصفقة لحماية الحساب."}
             lots = vmin
         return {"lots": lots, "price": price, "spread": ask - bid, "step": step, "vmin": vmin, "risk": round(lots * loss_per_lot, 2)}
 
