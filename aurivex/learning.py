@@ -405,11 +405,12 @@ def maybe_run(features_fn=None, resolve=None, announce: bool = True) -> bool:
         log.error("learning failed\n%s", traceback.format_exc())
         db.kv_set("learn_last", clock.now())
         return True
-    if announce and (rep.get("adopted") or rep.get("paused")):
+    if announce:   # once a day: what the team learned + the real score of every signal
         try:
-            from . import notify   # app feed + Telegram + WhatsApp
+            from . import notify, statuspage   # app feed + Telegram + WhatsApp
             title, _, body = rep["text_ar"].partition("\n")
-            notify.push("system", title, body)
+            score = [x for x in statuspage.scorecard(db, clock.now()) if x.startswith("- ") or x.startswith("## ")]
+            notify.push("system", title, body + "\n\n" + "\n".join(score).replace("## ", ""))
         except Exception:
             pass
     return True

@@ -52,6 +52,26 @@ def _clean(msg: str) -> str:
     return msg[:140]
 
 
+def scorecard(db, now: float) -> list[str]:
+    """Wins and losses of EVERY published signal (traded or not), so the owner sees the system's real strength.
+    Counts and R only: no money."""
+    out = ["## 📊 نتائج كل الإشارات (حتى التي لم تُفتح كصفقات)", ""]
+    for label, since in (("آخر 24 ساعة", now - 86400), ("آخر 7 أيام", now - 7 * 86400), ("منذ البداية", 0)):
+        rows = db.q("SELECT outcome, r_result FROM signals WHERE status!='ACTIVE' AND r_result IS NOT NULL AND closed_at>=?",
+                    (since,))
+        w = sum(1 for r in rows if r["outcome"] == "win")
+        n = len(rows)
+        if not n:
+            out.append(f"- {label}: لا توجد إشارات مغلقة بعد")
+            continue
+        tot = sum(r["r_result"] for r in rows)
+        out.append(f"- {label}: ✅ {w} رابحة · ❌ {n - w} خاسرة · نسبة الفوز {w / n:.0%} · المجموع {tot:+.1f}R")
+    act = db.q1("SELECT COUNT(*) n FROM signals WHERE status='ACTIVE'")
+    out += [f"- مفتوحة الآن (تنتظر النتيجة): {act['n'] if act else 0}",
+            "- R = مقدار المخاطرة. +2R تعني ربح ضعف ما كنت ستخسره.", ""]
+    return out
+
+
 def render() -> str:
     from . import accounts, db
     db.init()
@@ -101,6 +121,7 @@ def render() -> str:
         lines += [f"- {_t(s['published_at'])} · {s['symbol']} {s['timeframe'] or ''} "
                   f"{'شراء' if s['direction'] == 1 else 'بيع'} · {s['status']}" for s in sig]
         lines.append("")
+    lines += scorecard(db, now)
     try:
         from . import learning
         rep = db.kv_get("learn_report", {}) or {}
