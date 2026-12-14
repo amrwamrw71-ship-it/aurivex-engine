@@ -69,7 +69,27 @@ def scorecard(db, now: float) -> list[str]:
     act = db.q1("SELECT COUNT(*) n FROM signals WHERE status='ACTIVE'")
     out += [f"- مفتوحة الآن (تنتظر النتيجة): {act['n'] if act else 0}",
             "- R = مقدار المخاطرة. +2R تعني ربح ضعف ما كنت ستخسره.", ""]
+    out += by_strategy(db)
     return out
+
+
+def by_strategy(db) -> list[str]:
+    """All-time wins/losses per strategy (best first), so the owner sees which one is strongest. Counts and R only."""
+    from .strategies import STRATEGIES
+    rows = db.q("SELECT strategy, outcome, r_result FROM signals WHERE status!='ACTIVE' AND r_result IS NOT NULL")
+    if not rows:
+        return []
+    agg: dict = {}
+    for r in rows:
+        a = agg.setdefault(r["strategy"], [0, 0, 0.0])
+        a[0] += r["outcome"] == "win"
+        a[1] += 1
+        a[2] += r["r_result"] or 0.0
+    out = ["### حسب الاستراتيجية (منذ البداية، الأقوى أولاً)", ""]
+    for k, (w, n, tot) in sorted(agg.items(), key=lambda kv: kv[1][2], reverse=True):
+        name = STRATEGIES[k].name_ar if k in STRATEGIES else k
+        out.append(f"- {name}: ✅ {w} · ❌ {n - w} · فوز {w / n:.0%} · {tot:+.1f}R")
+    return out + [""]
 
 
 def render() -> str:
