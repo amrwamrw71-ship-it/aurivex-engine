@@ -180,6 +180,13 @@ def sync(state_dir: str) -> bool:
                 else:
                     done.add(r["id"])
                     continue
+            if r.get("action") == "whatsapp_off":   # the owner's WhatsApp bot account stopped: Telegram only
+                w = notify.wa_config()
+                w["enabled"] = False
+                db.kv_set(notify.WA_KEY, w)
+                db.kv_set(notify.WA_RETRY_KEY, [])
+                done.add(r["id"])
+                continue
             if r.get("action") == "owner_exec_filters":
                 # the owner's written request (inbox): change HIS real accounts' entry filters. The hard caps for real
                 # money (risk 1%/trade, 3 open trades, daily-loss stop) stay in accounts.py and cannot be raised here.
