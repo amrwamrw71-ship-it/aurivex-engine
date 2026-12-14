@@ -180,6 +180,18 @@ def sync(state_dir: str) -> bool:
                 else:
                     done.add(r["id"])
                     continue
+            if r.get("action") == "owner_exec_filters":
+                # the owner's written request (inbox): change HIS real accounts' entry filters. The hard caps for real
+                # money (risk 1%/trade, 3 open trades, daily-loss stop) stay in accounts.py and cannot be raised here.
+                from . import accounts
+                allowed = {"min_grade", "min_wr", "allow_scalp", "cooldown_h", "min_reach", "min_quality"}
+                vals = {k: v for k, v in (r.get("values") or {}).items() if k in allowed}
+                owner = db.q1("SELECT id FROM users ORDER BY id LIMIT 1")
+                for acc in db.q("SELECT id, user_id FROM broker_accounts WHERE user_id=? AND broker IN ('mt5_cloud','mt5')",
+                                (owner["id"] if owner else -1,)):
+                    accounts.update(acc["id"], acc["user_id"], risk=vals)
+                done.add(r["id"])
+                continue
             if r.get("action") == "send_pair_code":   # WhatsApp only: the code never touches the public repo
                 c = notify.tg_config()
                 if c.get("token"):
