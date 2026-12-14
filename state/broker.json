@@ -319,8 +319,24 @@
    "broker": "ADA",
    "open": true
   },
+  "AMD": {
+   "broker": "AMD",
+   "open": true
+  },
+  "AMZN": {
+   "broker": "AMZN",
+   "open": true
+  },
+  "AUDCAD": {
+   "broker": "AUDCAD",
+   "open": true
+  },
   "AUDJPY": {
    "broker": "AUDJPY",
+   "open": true
+  },
+  "AUDNZD": {
+   "broker": "AUDNZD",
    "open": true
   },
   "AUDUSD": {
@@ -343,12 +359,32 @@
    "broker": "BTCUSD",
    "open": true
   },
+  "CADJPY": {
+   "broker": "CADJPY",
+   "open": true
+  },
+  "CHFJPY": {
+   "broker": "CHFJPY",
+   "open": true
+  },
   "DOGEUSD": {
    "broker": "DOGE",
    "open": true
   },
   "ETHUSD": {
    "broker": "ETHUSD",
+   "open": true
+  },
+  "EURAUD": {
+   "broker": "EURAUD",
+   "open": true
+  },
+  "EURCAD": {
+   "broker": "EURCAD",
+   "open": true
+  },
+  "EURCHF": {
+   "broker": "EURCHF",
    "open": true
   },
   "EURGBP": {
@@ -367,6 +403,18 @@
    "broker": null,
    "open": false
   },
+  "GBPAUD": {
+   "broker": "GBPAUD",
+   "open": true
+  },
+  "GBPCAD": {
+   "broker": "GBPCAD",
+   "open": true
+  },
+  "GBPCHF": {
+   "broker": "GBPCHF",
+   "open": true
+  },
   "GBPJPY": {
    "broker": "GBPJPY",
    "open": true
@@ -379,8 +427,20 @@
    "broker": "DE30",
    "open": true
   },
+  "GOOGL": {
+   "broker": "GOOGL",
+   "open": true
+  },
   "LINKUSD": {
    "broker": "LINK",
+   "open": true
+  },
+  "META": {
+   "broker": "META",
+   "open": true
+  },
+  "MSFT": {
+   "broker": "MSFT",
    "open": true
   },
   "NAS100": {
@@ -389,6 +449,10 @@
   },
   "NVDA": {
    "broker": "NVDA",
+   "open": true
+  },
+  "NZDJPY": {
+   "broker": "NZDJPY",
    "open": true
   },
   "NZDUSD": {
@@ -413,6 +477,10 @@
   },
   "TSLA": {
    "broker": "TSLA",
+   "open": true
+  },
+  "UK100": {
+   "broker": "UK100",
    "open": true
   },
   "US30": {
@@ -451,11 +519,19 @@
    "broker": "XAUUSD",
    "open": true
   },
+  "XBRUSD": {
+   "broker": "XBRUSD",
+   "open": true
+  },
+  "XNGUSD": {
+   "broker": "XNGUSD",
+   "open": true
+  },
   "XRPUSD": {
    "broker": "XRP",
    "open": true
   }
  },
  "total": 357,
- "updated": 1797265825
+ "updated": 1797266425
 }
