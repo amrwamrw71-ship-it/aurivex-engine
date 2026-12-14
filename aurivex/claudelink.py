@@ -117,6 +117,10 @@ def sync(state_dir: str) -> bool:
                 continue
             if r.get("action") == "set_tg_token" and r.get("token"):   # token reached Claude privately; sealed here
                 res = notify.tg_set_token(str(r["token"]).strip())
+                if res.get("ok") and str(r.get("pair_code", "")).isdigit():   # Claude pairs the owner's account itself
+                    c = notify.tg_config()
+                    c["pair_code"] = str(r["pair_code"])
+                    notify.tg_save(c)
                 notify.wa_send("🤖 Claude: " + ("تم ربط بوت تيليجرام ✅" if res.get("ok") else
                                "لم يقبل تيليجرام هذا المفتاح. انسخه كاملاً من BotFather وأرسله مرة أخرى."))
                 if res.get("ok"):
