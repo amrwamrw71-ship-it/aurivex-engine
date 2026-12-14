@@ -75,6 +75,7 @@ jobs:
           }
           Show-Status
           python -m aurivex.brokerscan "$env:APPDATA\MetaQuotes\Terminal\Common\Files" "$env:RUNNER_TEMP\broker.json" --names
+          python -c "import sys; from aurivex.mt5file import FileBridge; b=FileBridge(sys.argv[1]); [print(s, {k: v for k, v in b.call('SPEC', s).items() if k in ('contract','tick_size','tick_value','vmin','step','digits','stops_level')}) for s in ['NASDAQ-100','DJ30','US500','XAUUSD','BTCUSD','EURUSD','GBPUSD']]" "$env:APPDATA\MetaQuotes\Terminal\Common\Files"
           $m = [int]("0" + $env:MINUTES)
           foreach ($i in 1..$m) { Start-Sleep 60; Show-Status }
       - name: Terminal journal (account numbers masked)
