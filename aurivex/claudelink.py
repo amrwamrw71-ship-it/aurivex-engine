@@ -151,11 +151,6 @@ def sync(state_dir: str) -> bool:
         (sd / INBOX).write_bytes(seal({"messages": box, "at": time.time()}, CLAUDE_PUBLIC_PEM))
         db.kv_set("claude_inbox_published", mark)
         changed = True
-    st = health()
-    if db.kv_get("claude_status_published") != json.dumps(st, sort_keys=True):
-        (sd / "claude_status.enc").write_bytes(seal({"status": st, "at": time.time()}, CLAUDE_PUBLIC_PEM))
-        db.kv_set("claude_status_published", json.dumps(st, sort_keys=True))
-        changed = True
     if (sd / REPLY).exists():
         try:
             priv, _ = _engine_keys()
@@ -221,6 +216,13 @@ def sync(state_dir: str) -> bool:
         if sorted(done)[-200:] != sorted(db.kv_get("claude_replies_sent", []) or []):
             changed = True          # save the database: tokens/pair codes/sent marks must survive the round
         db.kv_set("claude_replies_sent", sorted(done)[-200:])
+    # status last, so it shows the deliveries of THIS round (replies included)
+    st = health()
+    st["replies_sent"] = sorted(db.kv_get("claude_replies_sent", []) or [])[-30:]
+    if db.kv_get("claude_status_published") != json.dumps(st, sort_keys=True):
+        (sd / "claude_status.enc").write_bytes(seal({"status": st, "at": time.time()}, CLAUDE_PUBLIC_PEM))
+        db.kv_set("claude_status_published", json.dumps(st, sort_keys=True))
+        changed = True
     return changed
 
 
