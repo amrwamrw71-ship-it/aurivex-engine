@@ -150,6 +150,7 @@ def _open(tok: str | None) -> dict:
         from .vault import _f
         return json.loads(_f().decrypt(tok.encode()))
     except Exception:
+        log.warning("account secret could not be opened (wrong key or damaged)", exc_info=True)
         return {}
 
 
