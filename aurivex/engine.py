@@ -23,7 +23,7 @@ from .quant.backtest import walk_forward
 from .quant import goldfilter, timemachine
 from .quant.features import build
 from .quant.regime import REGIME_AR
-from .strategies import FUNCS, STRATEGIES, candidates
+from .strategies import FUNCS, STRATEGIES, allowed, candidates
 
 log = logging.getLogger("aurivex.engine")
 
@@ -95,6 +95,9 @@ def run_validation(symbols: list[str] | None = None, tfs: list[str] | None = Non
                 v["done"] += len(FUNCS)
                 continue
             for key in FUNCS:
+                if not allowed(key, INSTRUMENT_MAP[sym].asset_class, tf):
+                    v["done"] += 1
+                    continue
                 try:
                     res = walk_forward(f, key, INSTRUMENT_MAP[sym].spread, objective)
                     res["data_ok"] = ok.ok
@@ -120,7 +123,10 @@ def run_validation(symbols: list[str] | None = None, tfs: list[str] | None = Non
 def unvalidated_symbols() -> list[str]:
     """Instruments added since the last validation run (e.g. new meme coins) get tested right away."""
     counts = {r["symbol"]: r["n"] for r in db.q("SELECT symbol, COUNT(*) n FROM validations GROUP BY symbol")}
-    done = {s for s, n in counts.items() if s in INSTRUMENT_MAP and n >= len(FUNCS) * len(config.timeframes_for(s, VALIDATION_TFS))}
+    def expected(s: str) -> int:   # scoped strategies are only validated where they may trade
+        ac = INSTRUMENT_MAP[s].asset_class
+        return sum(allowed(k, ac, tf) for tf in config.timeframes_for(s, VALIDATION_TFS) for k in FUNCS)
+    done = {s for s, n in counts.items() if s in INSTRUMENT_MAP and n >= expected(s)}
     done |= set(db.kv_get("validation_attempted", []))  # tried today already (e.g. too little history)
     return [i.symbol for i in INSTRUMENTS if i.symbol not in done]
 

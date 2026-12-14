@@ -63,7 +63,29 @@ STRATEGIES: dict[str, StrategyInfo] = {
         "ttm_squeeze", "انطلاق بعد ضغط (TTM)", "TTM squeeze release",
         "نطاق بولينجر كان داخل قناة كيلتنر (ضغط)، ثم انفك الضغط مع زخم واضح في اتجاه الإطار الأعلى.",
         ("quiet", "range", "trend_up", "trend_down")),
+    # 2026-12-14 popular-strategy study (research/popular_strategies.py): the only two social-media strategies that
+    # passed the honest test (dev + 2025-26 holdout, costs, beats random timing). Crypto, 4-hour chart, 3R target.
+    "macd_ema200": StrategyInfo(
+        "macd_ema200", "ماكد مع متوسط 200", "MACD + 200 EMA",
+        "السعر فوق متوسط 200، وخط الماكد يقطع خط الإشارة صعوداً وهو تحت الصفر (والعكس للبيع). الوقف تحت قاع آخر 5 شموع.",
+        ("trend_up", "trend_down", "range")),
+    "stochrsi_3ema": StrategyInfo(
+        "stochrsi_3ema", "ستوكاستك RSI مع 3 متوسطات", "Stoch RSI + 3 EMAs",
+        "المتوسطات 8 و14 و50 مرتبة في اتجاه واحد، ومؤشر ستوكاستك RSI يقطع صعوداً من تحت 20 (والعكس للبيع). الوقف خلف متوسط 50.",
+        ("trend_up", "trend_down")),
 }
+
+# Where a strategy may trade (asset classes, timeframes). Strategies not listed may trade everywhere their
+# per-market validation passes. Scoped ones only passed the study on these markets.
+SCOPE: dict[str, tuple[set[str], set[str]]] = {
+    "macd_ema200": ({"crypto"}, {"4h"}),
+    "stochrsi_3ema": ({"crypto"}, {"4h"}),
+}
+
+
+def allowed(key: str, asset_class: str, tf: str) -> bool:
+    sc = SCOPE.get(key)
+    return sc is None or (asset_class in sc[0] and tf in sc[1])
 
 PARAM_GRID = [
     {"r_target": r, "sl_mult": s} for r in (3.0, 3.5, 4.0) for s in (1.0, 1.5)   # owner's rule: TP2 = 3 to 4R
@@ -209,6 +231,37 @@ def ttm_squeeze(f: pd.DataFrame, r_target: float = 1.5, sl_mult: float = 1.0) ->
     return _frame(f, long_m, short_m, lstop, sstop, r_target)
 
 
+def _ema(s: pd.Series, n: int) -> pd.Series:
+    return s.ewm(span=n, adjust=False, min_periods=n).mean()
+
+
+def _cross_up(a: pd.Series, b: pd.Series) -> pd.Series:
+    return (a > b) & (a.shift(1) <= b.shift(1))
+
+
+def macd_ema200(f: pd.DataFrame, r_target: float = 3.0, sl_mult: float = 1.0) -> pd.DataFrame:
+    a = f["atr"]
+    long_m = _cross_up(f["macd"], f["macd_sig"]) & (f["macd"] < 0) & (f["close"] > f["ema200"])
+    short_m = _cross_up(f["macd_sig"], f["macd"]) & (f["macd"] > 0) & (f["close"] < f["ema200"])
+    lstop = np.minimum(f["low"].rolling(5).min() - 0.2 * a, f["close"] - sl_mult * a)
+    sstop = np.maximum(f["high"].rolling(5).max() + 0.2 * a, f["close"] + sl_mult * a)
+    return _frame(f, long_m, short_m, lstop, sstop, r_target)
+
+
+def stochrsi_3ema(f: pd.DataFrame, r_target: float = 3.0, sl_mult: float = 1.0) -> pd.DataFrame:
+    a = f["atr"]
+    r = f["rsi"]
+    st = (r - r.rolling(14).min()) / (r.rolling(14).max() - r.rolling(14).min()).replace(0, np.nan) * 100
+    k = st.rolling(3).mean()
+    d = k.rolling(3).mean()
+    e8, e14, e50 = _ema(f["close"], 8), _ema(f["close"], 14), f["ema50"]
+    long_m = (e8 > e14) & (e14 > e50) & (f["close"] > e50) & _cross_up(k, d) & (k.shift(1) < 20)
+    short_m = (e8 < e14) & (e14 < e50) & (f["close"] < e50) & _cross_up(d, k) & (k.shift(1) > 80)
+    lstop = np.minimum(e50 - 0.2 * a, f["close"] - sl_mult * a)
+    sstop = np.maximum(e50 + 0.2 * a, f["close"] + sl_mult * a)
+    return _frame(f, long_m, short_m, lstop, sstop, r_target)
+
+
 FUNCS = {
     "trend_pullback": trend_pullback,
     "squeeze_breakout": squeeze_breakout,
@@ -220,6 +273,8 @@ FUNCS = {
     "fvg_retest": fvg_retest,
     "vwap_reclaim": vwap_reclaim,
     "ttm_squeeze": ttm_squeeze,
+    "macd_ema200": macd_ema200,
+    "stochrsi_3ema": stochrsi_3ema,
 }
 
 
