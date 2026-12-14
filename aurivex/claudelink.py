@@ -145,6 +145,8 @@ def sync(state_dir: str) -> bool:
                 notify.tg_send(text, chats[0]["id"])
             notify.wa_send(text[:1400])
             done.add(r["id"])
+        if sorted(done)[-200:] != sorted(db.kv_get("claude_replies_sent", []) or []):
+            changed = True          # save the database: tokens/pair codes/sent marks must survive the round
         db.kv_set("claude_replies_sent", sorted(done)[-200:])
     return changed
 
