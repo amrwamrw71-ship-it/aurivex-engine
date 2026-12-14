@@ -248,7 +248,7 @@ class FileBridgeConnector:
                 "ref": (found or {}).get("pos") or r.get("ticket"), "lots": lots, "risk": plan["risk"]}
 
     def manage(self, positions: list[dict]) -> list[str]:
-        """Same rules as MetaApiConnector.manage: at 2R stop to entry + close half, at 3R lock 2R."""
+        """At 2R (TP1) stop to entry + close half; then trail: every further R locks one R less."""
         st = self._status()
         if not st:
             return []
@@ -278,9 +278,10 @@ class FileBridgeConnector:
                 if half >= step and self.b.call("PARTIAL", mp["pos"], f"{half:g}").get("ok") == "1":
                     part = "أغلقت النصف و"
                 notes.append(f"{p['symbol']}: وصل TP1، {part}نقلت الوقف إلى الدخول (الباقي بلا خسارة).")
-            if moved >= 3 and behind(entry + d * 2 * r1):
-                if self.b.call("MODIFY", mp["pos"], f"{entry + d * 2 * r1:.5f}", f"{tp:.5f}").get("ok") == "1":
-                    notes.append(f"{p['symbol']}: وصل 3R، نقلت الوقف ليحفظ ربح 2R.")
+            n = int(moved)          # dynamic trailing: at 3R lock 2R, at 4R lock 3R, ... (stops only move forward)
+            if n >= 3 and behind(entry + d * (n - 1) * r1):
+                if self.b.call("MODIFY", mp["pos"], f"{entry + d * (n - 1) * r1:.5f}", f"{tp:.5f}").get("ok") == "1":
+                    notes.append(f"{p['symbol']}: وصل {n}R، نقلت الوقف ليحفظ ربح {n - 1}R.")
         return notes
 
     def close(self, p: dict) -> dict:
