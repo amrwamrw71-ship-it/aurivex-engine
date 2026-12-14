@@ -732,6 +732,19 @@ def _poll_loop() -> None:
                     log.warning("telegram command failed", exc_info=True)
 
 
+def _media_of(m: dict) -> dict | None:
+    """The largest photo, or the video / document / voice in a Telegram message."""
+    if m.get("photo"):
+        p = m["photo"][-1]
+        return {"kind": "photo", "file_id": p["file_id"], "size": p.get("file_size", 0), "name": "photo.jpg"}
+    for kind in ("video", "document", "voice", "animation"):
+        if m.get(kind):
+            x = m[kind]
+            return {"kind": kind, "file_id": x["file_id"], "size": x.get("file_size", 0),
+                    "name": x.get("file_name") or f"{kind}.{'mp4' if kind in ('video', 'animation') else 'ogg' if kind == 'voice' else 'bin'}"}
+    return None
+
+
 def poll_once() -> int:
     """Cloud: read the bot's new messages once (pairing codes and commands), answer them."""
     c = tg_config()
@@ -744,6 +757,11 @@ def poll_once() -> int:
         c["offset"] = u["update_id"] + 1
         tg_save(c)
         m = u.get("message") or {}
+        if m.get("chat", {}).get("type") == "private" and not m.get("text") and _media_of(m):
+            from . import claudelink   # photo / video / file for Claude (owner only)
+            if claudelink.receive_media(m["chat"]["id"], _media_of(m), m.get("caption") or ""):
+                n += 1
+            continue
         if m.get("text") and m.get("chat", {}).get("type") == "private":
             try:
                 _handle(m["chat"]["id"], m["chat"].get("first_name", ""), m["text"])

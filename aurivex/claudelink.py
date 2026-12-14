@@ -84,6 +84,56 @@ def receive(chat_id, text: str) -> bool:
     return True
 
 
+MEDIA_MAX = 19 * 1024 * 1024     # Telegram bots can download files up to 20 MB
+
+
+def receive_media(chat_id, media: dict, caption: str = "") -> bool:
+    """Telegram: the owner sent a photo/video/file. Remember it; the next sync downloads and seals it for Claude."""
+    from . import clock, db, notify
+    if not is_owner(chat_id):
+        return False
+    if (media.get("size") or 0) > MEDIA_MAX:
+        notify.tg_send("⚠️ الملف أكبر من 20 ميجا، وتيليجرام لا يسمح للبوت بتحميله. أرسل نسخة أصغر أو رابطاً.", chat_id)
+        return True
+    box = db.kv_get("claude_inbox", []) or []
+    nid = (max((m["id"] for m in box), default=0) + 1)
+    box.append({"id": nid, "ts": clock.now(), "text": caption.strip()[:2000], "media": {**media, "pending": True}})
+    db.kv_set("claude_inbox", box[-50:])
+    notify.tg_send("📎 وصل الملف إلى Claude. سيراه ويرد عليك خلال 4 ساعات تقريباً.", chat_id)
+    return True
+
+
+def _download_media(sd: Path) -> bool:
+    """Download pending media from Telegram and seal each file for Claude (state/claude_media/<id>.enc)."""
+    import httpx
+    from . import db, notify
+    box = db.kv_get("claude_inbox", []) or []
+    token = notify.tg_config().get("token")
+    if not token:
+        return False
+    done = False
+    for m in box:
+        md = m.get("media") or {}
+        if not md.get("pending"):
+            continue
+        try:
+            info = notify._call("getFile", token=token, file_id=md["file_id"]) or {}
+            path = (info.get("result") or {}).get("file_path")
+            data = httpx.get(f"https://api.telegram.org/file/bot{token}/{path}", timeout=60).content if path else b""
+            if data:
+                (sd / "claude_media").mkdir(exist_ok=True)
+                (sd / "claude_media" / f"{m['id']}.enc").write_bytes(
+                    seal({"name": md.get("name"), "b64": base64.b64encode(data).decode()}, CLAUDE_PUBLIC_PEM))
+                md.update(pending=False, file=f"claude_media/{m['id']}.enc")
+                done = True
+        except Exception:
+            md["tries"] = md.get("tries", 0) + 1
+            if md["tries"] >= 5:
+                md["pending"] = False
+    db.kv_set("claude_inbox", box)
+    return done
+
+
 def sync(state_dir: str) -> bool:
     """Cloud round: publish the sealed inbox + engine public key, deliver Claude's new replies. True if files changed."""
     from . import db, notify
@@ -93,8 +143,10 @@ def sync(state_dir: str) -> bool:
     if not (sd / ENGINE_PUB).exists() or (sd / ENGINE_PUB).read_bytes() != pub:
         (sd / ENGINE_PUB).write_bytes(pub)
         changed = True
+    if _download_media(sd):
+        changed = True
     box = db.kv_get("claude_inbox", []) or []
-    mark = json.dumps([m["id"] for m in box])
+    mark = json.dumps([[m["id"], (m.get("media") or {}).get("file")] for m in box])
     if box and db.kv_get("claude_inbox_published") != mark:
         (sd / INBOX).write_bytes(seal({"messages": box, "at": time.time()}, CLAUDE_PUBLIC_PEM))
         db.kv_set("claude_inbox_published", mark)
@@ -171,6 +223,14 @@ def claude_read(state_dir: str, private_pem_path: str) -> dict:
     return open_sealed((Path(state_dir) / INBOX).read_bytes(), Path(private_pem_path).read_bytes())
 
 
+def claude_media(state_dir: str, msg_id: int, private_pem_path: str, out_dir: str) -> str:
+    """Claude's side: open one sealed media file into out_dir. Returns the path."""
+    d = open_sealed((Path(state_dir) / "claude_media" / f"{msg_id}.enc").read_bytes(), Path(private_pem_path).read_bytes())
+    p = Path(out_dir) / f"{msg_id}-{Path(d['name'] or 'file').name}"
+    p.write_bytes(base64.b64decode(d["b64"]))
+    return str(p)
+
+
 def claude_reply(state_dir: str, replies: list[dict]) -> None:
     """Claude's side: seal replies [{id, text}] for the engine. ids must be new, unique strings."""
     pub = (Path(state_dir) / ENGINE_PUB).read_bytes()
@@ -184,5 +244,7 @@ if __name__ == "__main__":   # python -m aurivex.claudelink read <state_dir> <pr
                                      Path(sys.argv[3]).read_bytes()), ensure_ascii=False, indent=1))
     elif sys.argv[1] == "read":
         print(json.dumps(claude_read(sys.argv[2], sys.argv[3]), ensure_ascii=False, indent=1))
+    elif sys.argv[1] == "media":   # media <state_dir> <msg_id> <private.pem> <out_dir>
+        print(claude_media(sys.argv[2], int(sys.argv[3]), sys.argv[4], sys.argv[5]))
     elif sys.argv[1] == "reply":
         claude_reply(sys.argv[2], json.loads(sys.argv[3]))
