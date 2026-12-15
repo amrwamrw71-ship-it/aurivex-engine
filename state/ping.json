@@ -1,1 +1,1 @@
-{"seq": 167, "ts": 1797332090.5702832, "kinds": ["session", "cancel", "outcome", "new_signal", "in_zone"], "active": 5}
+{"seq": 168, "ts": 1797334180.4748323, "kinds": ["cancel", "outcome", "new_signal", "in_zone", "in_zone"], "active": 5}
