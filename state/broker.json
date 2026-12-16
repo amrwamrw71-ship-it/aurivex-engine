@@ -1,8 +1,12 @@
 {
  "groups": {
   "Crypto": {
-   "open": 26,
-   "symbols": 34
+   "open": 45,
+   "symbols": 55
+  },
+  "Energies": {
+   "open": 3,
+   "symbols": 3
   },
   "Forex": {
    "open": 40,
@@ -23,11 +27,16 @@
   "Stocks": {
    "open": 162,
    "symbols": 199
+  },
+  "Synthetics": {
+   "open": 12,
+   "symbols": 13
   }
  },
- "open_now": 240,
+ "open_now": 274,
  "open_symbols": [
   "AAPL",
+  "AAVE",
   "ABBV",
   "ABEV3.SA",
   "ABT",
@@ -42,7 +51,9 @@
   "AMT",
   "AMZN",
   "APT",
+  "AR",
   "ASAI3.SA",
+  "ATOM",
   "AUDCAD",
   "AUDCHF",
   "AUDJPY",
@@ -53,6 +64,7 @@
   "AVAX",
   "AVGO",
   "AXP",
+  "AXS",
   "B3SA3.SA",
   "BA",
   "BABA",
@@ -70,6 +82,8 @@
   "BK",
   "BMY",
   "BNB",
+  "BOOM_100",
+  "BOOM_200",
   "BPAC11.SA",
   "BRAP4.SA",
   "BRKM5.SA",
@@ -79,6 +93,7 @@
   "C",
   "CADCHF",
   "CADJPY",
+  "CAKE",
   "CHFJPY",
   "CHTR",
   "CMCSA",
@@ -86,8 +101,11 @@
   "CMIG4.SA",
   "CMIN3.SA",
   "COGN3.SA",
+  "COMP",
   "COST",
   "CPFE3.SA",
+  "CRASH_100",
+  "CRASH_200",
   "CSAN3.SA",
   "CSCO",
   "CSNA3.SA",
@@ -95,6 +113,7 @@
   "CVCB3.SA",
   "CVS",
   "CYRE3.SA",
+  "DASH",
   "DE30",
   "DELL",
   "DIS",
@@ -123,9 +142,11 @@
   "F",
   "FB",
   "FET",
+  "FIL",
   "FLRY3.SA",
   "FR40",
   "FTNT",
+  "FTT",
   "FUTU",
   "GBPAUD",
   "GBPCAD",
@@ -147,6 +168,8 @@
   "IBM",
   "ICP",
   "IGTI11.SA",
+  "IMXM",
+  "INJ",
   "INTC",
   "INTU",
   "ISRG",
@@ -181,6 +204,7 @@
   "MXNJPY",
   "NASDAQ-100",
   "NEAR",
+  "NEO",
   "NFLX",
   "NIO",
   "NKE",
@@ -193,6 +217,7 @@
   "NZDSGD",
   "NZDUSD",
   "ORCL",
+  "PAXG",
   "PDD",
   "PEP",
   "PETR3.SA",
@@ -203,6 +228,7 @@
   "POL",
   "PRIO3.SA",
   "PYPL",
+  "QNT",
   "RACE",
   "RADL3.SA",
   "RAIL3.SA",
@@ -219,6 +245,9 @@
   "SMTO3.SA",
   "SOL",
   "SPCX",
+  "STORM_200",
+  "STORM_500",
+  "STXK",
   "SUI",
   "SUZB3.SA",
   "T",
@@ -229,6 +258,7 @@
   "TMUS",
   "TON",
   "TOTS3.SA",
+  "TRUMP",
   "TRX",
   "TSLA",
   "TSM",
@@ -254,19 +284,31 @@
   "VBBR3.SA",
   "VIPS",
   "VIVT3.SA",
+  "VOL_10",
+  "VOL_100",
+  "VOL_20",
+  "VOL_75",
+  "VOL_80",
+  "VOL_88",
   "VRTX",
   "VZ",
   "WEGE3.SA",
   "WFC",
+  "WIF",
   "WMT",
   "XAGUSD",
   "XAUAUD",
+  "XAUT",
   "XAUUSD",
+  "XBRUSD",
   "XLM",
+  "XNGUSD",
   "XOM",
   "XRP",
+  "XTIUSD",
   "YDUQ3.SA",
-  "YUMC"
+  "YUMC",
+  "ZEC"
  ],
  "ours": {
   "AAPL": {
@@ -462,12 +504,12 @@
    "open": true
   },
   "WIFUSD": {
-   "broker": null,
-   "open": false
+   "broker": "WIF",
+   "open": true
   },
   "WTI": {
-   "broker": null,
-   "open": false
+   "broker": "XTIUSD",
+   "open": true
   },
   "XAGUSD": {
    "broker": "XAGUSD",
@@ -478,18 +520,18 @@
    "open": true
   },
   "XBRUSD": {
-   "broker": null,
-   "open": false
+   "broker": "XBRUSD",
+   "open": true
   },
   "XNGUSD": {
-   "broker": null,
-   "open": false
+   "broker": "XNGUSD",
+   "open": true
   },
   "XRPUSD": {
    "broker": "XRP",
    "open": true
   }
  },
- "total": 320,
- "updated": 1797448081
+ "total": 357,
+ "updated": 1797448656
 }
