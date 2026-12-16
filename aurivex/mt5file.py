@@ -161,7 +161,10 @@ class FileBridgeConnector:
                          equity=_f(acc.get("equity")), free_margin=_f(acc.get("margin_free")),
                          leverage=acc.get("leverage"), balances={acc.get("currency") or "USD": _f(acc.get("balance"))},
                          trade_allowed=acc.get("trade_allowed") == "1")
-        return {"ok": True, "balance": round(_f(acc.get("balance")), 2), "info": self.info}
+        # owner's choice 2026-12-16: size trades on balance + broker bonus credit (the welcome bonus), not the deposit alone
+        credit = max(0.0, _f(acc.get("credit")))
+        self.info.update(credit=credit, sizing_base="balance+credit" if credit else "balance")
+        return {"ok": True, "balance": round(_f(acc.get("balance")) + credit, 2), "info": self.info}
 
     def size_for(self, sym: str, sig: dict, size: dict) -> dict:
         spec = self.b.call("SPEC", sym)
