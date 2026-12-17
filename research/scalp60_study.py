@@ -63,7 +63,7 @@ def load_binance(sym: str) -> pd.DataFrame:
                     continue
             df = pd.read_csv(p, header=None, usecols=[0, 1, 2, 3, 4], names=["t", "open", "high", "low", "close"])
             ts = df["t"].astype("int64")
-            unit = np.where(ts > 1e14, "us", "ms")[0]
+            unit = "us" if int(ts.iloc[0]) > 10**14 else "ms"
             df.index = pd.to_datetime(ts, unit=unit, utc=True)
             parts.append(df[["open", "high", "low", "close"]].astype(float))
     if not parts:
