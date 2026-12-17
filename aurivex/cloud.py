@@ -202,7 +202,7 @@ def _digest() -> str:
              json.dumps(db.kv_get("pricewatch_state", {}), sort_keys=True),
              json.dumps(db.kv_get("remote_patch", {}), sort_keys=True), json.dumps(db.kv_get("remote_applied", [])),
              json.dumps(db.kv_get("cloud_coins_ts", 0)), json.dumps(db.kv_get("dynamic_coins", []), sort_keys=True),
-             json.dumps(db.kv_get("whatsapp", {}), sort_keys=True), json.dumps(db.kv_get("wa_retry", []), sort_keys=True), json.dumps(db.kv_get("sidebot", {}), sort_keys=True, default=str),
+             json.dumps(db.kv_get("whatsapp", {}), sort_keys=True), json.dumps(db.kv_get("wa_retry", []), sort_keys=True), json.dumps(db.kv_get("sidebot", {}), sort_keys=True, default=str), json.dumps(db.kv_get("ts_strategy", {}), sort_keys=True, default=str),
              json.dumps(db.kv_get("cloud_tg_chats", []), sort_keys=True), _acc_digest(), json.dumps(db.kv_get("phone_tg_info", {}), sort_keys=True), json.dumps((db.kv_get("telegram", {}) or {}).get("offset", 0))]
     return hashlib.sha1("|".join(parts).encode()).hexdigest()
 
@@ -265,6 +265,12 @@ def run(cloud_dir: str) -> int:
             notify.tg_send("🤖 السكالبر الجانبي (محاكاة): " + ev, silent=True)
     except Exception:
         log.warning("side robot failed", exc_info=True)
+    try:
+        from . import tslive   # TS strategy (owner's book, 2026-12-17): golden-time liquidity sweeps, markets that passed the backtest
+        for ev in tslive.run_once():
+            print("TS:", ev)
+    except Exception:
+        log.warning("TS strategy failed", exc_info=True)
     try:
         from . import notify
         notify.wa_flush()   # WhatsApp messages refused earlier (rate limits) go out now

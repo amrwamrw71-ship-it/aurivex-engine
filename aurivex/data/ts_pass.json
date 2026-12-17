@@ -1,0 +1,71 @@
+{
+ "note": "2026-12-17 backtest (research/results/TS_SUMMARY.md): no market passed (gold -0.08R, forex -0.2..-0.36R per trade). Paper mode only until the owner decides.",
+ "symbols": {
+  "XAUUSD": {
+   "mode": "paper",
+   "grade": "C",
+   "stats": {
+    "n": 1029,
+    "win_rate": 0.237,
+    "expectancy": -0.082,
+    "profit_factor": 0.9,
+    "max_dd": 109.2
+   }
+  },
+  "EURUSD": {
+   "mode": "paper",
+   "grade": "C",
+   "stats": {
+    "n": 1822,
+    "win_rate": 0.204,
+    "expectancy": -0.288,
+    "profit_factor": 0.72,
+    "max_dd": 543.9
+   }
+  },
+  "GBPUSD": {
+   "mode": "paper",
+   "grade": "C",
+   "stats": {
+    "n": 1810,
+    "win_rate": 0.207,
+    "expectancy": -0.316,
+    "profit_factor": 0.69,
+    "max_dd": 596.1
+   }
+  },
+  "USDJPY": {
+   "mode": "paper",
+   "grade": "C",
+   "stats": {
+    "n": 1773,
+    "win_rate": 0.172,
+    "expectancy": -0.363,
+    "profit_factor": 0.65,
+    "max_dd": 673.4
+   }
+  },
+  "AUDUSD": {
+   "mode": "paper",
+   "grade": "C",
+   "stats": {
+    "n": 1834,
+    "win_rate": 0.222,
+    "expectancy": -0.305,
+    "profit_factor": 0.71,
+    "max_dd": 561.6
+   }
+  },
+  "GBPJPY": {
+   "mode": "paper",
+   "grade": "C",
+   "stats": {
+    "n": 1824,
+    "win_rate": 0.19699999999999998,
+    "expectancy": -0.317,
+    "profit_factor": 0.69,
+    "max_dd": 591.5
+   }
+  }
+ }
+}
