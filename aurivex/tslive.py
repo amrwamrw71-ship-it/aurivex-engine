@@ -234,8 +234,13 @@ def paper_track(s: dict, symbol: str, m1: pd.DataFrame) -> list[str]:
     return out
 
 
+CANCELLED = True   # the owner cancelled the TS strategy (2026-12-17) after its backtests failed
+
+
 def run_once() -> list[str]:
     """One cloud round. Returns short Arabic event lines (for the log / Telegram)."""
+    if CANCELLED:
+        return []
     s = state()
     events: list[str] = []
     if not s["on"]:
@@ -273,6 +278,8 @@ def command(text: str) -> str | None:
     t = text.strip().replace("ـ", "").lower()
     if not (t.startswith("تي اس") or t.startswith("ts")):
         return None
+    if CANCELLED:
+        return "⛔ استراتيجية TS أُلغيت بطلبك (17 ديسمبر) بعد أن خسرت في الاختبار."
     s = state()
     if "تشغيل" in t or "شغل" in t or " on" in t:
         s["on"] = True
