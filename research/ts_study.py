@@ -1,6 +1,6 @@
 """Backtest of the TS Strategy («Turtle Soup in Time», MR ROBIN) on real 1-minute data, 2023 -> Dec 2026.
 
-Data: Dukascopy free 1-minute BID candles (gold XAUUSD + forex majors), UTC. 3m/30m/1h/4h are built from them.
+Data: HistData.com free 1-minute bars (Dukascopy blocked the runners) (gold XAUUSD + forex majors), UTC. 3m/30m/1h/4h are built from them.
 Rules: aurivex/tsstrategy.py (the same code the live robot uses).
 Honesty rules (same as the other Aurivex studies):
  - costs on every trade (the broker spread from config), stop and target in the same minute = LOSS,
@@ -14,6 +14,7 @@ Run: python research/ts_study.py            (writes research/results/ts_*.json a
 from __future__ import annotations
 
 import concurrent.futures as cf
+import io
 import datetime as dt
 import json
 import lzma
@@ -79,32 +80,58 @@ def _day(sym: str, day: dt.date) -> bytes:
     return b""
 
 
-def load(sym: str) -> pd.DataFrame:
-    name, scale, _, _ = SYMBOLS[sym]
-    days = [START + dt.timedelta(days=i) for i in range((END - START).days + 1)]
-    days = [d for d in days if d.weekday() != 5]        # no Saturday candles
-    t = time.time()
-    with cf.ThreadPoolExecutor(4) as ex:
-        raws = []
-        for i, r in enumerate(ex.map(lambda d: _day(name, d), days)):
-            raws.append(r)
-            if i % 250 == 0:
-                print(f"   {sym} day {i}/{len(days)} ({time.time() - t:.0f}s, retries {FAILS[0]}, missing {len(MISSING)})", flush=True)
-    rows = []
-    for d, raw in zip(days, raws):
-        if not raw:
-            continue
+def _hd_get(pair: str, year: int, month: int | None) -> str:
+    """HistData.com free 1-minute ASCII bars (time = EST, fixed UTC-5, no DST)."""
+    import http.cookiejar
+    import io
+    import re
+    import urllib.parse
+    import zipfile
+    p = CACHE.parent / "histdata" / f"{pair}_{year}_{month or 0}.csv"
+    if p.exists():
+        return p.read_text()
+    op = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+    op.addheaders = [("User-Agent", "Mozilla/5.0")]
+    path = f"/ascii/1-minute-bar-quotes/{pair}/{year}" + (f"/{month}" if month else "")
+    url = "https://www.histdata.com/download-free-forex-historical-data/?" + path
+    for a in range(4):
         try:
-            data = lzma.decompress(raw)
-        except Exception:
-            continue
-        base = int(dt.datetime(d.year, d.month, d.day, tzinfo=dt.timezone.utc).timestamp())
-        for off, o, c, lo, hi, v in struct.iter_unpack(">iiiiif", data):
-            if v <= 0:
-                continue                                  # flat filler minutes (market closed)
-            rows.append((base + off, o / scale, hi / scale, lo / scale, c / scale))
-    df = pd.DataFrame(rows, columns=["t", "open", "high", "low", "close"])
-    df.index = pd.to_datetime(df.pop("t"), unit="s", utc=True)
+            html = op.open(url, timeout=60).read().decode("utf8", "ignore")
+            form = dict(re.findall(r'<input type="hidden" name="(\w+)" id="\w+" value="([^"]*)"', html))
+            if "tk" not in form:
+                return ""
+            req = urllib.request.Request("https://www.histdata.com/get.php", data=urllib.parse.urlencode(form).encode(),
+                                         headers={"Referer": url})
+            raw = op.open(req, timeout=180).read()
+            z = zipfile.ZipFile(io.BytesIO(raw))
+            txt = z.read([x for x in z.namelist() if x.endswith(".csv")][0]).decode()
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.write_text(txt)
+            return txt
+        except Exception as e:
+            print(f"   histdata {pair} {year}/{month}: {type(e).__name__} (try {a + 1})", flush=True)
+            time.sleep(5 + 5 * a)
+    MISSING.append(f"{pair}/{year}/{month}")
+    return ""
+
+
+def load(sym: str) -> pd.DataFrame:
+    """1-minute bars from HistData.com (Dukascopy throttles/blocks GitHub runners)."""
+    pair = sym.lower()
+    parts = []
+    for y in range(START.year, END.year + 1):
+        jobs = [(y, None)] if y < END.year else [(y, m) for m in range(1, END.month + 1)]
+        for yy, mm in jobs:
+            txt = _hd_get(pair, yy, mm)
+            if not txt:
+                continue
+            df = pd.read_csv(io.StringIO(txt), sep=";", header=None, names=["t", "open", "high", "low", "close", "v"])
+            df.index = pd.to_datetime(df["t"], format="%Y%m%d %H%M%S").dt.tz_localize("UTC") + pd.Timedelta(hours=5)
+            parts.append(df[["open", "high", "low", "close"]].astype(float))
+            print(f"   {sym} {yy}/{mm or 'all'}: {len(df)} bars", flush=True)
+    if not parts:
+        return pd.DataFrame(columns=["open", "high", "low", "close"])
+    df = pd.concat(parts)
     return df[~df.index.duplicated()].sort_index()
 
 

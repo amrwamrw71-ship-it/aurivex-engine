@@ -20,9 +20,9 @@ jobs:
       - run: pip install -q numpy pandas
       - uses: actions/cache/restore@v4
         with:
-          path: research/cache/duka
-          key: duka-${{ github.run_id }}
-          restore-keys: duka-
+          path: research/cache
+          key: hd-${{ github.run_id }}
+          restore-keys: hd-
       - name: Backtest
         env:
           PYTHONPATH: ${{ github.workspace }}
@@ -30,8 +30,8 @@ jobs:
       - uses: actions/cache/save@v4
         if: always()
         with:
-          path: research/cache/duka
-          key: duka-${{ github.run_id }}
+          path: research/cache
+          key: hd-${{ github.run_id }}
       - name: Save results
         if: always()
         run: |
