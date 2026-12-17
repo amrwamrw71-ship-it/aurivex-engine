@@ -1,0 +1,38 @@
+name: TS strategy study (backtest)
+# Backtest of the owner's TS Strategy (Turtle Soup in Time) on Dukascopy 1-minute data. Research only:
+# it never trades. Results are committed to research/results/ on this branch.
+on:
+  push:
+    branches: [research/ts-strategy]
+    paths: [research/ts_study.py, aurivex/tsstrategy.py, .github/workflows/ts-study.yml]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  study:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q numpy pandas
+      - uses: actions/cache@v4
+        with:
+          path: research/cache/duka
+          key: duka-${{ github.run_id }}
+          restore-keys: duka-
+      - name: Backtest
+        env:
+          PYTHONPATH: ${{ github.workspace }}
+        run: python research/ts_study.py
+      - name: Save results
+        if: always()
+        run: |
+          git config user.name "aurivex-research"
+          git config user.email "aurivex-research@users.noreply.github.com"
+          git add research/results/ts_* research/results/TS_SUMMARY.md || true
+          git commit -m "TS study results" || exit 0
+          git pull -q --rebase -X theirs origin research/ts-strategy || true
+          git push origin HEAD:research/ts-strategy
