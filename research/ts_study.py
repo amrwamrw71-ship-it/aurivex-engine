@@ -1,4 +1,4 @@
-"""Backtest of the TS Strategy («Turtle Soup in Time», MR ROBIN) on real 1-minute data, 2022 -> Dec 2026.
+"""Backtest of the TS Strategy («Turtle Soup in Time», MR ROBIN) on real 1-minute data, 2023 -> Dec 2026.
 
 Data: Dukascopy free 1-minute BID candles (gold XAUUSD + forex majors), UTC. 3m/30m/1h/4h are built from them.
 Rules: aurivex/tsstrategy.py (the same code the live robot uses).
@@ -33,7 +33,9 @@ from aurivex import tsstrategy as ts  # noqa: E402
 
 OUT = ROOT / "research" / "results"
 CACHE = ROOT / "research" / "cache" / "duka"
-START = dt.date(2022, 1, 1)
+START = dt.date(2023, 1, 1)
+FAILS = [0]
+MISSING: list[str] = []
 END = dt.date.today() - dt.timedelta(days=1)
 SPLIT = pd.Timestamp("2025-07-01", tz="UTC")
 
@@ -54,22 +56,26 @@ def _day(sym: str, day: dt.date) -> bytes:
     if p.exists():
         return p.read_bytes()
     url = f"https://datafeed.dukascopy.com/datafeed/{sym}/{day.year}/{day.month - 1:02d}/{day.day:02d}/BID_candles_min_1.bi5"
-    for a in range(5):
+    for a in range(10):
         try:
             req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
             with urllib.request.urlopen(req, timeout=30) as r:
                 raw = r.read()
             p.parent.mkdir(parents=True, exist_ok=True)
             p.write_bytes(raw)
+            time.sleep(0.15)                      # be polite: Dukascopy answers 429 to bursts
             return raw
         except urllib.error.HTTPError as e:
             if e.code == 404:
                 p.parent.mkdir(parents=True, exist_ok=True)
                 p.write_bytes(b"")
                 return b""
-            time.sleep(1 + a * 2)
+            FAILS[0] += 1
+            time.sleep(min(60, 5 * (a + 1)) + (a * 1.7) % 3)
         except Exception:
-            time.sleep(1 + a * 2)
+            FAILS[0] += 1
+            time.sleep(3 + a * 2)
+    MISSING.append(f"{sym}/{day}")
     return b""
 
 
@@ -78,12 +84,12 @@ def load(sym: str) -> pd.DataFrame:
     days = [START + dt.timedelta(days=i) for i in range((END - START).days + 1)]
     days = [d for d in days if d.weekday() != 5]        # no Saturday candles
     t = time.time()
-    with cf.ThreadPoolExecutor(24) as ex:
+    with cf.ThreadPoolExecutor(4) as ex:
         raws = []
         for i, r in enumerate(ex.map(lambda d: _day(name, d), days)):
             raws.append(r)
             if i % 250 == 0:
-                print(f"   {sym} day {i}/{len(days)} ({time.time() - t:.0f}s)", flush=True)
+                print(f"   {sym} day {i}/{len(days)} ({time.time() - t:.0f}s, retries {FAILS[0]}, missing {len(MISSING)})", flush=True)
     rows = []
     for d, raw in zip(days, raws):
         if not raw:
@@ -226,7 +232,7 @@ def main() -> None:
         "control_NY_other_times": replace(base, blocks=[(4, 0), (12, 0), (14, 0)]),   # NOT golden times
     }
     data = {}
-    report = {"generated": time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime()), "period": f"{START} -> {END}",
+    report = {"missing_days": 0, "generated": time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime()), "period": f"{START} -> {END}",
               "split": str(SPLIT.date()), "symbols": {}}
     for sym in only:
         t = time.time()
@@ -234,6 +240,7 @@ def main() -> None:
         data[sym] = m1
         print(f"{sym}: {len(m1)} minutes {m1.index[0] if len(m1) else '-'} -> {m1.index[-1] if len(m1) else '-'}"
               f" first close {m1['close'].iloc[0] if len(m1) else '-'} ({time.time() - t:.0f}s)", flush=True)
+    report["missing_days"] = len(MISSING)
     for sym in only:
         m1 = data[sym]
         if len(m1) < 10000:

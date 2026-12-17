@@ -18,7 +18,7 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -q numpy pandas
-      - uses: actions/cache@v4
+      - uses: actions/cache/restore@v4
         with:
           path: research/cache/duka
           key: duka-${{ github.run_id }}
@@ -27,6 +27,11 @@ jobs:
         env:
           PYTHONPATH: ${{ github.workspace }}
         run: python research/ts_study.py
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: research/cache/duka
+          key: duka-${{ github.run_id }}
       - name: Save results
         if: always()
         run: |
