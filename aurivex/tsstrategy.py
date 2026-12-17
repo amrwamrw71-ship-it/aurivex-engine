@@ -51,6 +51,14 @@ class Params:
     htf_filter: bool = False
     abnormal_filter: bool = False
     smt_filter: bool = False
+    # strict = the owner's review (2026-12-17): every line of the book/video, no shortcuts:
+    #  - hour candle swept the one before -> that hour is decided on it, no looking at the half hour (video)
+    #  - the golden 30m candle must CLOSE back inside (false break, «تعيد السعر بسرعة»)
+    #  - entry only where price comes back to the break level («رجوع السعر تحت/فوق الكسر»)
+    #  - stop too big -> no trade (video): stop <= max_stop_atr x 30m ATR
+    strict: bool = False
+    max_stop_atr: float = 1.0
+    break_tol_atr: float = 0.25
 
 
 # ---------------------------------------------------------------- zones (OB / FVG / IFVG)
@@ -148,7 +156,8 @@ def nearest_liquidity(h1: pd.DataFrame, hi: np.ndarray, lo: np.ndarray, k: int, 
 
 
 # ---------------------------------------------------------------- the lower-frame confirmation
-def ltf_entry(ltf: pd.DataFrame, d: int, level: float, t0: pd.Timestamp, t1: pd.Timestamp, k: int) -> dict | None:
+def ltf_entry(ltf: pd.DataFrame, d: int, level: float, t0: pd.Timestamp, t1: pd.Timestamp, k: int,
+              break_tol: float | None = None) -> dict | None:
     """Sweep of `level` between t0 and t1, then MSS, then the entry zone (FVG > IFVG > OB) of the break leg.
     d=-1 sell (level is a high being swept), +1 buy."""
     ix = ltf.index
@@ -187,7 +196,28 @@ def ltf_entry(ltf: pd.DataFrame, d: int, level: float, t0: pd.Timestamp, t1: pd.
             ext = h[ext_i] if d == -1 else l[ext_i]
             # 3) entry zone inside the break leg ext_i..mss
             zone = None
-            for m in range(mss, ext_i + 1, -1):          # newest FVG first (nearest the break)
+            if break_tol is not None:      # strict: the zone must sit at the broken level (price returns to the break)
+                cands = []
+                for m in range(ext_i + 2, mss + 1):
+                    if d == -1 and l[m - 2] > h[m]:
+                        cands.append(("FVG", h[m], l[m - 2]))
+                    if d == 1 and h[m - 2] < l[m]:
+                        cands.append(("FVG", l[m], h[m - 2]))
+                for m in range(max(2, sw - 10), ext_i + 1):
+                    if d == -1 and h[m - 2] < l[m] and (c[m + 1:mss + 1] < h[m - 2]).any():
+                        cands.append(("IFVG", h[m - 2], l[m]))
+                    if d == 1 and l[m - 2] > h[m] and (c[m + 1:mss + 1] > l[m - 2]).any():
+                        cands.append(("IFVG", l[m - 2], h[m]))
+                for m in range(ext_i, max(-1, ext_i - 10), -1):
+                    if (d == -1 and c[m] > o[m]) or (d == 1 and c[m] < o[m]):
+                        cands.append(("OB", l[m], h[m]) if d == -1 else ("OB", h[m], l[m]))
+                        break
+                ok = [z for z in cands if min(z[1], z[2]) <= ref + break_tol and max(z[1], z[2]) >= ref - break_tol
+                      and ((d == -1 and z[1] > c[mss]) or (d == 1 and z[1] < c[mss]))]
+                if not ok:
+                    return None
+                zone = min(ok, key=lambda z: abs(z[1] - ref))
+            for m in (range(mss, ext_i + 1, -1) if zone is None else ()):   # newest FVG first (nearest the break)
                 if d == -1 and l[m - 2] > h[m]:
                     zone = ("FVG", h[m], l[m - 2])
                     break
@@ -224,20 +254,38 @@ def block_setups(day_local: pd.Timestamp, m30: pd.DataFrame, ltf: pd.DataFrame, 
     tz = p.tz
     t_hour = pd.Timestamp(day_local.date(), tz=tz) + pd.Timedelta(hours=hour, minutes=minute)
     candles = [(t_hour - pd.Timedelta(minutes=30), t_hour), (t_hour, t_hour + pd.Timedelta(minutes=30))]
-    for prev_t, g_t in candles:
+    atr = None
+    if p.strict:
+        i0 = m30.index.searchsorted(t_hour.tz_convert("UTC") - pd.Timedelta(minutes=30))
+        prev = m30.iloc[max(0, i0 - 14):i0]
+        if len(prev) < 10:
+            return None
+        atr = float((prev["high"] - prev["low"]).mean())
+    for ci, (prev_t, g_t) in enumerate(candles):
         pu, gu = prev_t.tz_convert("UTC"), g_t.tz_convert("UTC")
         if pu not in m30.index:          # the candle before must be closed (the golden one may still be forming)
             continue
         P = m30.loc[pu]
         g_end = gu + pd.Timedelta(minutes=30)
-        for d, level in ((-1, float(P["high"])), (1, float(P["low"]))):
+        sides = ((-1, float(P["high"])), (1, float(P["low"])))
+        if p.strict:
+            if gu not in m30.index:      # strict: the golden candle must have closed (false break check)
+                return None
+            G = m30.loc[gu]
+            swept = [(d, lv) for d, lv in sides if (d == -1 and G["high"] > lv) or (d == 1 and G["low"] < lv)]
+            sides = [(d, lv) for d, lv in swept if (d == -1 and G["close"] < lv) or (d == 1 and G["close"] > lv)]
+            if ci == 0 and swept and not sides:
+                return None              # the hour candle broke out for real (closed beyond): no turtle soup this hour
+        found = None
+        for d, level in sides:
             if p.htf_filter and h4 is not None:
                 side = htf_side(h4, gu)
                 if side != 0 and side != d:
                     continue
             if p.abnormal_filter and abnormal(m30, gu):
                 continue
-            e = ltf_entry(ltf, d, level, gu, g_end + pd.Timedelta(minutes=30), p.ltf_k)
+            e = ltf_entry(ltf, d, level, gu, g_end + pd.Timedelta(minutes=30), p.ltf_k,
+                          p.break_tol_atr * atr if p.strict else None)
             if e is None or e["sweep_t"] >= g_end:
                 continue                                        # the golden candle itself must make the sweep
             z = poi_hit(zs30, d, gu, level, e["ext"], pd.Timedelta(minutes=30 * p.zone_age_30m))
@@ -247,8 +295,16 @@ def block_setups(day_local: pd.Timestamp, m30: pd.DataFrame, ltf: pd.DataFrame, 
                 tf_poi = "1h"
             if z is None:
                 continue
-            return {"dir": d, "golden": g_t.strftime("%H:%M"), "prev": prev_t.strftime("%H:%M"), "level": level,
-                    "poi": f"{z['kind']} {tf_poi}", **e}
+            found = {"dir": d, "golden": g_t.strftime("%H:%M"), "prev": prev_t.strftime("%H:%M"), "level": level,
+                     "poi": f"{z['kind']} {tf_poi}", **e}
+            if p.strict:
+                found["ready_t"] = max(found["ready_t"], g_end)   # the 30m false break is known at its close
+                found["atr30"] = atr
+            break
+        if found:
+            return found
+        if p.strict and ci == 0 and sides:
+            return None                  # video: the hour candle took the liquidity -> the half hour is not traded
     return None
 
 
@@ -286,6 +342,8 @@ def plan(setup: dict, h1, h1hi, h1lo, p: Params, spread: float) -> dict | None:
     risk = (entry - stop) * d
     if risk <= spread * 1.5:
         return None
+    if p.strict and setup.get("atr30") and risk > p.max_stop_atr * setup["atr30"]:
+        return None                       # video: stop too big -> do not enter
     tgt = nearest_liquidity(h1, h1hi, h1lo, p.htf_k, setup["ready_t"], d, entry)
     if tgt is None:
         return None

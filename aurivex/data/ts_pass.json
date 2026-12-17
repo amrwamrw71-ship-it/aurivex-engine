@@ -1,70 +1,88 @@
 {
- "note": "2026-12-17 backtest (research/results/TS_SUMMARY.md): no market passed (gold -0.08R, forex -0.2..-0.36R per trade). Paper mode only until the owner decides.",
+ "note": "2026-12-17 strict re-test after the owner's review (research/results/TS_SUMMARY.md): no market passed. Paper mode, strict rules.",
  "symbols": {
   "XAUUSD": {
    "mode": "paper",
    "grade": "C",
+   "params": {
+    "strict": true
+   },
    "stats": {
-    "n": 1029,
-    "win_rate": 0.237,
-    "expectancy": -0.082,
-    "profit_factor": 0.9,
-    "max_dd": 109.2
+    "n": 361,
+    "win_rate": 0.183,
+    "expectancy": -0.253,
+    "profit_factor": 0.73,
+    "max_dd": 90.2
    }
   },
   "EURUSD": {
    "mode": "paper",
    "grade": "C",
+   "params": {
+    "strict": true
+   },
    "stats": {
-    "n": 1822,
-    "win_rate": 0.204,
-    "expectancy": -0.288,
-    "profit_factor": 0.72,
-    "max_dd": 543.9
+    "n": 593,
+    "win_rate": 0.192,
+    "expectancy": -0.346,
+    "profit_factor": 0.66,
+    "max_dd": 245.7
    }
   },
   "GBPUSD": {
    "mode": "paper",
    "grade": "C",
+   "params": {
+    "strict": true
+   },
    "stats": {
-    "n": 1810,
-    "win_rate": 0.207,
-    "expectancy": -0.316,
-    "profit_factor": 0.69,
-    "max_dd": 596.1
+    "n": 623,
+    "win_rate": 0.22,
+    "expectancy": -0.25,
+    "profit_factor": 0.75,
+    "max_dd": 183.0
    }
   },
   "USDJPY": {
    "mode": "paper",
    "grade": "C",
+   "params": {
+    "strict": true
+   },
    "stats": {
-    "n": 1773,
-    "win_rate": 0.172,
-    "expectancy": -0.363,
-    "profit_factor": 0.65,
-    "max_dd": 673.4
+    "n": 696,
+    "win_rate": 0.191,
+    "expectancy": -0.323,
+    "profit_factor": 0.67,
+    "max_dd": 242.1
    }
   },
   "AUDUSD": {
    "mode": "paper",
    "grade": "C",
+   "params": {
+    "strict": true
+   },
    "stats": {
-    "n": 1834,
-    "win_rate": 0.222,
-    "expectancy": -0.305,
-    "profit_factor": 0.71,
-    "max_dd": 561.6
+    "n": 716,
+    "win_rate": 0.205,
+    "expectancy": -0.442,
+    "profit_factor": 0.58,
+    "max_dd": 328.4
    }
   },
   "GBPJPY": {
    "mode": "paper",
    "grade": "C",
+   "params": {
+    "strict": true
+   },
    "stats": {
-    "n": 1824,
-    "win_rate": 0.19699999999999998,
-    "expectancy": -0.317,
-    "profit_factor": 0.69,
-    "max_dd": 591.5
+    "n": 775,
+    "win_rate": 0.213,
+    "expectancy": -0.259,
+    "profit_factor": 0.74,
+    "max_dd": 212.1
    }
   }
  }
