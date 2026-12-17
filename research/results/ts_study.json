@@ -1,0 +1,5550 @@
+{
+ "missing_days": 6,
+ "generated": "2026-12-17 03:51 UTC",
+ "period": "2023-01-01 -> 2026-12-16",
+ "split": "2025-07-01",
+ "symbols": {
+  "XAUUSD": {
+   "book_NY": {
+    "all": {
+     "n": 1029,
+     "wr": 23.7,
+     "exp": -0.082,
+     "pf": 0.9,
+     "total_r": -84.0,
+     "max_dd_r": 109.2,
+     "lose_streak": 24
+    },
+    "dev": {
+     "n": 626,
+     "wr": 25.6,
+     "exp": -0.087,
+     "pf": 0.9,
+     "total_r": -54.3,
+     "max_dd_r": 87.6,
+     "lose_streak": 24
+    },
+    "holdout": {
+     "n": 403,
+     "wr": 20.8,
+     "exp": -0.074,
+     "pf": 0.91,
+     "total_r": -29.7,
+     "max_dd_r": 41.6,
+     "lose_streak": 20
+    },
+    "by_time": {
+     "02:00": {
+      "n": 277,
+      "wr": 22.7,
+      "exp": -0.121,
+      "pf": 0.86,
+      "total_r": -33.4,
+      "max_dd_r": 43.2,
+      "lose_streak": 14
+     },
+     "02:30": {
+      "n": 117,
+      "wr": 21.4,
+      "exp": -0.201,
+      "pf": 0.78,
+      "total_r": -23.5,
+      "max_dd_r": 35.9,
+      "lose_streak": 20
+     },
+     "07:00": {
+      "n": 189,
+      "wr": 20.1,
+      "exp": -0.118,
+      "pf": 0.87,
+      "total_r": -22.3,
+      "max_dd_r": 43.7,
+      "lose_streak": 18
+     },
+     "07:30": {
+      "n": 146,
+      "wr": 25.3,
+      "exp": 0.069,
+      "pf": 1.08,
+      "total_r": 10.0,
+      "max_dd_r": 36.4,
+      "lose_streak": 22
+     },
+     "09:00": {
+      "n": 206,
+      "wr": 25.7,
+      "exp": -0.143,
+      "pf": 0.82,
+      "total_r": -29.4,
+      "max_dd_r": 46.4,
+      "lose_streak": 17
+     },
+     "09:30": {
+      "n": 94,
+      "wr": 29.8,
+      "exp": 0.155,
+      "pf": 1.21,
+      "total_r": 14.6,
+      "max_dd_r": 14.2,
+      "lose_streak": 6
+     }
+    },
+    "by_zone": {
+     "FVG": {
+      "n": 666,
+      "wr": 26.4,
+      "exp": -0.02,
+      "pf": 0.98,
+      "total_r": -13.3,
+      "max_dd_r": 57.1,
+      "lose_streak": 20
+     },
+     "IFVG": {
+      "n": 291,
+      "wr": 20.3,
+      "exp": -0.106,
+      "pf": 0.88,
+      "total_r": -30.8,
+      "max_dd_r": 64.2,
+      "lose_streak": 15
+     },
+     "OB": {
+      "n": 72,
+      "wr": 12.5,
+      "exp": -0.554,
+      "pf": 0.45,
+      "total_r": -39.9,
+      "max_dd_r": 50.8,
+      "lose_streak": 36
+     }
+    }
+   },
+   "book_NY_rr2": {
+    "all": {
+     "n": 881,
+     "wr": 20.7,
+     "exp": -0.085,
+     "pf": 0.9,
+     "total_r": -75.3,
+     "max_dd_r": 98.5,
+     "lose_streak": 21
+    },
+    "dev": {
+     "n": 527,
+     "wr": 22.2,
+     "exp": -0.095,
+     "pf": 0.9,
+     "total_r": -50.0,
+     "max_dd_r": 89.0,
+     "lose_streak": 21
+    },
+    "holdout": {
+     "n": 354,
+     "wr": 18.4,
+     "exp": -0.072,
+     "pf": 0.92,
+     "total_r": -25.3,
+     "max_dd_r": 39.4,
+     "lose_streak": 19
+    },
+    "by_time": {
+     "02:00": {
+      "n": 243,
+      "wr": 19.3,
+      "exp": -0.144,
+      "pf": 0.85,
+      "total_r": -34.9,
+      "max_dd_r": 44.1,
+      "lose_streak": 18
+     },
+     "02:30": {
+      "n": 101,
+      "wr": 17.8,
+      "exp": -0.243,
+      "pf": 0.74,
+      "total_r": -24.5,
+      "max_dd_r": 35.5,
+      "lose_streak": 25
+     },
+     "07:00": {
+      "n": 164,
+      "wr": 17.7,
+      "exp": -0.109,
+      "pf": 0.88,
+      "total_r": -17.9,
+      "max_dd_r": 38.7,
+      "lose_streak": 24
+     },
+     "07:30": {
+      "n": 125,
+      "wr": 23.2,
+      "exp": 0.102,
+      "pf": 1.12,
+      "total_r": 12.8,
+      "max_dd_r": 29.6,
+      "lose_streak": 16
+     },
+     "09:00": {
+      "n": 172,
+      "wr": 20.9,
+      "exp": -0.182,
+      "pf": 0.79,
+      "total_r": -31.3,
+      "max_dd_r": 46.4,
+      "lose_streak": 17
+     },
+     "09:30": {
+      "n": 76,
+      "wr": 30.3,
+      "exp": 0.27,
+      "pf": 1.36,
+      "total_r": 20.5,
+      "max_dd_r": 8.4,
+      "lose_streak": 8
+     }
+    },
+    "by_zone": {
+     "FVG": {
+      "n": 547,
+      "wr": 23.0,
+      "exp": -0.013,
+      "pf": 0.98,
+      "total_r": -7.3,
+      "max_dd_r": 54.5,
+      "lose_streak": 19
+     },
+     "IFVG": {
+      "n": 268,
+      "wr": 18.7,
+      "exp": -0.1,
+      "pf": 0.89,
+      "total_r": -26.9,
+      "max_dd_r": 66.2,
+      "lose_streak": 21
+     },
+     "OB": {
+      "n": 66,
+      "wr": 9.1,
+      "exp": -0.622,
+      "pf": 0.41,
+      "total_r": -41.1,
+      "max_dd_r": 50.3,
+      "lose_streak": 34
+     }
+    }
+   },
+   "book_NY_htf": {
+    "all": {
+     "n": 706,
+     "wr": 25.1,
+     "exp": -0.074,
+     "pf": 0.91,
+     "total_r": -52.0,
+     "max_dd_r": 77.5,
+     "lose_streak": 20
+    },
+    "dev": {
+     "n": 451,
+     "wr": 26.6,
+     "exp": -0.093,
+     "pf": 0.89,
+     "total_r": -42.2,
+     "max_dd_r": 65.2,
+     "lose_streak": 15
+    },
+    "holdout": {
+     "n": 255,
+     "wr": 22.4,
+     "exp": -0.039,
+     "pf": 0.95,
+     "total_r": -9.9,
+     "max_dd_r": 29.4,
+     "lose_streak": 20
+    },
+    "by_time": {
+     "02:00": {
+      "n": 182,
+      "wr": 20.9,
+      "exp": -0.296,
+      "pf": 0.68,
+      "total_r": -53.9,
+      "max_dd_r": 59.5,
+      "lose_streak": 14
+     },
+     "02:30": {
+      "n": 88,
+      "wr": 22.7,
+      "exp": -0.169,
+      "pf": 0.81,
+      "total_r": -14.8,
+      "max_dd_r": 23.3,
+      "lose_streak": 16
+     },
+     "07:00": {
+      "n": 121,
+      "wr": 20.7,
+      "exp": -0.088,
+      "pf": 0.9,
+      "total_r": -10.7,
+      "max_dd_r": 32.5,
+      "lose_streak": 12
+     },
+     "07:30": {
+      "n": 99,
+      "wr": 29.3,
+      "exp": 0.219,
+      "pf": 1.27,
+      "total_r": 21.7,
+      "max_dd_r": 24.5,
+      "lose_streak": 21
+     },
+     "09:00": {
+      "n": 128,
+      "wr": 26.6,
+      "exp": -0.148,
+      "pf": 0.81,
+      "total_r": -19.0,
+      "max_dd_r": 28.1,
+      "lose_streak": 11
+     },
+     "09:30": {
+      "n": 88,
+      "wr": 35.2,
+      "exp": 0.279,
+      "pf": 1.42,
+      "total_r": 24.6,
+      "max_dd_r": 10.2,
+      "lose_streak": 8
+     }
+    },
+    "by_zone": {
+     "FVG": {
+      "n": 468,
+      "wr": 26.7,
+      "exp": -0.051,
+      "pf": 0.94,
+      "total_r": -23.9,
+      "max_dd_r": 43.3,
+      "lose_streak": 17
+     },
+     "IFVG": {
+      "n": 189,
+      "wr": 24.3,
+      "exp": 0.028,
+      "pf": 1.03,
+      "total_r": 5.2,
+      "max_dd_r": 43.6,
+      "lose_streak": 10
+     },
+     "OB": {
+      "n": 49,
+      "wr": 12.2,
+      "exp": -0.68,
+      "pf": 0.32,
+      "total_r": -33.3,
+      "max_dd_r": 40.8,
+      "lose_streak": 28
+     }
+    }
+   },
+   "book_NY_abn": {
+    "all": {
+     "n": 784,
+     "wr": 21.9,
+     "exp": -0.171,
+     "pf": 0.81,
+     "total_r": -133.7,
+     "max_dd_r": 140.3,
+     "lose_streak": 25
+    },
+    "dev": {
+     "n": 473,
+     "wr": 23.0,
+     "exp": -0.197,
+     "pf": 0.78,
+     "total_r": -93.3,
+     "max_dd_r": 115.6,
+     "lose_streak": 19
+    },
+    "holdout": {
+     "n": 311,
+     "wr": 20.3,
+     "exp": -0.13,
+     "pf": 0.85,
+     "total_r": -40.4,
+     "max_dd_r": 47.6,
+     "lose_streak": 25
+    },
+    "by_time": {
+     "02:00": {
+      "n": 217,
+      "wr": 18.9,
+      "exp": -0.283,
+      "pf": 0.7,
+      "total_r": -61.5,
+      "max_dd_r": 60.3,
+      "lose_streak": 22
+     },
+     "02:30": {
+      "n": 94,
+      "wr": 17.0,
+      "exp": -0.42,
+      "pf": 0.55,
+      "total_r": -39.5,
+      "max_dd_r": 38.3,
+      "lose_streak": 19
+     },
+     "07:00": {
+      "n": 146,
+      "wr": 19.2,
+      "exp": -0.221,
+      "pf": 0.76,
+      "total_r": -32.2,
+      "max_dd_r": 39.2,
+      "lose_streak": 18
+     },
+     "07:30": {
+      "n": 112,
+      "wr": 25.0,
+      "exp": 0.125,
+      "pf": 1.15,
+      "total_r": 14.0,
+      "max_dd_r": 30.8,
+      "lose_streak": 20
+     },
+     "09:00": {
+      "n": 147,
+      "wr": 26.5,
+      "exp": -0.195,
+      "pf": 0.76,
+      "total_r": -28.6,
+      "max_dd_r": 32.4,
+      "lose_streak": 12
+     },
+     "09:30": {
+      "n": 68,
+      "wr": 29.4,
+      "exp": 0.207,
+      "pf": 1.28,
+      "total_r": 14.1,
+      "max_dd_r": 9.8,
+      "lose_streak": 8
+     }
+    },
+    "by_zone": {
+     "FVG": {
+      "n": 495,
+      "wr": 25.3,
+      "exp": -0.073,
+      "pf": 0.91,
+      "total_r": -36.2,
+      "max_dd_r": 62.4,
+      "lose_streak": 23
+     },
+     "IFVG": {
+      "n": 228,
+      "wr": 17.5,
+      "exp": -0.267,
+      "pf": 0.72,
+      "total_r": -61.0,
+      "max_dd_r": 71.0,
+      "lose_streak": 16
+     },
+     "OB": {
+      "n": 61,
+      "wr": 11.5,
+      "exp": -0.599,
+      "pf": 0.42,
+      "total_r": -36.6,
+      "max_dd_r": 41.1,
+      "lose_streak": 28
+     }
+    }
+   },
+   "book_NY_htf_abn": {
+    "all": {
+     "n": 533,
+     "wr": 23.8,
+     "exp": -0.102,
+     "pf": 0.88,
+     "total_r": -54.4,
+     "max_dd_r": 70.1,
+     "lose_streak": 24
+    },
+    "dev": {
+     "n": 332,
+     "wr": 25.3,
+     "exp": -0.121,
+     "pf": 0.86,
+     "total_r": -40.2,
+     "max_dd_r": 59.4,
+     "lose_streak": 24
+    },
+    "holdout": {
+     "n": 201,
+     "wr": 21.4,
+     "exp": -0.071,
+     "pf": 0.92,
+     "total_r": -14.2,
+     "max_dd_r": 26.6,
+     "lose_streak": 19
+    },
+    "by_time": {
+     "02:00": {
+      "n": 145,
+      "wr": 17.9,
+      "exp": -0.358,
+      "pf": 0.62,
+      "total_r": -52.0,
+      "max_dd_r": 50.8,
+      "lose_streak": 16
+     },
+     "02:30": {
+      "n": 66,
+      "wr": 19.7,
+      "exp": -0.264,
+      "pf": 0.71,
+      "total_r": -17.4,
+      "max_dd_r": 23.8,
+      "lose_streak": 16
+     },
+     "07:00": {
+      "n": 94,
+      "wr": 20.2,
+      "exp": -0.196,
+      "pf": 0.78,
+      "total_r": -18.4,
+      "max_dd_r": 23.9,
+      "lose_streak": 9
+     },
+     "07:30": {
+      "n": 72,
+      "wr": 29.2,
+      "exp": 0.378,
+      "pf": 1.47,
+      "total_r": 27.2,
+      "max_dd_r": 19.6,
+      "lose_streak": 17
+     },
+     "09:00": {
+      "n": 94,
+      "wr": 27.7,
+      "exp": -0.214,
+      "pf": 0.73,
+      "total_r": -20.1,
+      "max_dd_r": 21.7,
+      "lose_streak": 11
+     },
+     "09:30": {
+      "n": 62,
+      "wr": 35.5,
+      "exp": 0.425,
+      "pf": 1.64,
+      "total_r": 26.3,
+      "max_dd_r": 6.6,
+      "lose_streak": 5
+     }
+    },
+    "by_zone": {
+     "FVG": {
+      "n": 352,
+      "wr": 27.0,
+      "exp": 0.008,
+      "pf": 1.01,
+      "total_r": 2.9,
+      "max_dd_r": 34.5,
+      "lose_streak": 16
+     },
+     "IFVG": {
+      "n": 145,
+      "wr": 18.6,
+      "exp": -0.244,
+      "pf": 0.74,
+      "total_r": -35.4,
+      "max_dd_r": 53.0,
+      "lose_streak": 15
+     },
+     "OB": {
+      "n": 36,
+      "wr": 13.9,
+      "exp": -0.609,
+      "pf": 0.39,
+      "total_r": -21.9,
+      "max_dd_r": 26.4,
+      "lose_streak": 18
+     }
+    }
+   },
+   "book_Riyadh": {
+    "all": {
+     "n": 839,
+     "wr": 17.3,
+     "exp": -0.299,
+     "pf": 0.69,
+     "total_r": -251.2,
+     "max_dd_r": 257.6,
+     "lose_streak": 36
+    },
+    "dev": {
+     "n": 540,
+     "wr": 18.0,
+     "exp": -0.345,
+     "pf": 0.66,
+     "total_r": -186.4,
+     "max_dd_r": 224.4,
+     "lose_streak": 36
+    },
+    "holdout": {
+     "n": 299,
+     "wr": 16.1,
+     "exp": -0.217,
+     "pf": 0.76,
+     "total_r": -64.9,
+     "max_dd_r": 70.8,
+     "lose_streak": 30
+    },
+    "by_time": {
+     "02:00": {
+      "n": 16,
+      "wr": 12.5,
+      "exp": -0.579,
+      "pf": 0.47,
+      "total_r": -9.3,
+      "max_dd_r": 12.0,
+      "lose_streak": 10
+     },
+     "02:30": {
+      "n": 144,
+      "wr": 18.1,
+      "exp": -0.19,
+      "pf": 0.81,
+      "total_r": -27.3,
+      "max_dd_r": 65.9,
+      "lose_streak": 24
+     },
+     "07:00": {
+      "n": 178,
+      "wr": 14.0,
+      "exp": -0.458,
+      "pf": 0.55,
+      "total_r": -81.6,
+      "max_dd_r": 82.5,
+      "lose_streak": 22
+     },
+     "07:30": {
+      "n": 122,
+      "wr": 18.9,
+      "exp": -0.088,
+      "pf": 0.91,
+      "total_r": -10.7,
+      "max_dd_r": 29.3,
+      "lose_streak": 11
+     },
+     "09:00": {
+      "n": 258,
+      "wr": 17.8,
+      "exp": -0.339,
+      "pf": 0.65,
+      "total_r": -87.4,
+      "max_dd_r": 88.4,
+      "lose_streak": 29
+     },
+     "09:30": {
+      "n": 121,
+      "wr": 19.0,
+      "exp": -0.289,
+      "pf": 0.69,
+      "total_r": -35.0,
+      "max_dd_r": 38.7,
+      "lose_streak": 19
+     }
+    },
+    "by_zone": {
+     "FVG": {
+      "n": 540,
+      "wr": 18.0,
+      "exp": -0.311,
+      "pf": 0.67,
+      "total_r": -168.1,
+      "max_dd_r": 171.2,
+      "lose_streak": 24
+     },
+     "IFVG": {
+      "n": 227,
+      "wr": 16.3,
+      "exp": -0.313,
+      "pf": 0.69,
+      "total_r": -71.1,
+      "max_dd_r": 78.1,
+      "lose_streak": 19
+     },
+     "OB": {
+      "n": 72,
+      "wr": 15.3,
+      "exp": -0.167,
+      "pf": 0.84,
+      "total_r": -12.0,
+      "max_dd_r": 32.3,
+      "lose_streak": 13
+     }
+    }
+   },
+   "book_UTC": {
+    "all": {
+     "n": 888,
+     "wr": 23.9,
+     "exp": -0.095,
+     "pf": 0.89,
+     "total_r": -84.5,
+     "max_dd_r": 117.1,
+     "lose_streak": 21
+    },
+    "dev": {
+     "n": 569,
+     "wr": 26.2,
+     "exp": -0.065,
+     "pf": 0.93,
+     "total_r": -36.7,
+     "max_dd_r": 68.8,
+     "lose_streak": 16
+    },
+    "holdout": {
+     "n": 319,
+     "wr": 19.7,
+     "exp": -0.15,
+     "pf": 0.82,
+     "total_r": -47.8,
+     "max_dd_r": 52.8,
+     "lose_streak": 21
+    },
+    "by_time": {
+     "02:00": {
+      "n": 208,
+      "wr": 27.9,
+      "exp": 0.031,
+      "pf": 1.04,
+      "total_r": 6.4,
+      "max_dd_r": 24.0,
+      "lose_streak": 12
+     },
+     "02:30": {
+      "n": 80,
+      "wr": 10.0,
+      "exp": -0.697,
+      "pf": 0.32,
+      "total_r": -55.8,
+      "max_dd_r": 55.4,
+      "lose_streak": 17
+     },
+     "07:00": {
+      "n": 217,
+      "wr": 25.8,
+      "exp": -0.078,
+      "pf": 0.91,
+      "total_r": -16.9,
+      "max_dd_r": 39.8,
+      "lose_streak": 12
+     },
+     "07:30": {
+      "n": 107,
+      "wr": 22.4,
+      "exp": -0.17,
+      "pf": 0.8,
+      "total_r": -18.2,
+      "max_dd_r": 29.5,
+      "lose_streak": 23
+     },
+     "09:00": {
+      "n": 176,
+      "wr": 24.4,
+      "exp": 0.028,
+      "pf": 1.03,
+      "total_r": 4.9,
+      "max_dd_r": 40.1,
+      "lose_streak": 13
+     },
+     "09:30": {
+      "n": 100,
+      "wr": 23.0,
+      "exp": -0.048,
+      "pf": 0.94,
+      "total_r": -4.8,
+      "max_dd_r": 27.0,
+      "lose_streak": 14
+     }
+    },
+    "by_zone": {
+     "FVG": {
+      "n": 616,
+      "wr": 26.1,
+      "exp": -0.01,
+      "pf": 0.99,
+      "total_r": -6.3,
+      "max_dd_r": 44.3,
+      "lose_streak": 17
+     },
+     "IFVG": {
+      "n": 195,
+      "wr": 21.0,
+      "exp": -0.148,
+      "pf": 0.84,
+      "total_r": -28.8,
+      "max_dd_r": 35.9,
+      "lose_streak": 14
+     },
+     "OB": {
+      "n": 77,
+      "wr": 13.0,
+      "exp": -0.641,
+      "pf": 0.37,
+      "total_r": -49.3,
+      "max_dd_r": 54.5,
+      "lose_streak": 25
+     }
+    }
+   },
+   "control_NY_other_times": {
+    "all": {
+     "n": 735,
+     "wr": 23.9,
+     "exp": -0.154,
+     "pf": 0.82,
+     "total_r": -113.4,
+     "max_dd_r": 143.3,
+     "lose_streak": 23
+    },
+    "dev": {
+     "n": 444,
+     "wr": 24.5,
+     "exp": -0.236,
+     "pf": 0.72,
+     "total_r": -104.8,
+     "max_dd_r": 123.1,
+     "lose_streak": 23
+    },
+    "holdout": {
+     "n": 291,
+     "wr": 23.0,
+     "exp": -0.03,
+     "pf": 0.96,
+     "total_r": -8.6,
+     "max_dd_r": 33.8,
+     "lose_streak": 13
+    },
+    "by_time": {
+     "04:00": {
+      "n": 205,
+      "wr": 20.0,
+      "exp": -0.171,
+      "pf": 0.81,
+      "total_r": -35.1,
+      "max_dd_r": 57.6,
+      "lose_streak": 13
+     },
+     "04:30": {
+      "n": 100,
+      "wr": 24.0,
+      "exp": -0.091,
+      "pf": 0.9,
+      "total_r": -9.1,
+      "max_dd_r": 21.7,
+      "lose_streak": 13
+     },
+     "12:00": {
+      "n": 123,
+      "wr": 22.0,
+      "exp": -0.387,
+      "pf": 0.53,
+      "total_r": -47.5,
+      "max_dd_r": 51.1,
+      "lose_streak": 17
+     },
+     "12:30": {
+      "n": 75,
+      "wr": 21.3,
+      "exp": -0.176,
+      "pf": 0.79,
+      "total_r": -13.2,
+      "max_dd_r": 32.4,
+      "lose_streak": 20
+     },
+     "14:00": {
+      "n": 141,
+      "wr": 34.8,
+      "exp": 0.175,
+      "pf": 1.24,
+      "total_r": 24.7,
+      "max_dd_r": 15.4,
+      "lose_streak": 11
+     },
+     "14:30": {
+      "n": 91,
+      "wr": 20.9,
+      "exp": -0.365,
+      "pf": 0.59,
+      "total_r": -33.2,
+      "max_dd_r": 45.4,
+      "lose_streak": 11
+     }
+    },
+    "by_zone": {
+     "FVG": {
+      "n": 512,
+      "wr": 24.8,
+      "exp": -0.143,
+      "pf": 0.83,
+      "total_r": -73.3,
+      "max_dd_r": 105.7,
+      "lose_streak": 15
+     },
+     "IFVG": {
+      "n": 162,
+      "wr": 23.5,
+      "exp": -0.199,
+      "pf": 0.77,
+      "total_r": -32.2,
+      "max_dd_r": 45.5,
+      "lose_streak": 18
+     },
+     "OB": {
+      "n": 61,
+      "wr": 18.0,
+      "exp": -0.13,
+      "pf": 0.86,
+      "total_r": -7.9,
+      "max_dd_r": 23.6,
+      "lose_streak": 15
+     }
+    }
+   }
+  },
+  "EURUSD": {
+   "book_NY": {
+    "all": {
+     "n": 1822,
+     "wr": 20.4,
+     "exp": -0.288,
+     "pf": 0.72,
+     "total_r": -525.0,
+     "max_dd_r": 543.9,
+     "lose_streak": 21
+    },
+    "dev": {
+     "n": 1126,
+     "wr": 20.2,
+     "exp": -0.301,
+     "pf": 0.7,
+     "total_r": -338.9,
+     "max_dd_r": 355.2,
+     "lose_streak": 20
+    },
+    "holdout": {
+     "n": 696,
+     "wr": 20.5,
+     "exp": -0.267,
+     "pf": 0.74,
+     "total_r": -186.1,
+     "max_dd_r": 194.4,
+     "lose_streak": 21
+    },
+    "by_time": {
+     "02:00": {
+      "n": 559,
+      "wr": 20.2,
+      "exp": -0.347,
+      "pf": 0.68,
+      "total_r": -194.1,
+      "max_dd_r": 207.4,
+      "lose_streak": 22
+     },
+     "02:30": {
+      "n": 135,
+      "wr": 20.0,
+      "exp": -0.379,
+      "pf": 0.63,
+      "total_r": -51.1,
+      "max_dd_r": 58.7,
+      "lose_streak": 14
+     },
+     "07:00": {
+      "n": 441,
+      "wr": 18.6,
+      "exp": -0.279,
+      "pf": 0.73,
+      "total_r": -123.1,
+      "max_dd_r": 151.0,
+      "lose_streak": 22
+     },
+     "07:30": {
+      "n": 144,
+      "wr": 20.1,
+      "exp": -0.207,
+      "pf": 0.8,
+      "total_r": -29.8,
+      "max_dd_r": 68.0,
+      "lose_streak": 14
+     },
+     "09:00": {
+      "n": 387,
+      "wr": 21.2,
+      "exp": -0.26,
+      "pf": 0.73,
+      "total_r": -100.7,
+      "max_dd_r": 117.6,
+      "lose_streak": 20
+     },
+     "09:30": {
+      "n": 156,
+      "wr": 24.4,
+      "exp": -0.168,
+      "pf": 0.81,
+      "total_r": -26.2,
+      "max_dd_r": 42.3,
+      "lose_streak": 11
+     }
+    },
+    "by_zone": {
+     "FVG": {
+      "n": 1490,
+      "wr": 20.7,
+      "exp": -0.314,
+      "pf": 0.69,
+      "total_r": -467.5,
+      "max_dd_r": 481.7,
+      "lose_streak": 21
+     },
+     "IFVG": {
+      "n": 294,
+      "wr": 19.0,
+      "exp": -0.229,
+      "pf": 0.79,
+      "total_r": -67.3,
+      "max_dd_r": 86.8,
+      "lose_streak": 30
+     },
+     "OB": {
+      "n": 38,
+      "wr": 18.4,
+      "exp": 0.257,
+      "pf": 1.23,
+      "total_r": 9.8,
+      "max_dd_r": 10.0,
+      "lose_streak": 7
+     }
+    }
+   },
+   "book_NY_rr2": {
+    "all": {
+     "n": 1622,
+     "wr": 17.9,
+     "exp": -0.304,
+     "pf": 0.71,
+     "total_r": -493.0,
+     "max_dd_r": 518.5,
+     "lose_streak": 26
+    },
+    "dev": {
+     "n": 1000,
+     "wr": 18.0,
+     "exp": -0.312,
+     "pf": 0.7,
+     "total_r": -312.5,
+     "max_dd_r": 330.6,
+     "lose_streak": 26
+    },
+    "holdout": {
+     "n": 622,
+     "wr": 17.7,
+     "exp": -0.29,
+     "pf": 0.73,
+     "total_r": -180.6,
+     "max_dd_r": 193.7,
+     "lose_streak": 24
+    },
+    "by_time": {
+     "02:00": {
+      "n": 485,
+      "wr": 16.9,
+      "exp": -0.373,
+      "pf": 0.67,
+      "total_r": -180.8,
+      "max_dd_r": 198.8,
+      "lose_streak": 30
+     },
+     "02:30": {
+      "n": 118,
+      "wr": 14.4,
+      "exp": -0.48,
+      "pf": 0.57,
+      "total_r": -56.7,
+      "max_dd_r": 63.2,
+      "lose_streak": 14
+     },
+     "07:00": {
+      "n": 408,
+      "wr": 16.7,
+      "exp": -0.292,
+      "pf": 0.73,
+      "total_r": -119.2,
+      "max_dd_r": 146.5,
+      "lose_streak": 30
+     },
+     "07:30": {
+      "n": 133,
+      "wr": 19.5,
+      "exp": -0.187,
+      "pf": 0.82,
+      "total_r": -24.9,
+      "max_dd_r": 61.5,
+      "lose_streak": 13
+     },
+     "09:00": {
+      "n": 343,
+      "wr": 19.8,
+      "exp": -0.249,
+      "pf": 0.75,
+      "total_r": -85.5,
+      "max_dd_r": 107.3,
+      "lose_streak": 22
+     },
+     "09:30": {
+      "n": 135,
+      "wr": 21.5,
+      "exp": -0.192,
+      "pf": 0.8,
+      "total_r": -26.0,
+      "max_dd_r": 38.3,
+      "lose_streak": 12
+     }
+    },
+    "by_zone": {
+     "FVG": {
+      "n": 1310,
+      "wr": 17.8,
+      "exp": -0.339,
+      "pf": 0.68,
+      "total_r": -443.7,
+      "max_dd_r": 460.7,
+      "lose_streak": 32
+     },
+     "IFVG": {
+      "n": 274,
+      "wr": 18.2,
+      "exp": -0.216,
+      "pf": 0.8,
+      "total_r": -59.1,
+      "max_dd_r": 77.8,
+      "lose_streak": 29
+     },
+     "OB": {
+      "n": 38,
+      "wr": 18.4,
+      "exp": 0.257,
+      "pf": 1.23,
+      "total_r": 9.8,
+      "max_dd_r": 10.0,
+      "lose_streak": 7
+     }
+    }
+   },
+   "book_NY_htf": {
+    "all": {
+     "n": 1396,
+     "wr": 20.5,
+     "exp": -0.29,
+     "pf": 0.71,
+     "total_r": -404.4,
+     "max_dd_r": 419.4,
+     "lose_streak": 21
+    },
+    "dev": {
+     "n": 870,
+     "wr": 20.0,
+     "exp": -0.331,
+     "pf": 0.67,
+     "total_r": -288.0,
+     "max_dd_r": 302.9,
+     "lose_streak": 21
+    },
+    "holdout": {
+     "n": 526,
+     "wr": 21.3,
+     "exp": -0.221,
+     "pf": 0.78,
+     "total_r": -116.4,
+     "max_dd_r": 124.6,
+     "lose_streak": 21
+    },
+    "by_time": {
+     "02:00": {
+      "n": 386,
+      "wr": 17.6,
+      "exp": -0.434,
+      "pf": 0.61,
+      "total_r": -167.6,
+      "max_dd_r": 173.4,
+      "lose_streak": 19
+     },
+     "02:30": {
+      "n": 153,
+      "wr": 21.6,
+      "exp": -0.254,
+      "pf": 0.75,
+      "total_r": -38.8,
+      "max_dd_r": 53.7,
+      "lose_streak": 23
+     },
+     "07:00": {
+      "n": 304,
+      "wr": 17.4,
+      "exp": -0.364,
+      "pf": 0.65,
+      "total_r": -110.8,
+      "max_dd_r": 130.3,
+      "lose_streak": 15
+     },
+     "07:30": {
+      "n": 139,
+      "wr": 20.1,
+      "exp": -0.289,
+      "pf": 0.71,
+      "total_r": -40.2,
+      "max_dd_r": 63.7,
+      "lose_streak": 16
+     },
+     "09:00": {
+      "n": 254,
+      "wr": 22.4,
+      "exp": -0.175,
+      "pf": 0.81,
+      "total_r": -44.5,
+      "max_dd_r": 59.9,
+      "lose_streak": 19
+     },
+     "09:30": {
+      "n": 160,
+      "wr": 29.4,
+      "exp": -0.016,
+      "pf": 0.98,
+      "total_r": -2.5,
+      "max_dd_r": 17.7,
+      "lose_streak": 11
+     }
+    },
+    "by_zone": {
+     "FVG": {
+      "n": 1150,
+      "wr": 19.9,
+      "exp": -0.338,
+      "pf": 0.67,
+      "total_r": -388.9,
+      "max_dd_r": 397.6,
+      "lose_streak": 22
+     },
+     "IFVG": {
+      "n": 216,
+      "wr": 21.8,
+      "exp": -0.228,
+      "pf": 0.78,
+      "total_r": -49.3,
+      "max_dd_r": 71.6,
+      "lose_streak": 33
+     },
+     "OB": {
+      "n": 30,
+      "wr": 33.3,
+      "exp": 1.129,
+      "pf": 2.22,
+      "total_r": 33.9,
+      "max_dd_r": 5.4,
+      "lose_streak": 4
+     }
+    }
+   },
+   "book_NY_abn": {
+    "all": {
+     "n": 1516,
+     "wr": 19.7,
+     "exp": -0.305,
+     "pf": 0.7,
+     "total_r": -461.7,
+     "max_dd_r": 488.5,
+     "lose_streak": 25
+    },
+    "dev": {
+     "n": 941,
+     "wr": 19.7,
+     "exp": -0.312,
+     "pf": 0.7,
+     "total_r": -293.6,
+     "max_dd_r": 314.8,
+     "lose_streak": 25
+    },
+    "holdout": {
+     "n": 575,
+     "wr": 19.8,
+     "exp": -0.292,
+     "pf": 0.72,
+     "total_r": -168.1,
+     "max_dd_r": 179.5,
+     "lose_streak": 18
+    },
+    "by_time": {
+     "02:00": {
+      "n": 460,
+      "wr": 20.2,
+      "exp": -0.315,
+      "pf": 0.7,
+      "total_r": -145.1,
+      "max_dd_r": 161.6,
+      "lose_streak": 24
+     },
+     "02:30": {
+      "n": 126,
+      "wr": 20.6,
+      "exp": -0.35,
+      "pf": 0.66,
+      "total_r": -44.1,
+      "max_dd_r": 54.7,
+      "lose_streak": 18
+     },
+     "07:00": {
+      "n": 346,
+      "wr": 17.1,
+      "exp": -0.331,
+      "pf": 0.69,
+      "total_r": -114.6,
+      "max_dd_r": 133.0,
+      "lose_streak": 19
+     },
+     "07:30": {
+      "n": 135,
+      "wr": 17.0,
+      "exp": -0.382,
+      "pf": 0.64,
+      "total_r": -51.6,
+      "max_dd_r": 63.9,
+      "lose_streak": 14
+     },
+     "09:00": {
+      "n": 312,
+      "wr": 20.2,
+      "exp": -0.296,
+      "pf": 0.7,
+      "total_r": -92.5,
+      "max_dd_r": 112.1,
+      "lose_streak": 20
+     },
+     "09:30": {
+      "n": 137,
+      "wr": 25.5,
+      "exp": -0.101,
+      "pf": 0.89,
+      "total_r": -13.9,
+      "max_dd_r": 33.7,
+      "lose_streak": 10
+     }
+    },
+    "by_zone": {
+     "FVG": {
+      "n": 1241,
+      "wr": 20.1,
+      "exp": -0.311,
+      "pf": 0.69,
+      "total_r": -385.4,
+      "max_dd_r": 400.4,
+      "lose_streak": 30
+     },
+     "IFVG": {
+      "n": 244,
+      "wr": 18.0,
+      "exp": -0.301,
+      "pf": 0.72,
+      "total_r": -73.5,
+      "max_dd_r": 90.8,
+      "lose_streak": 27
+     },
+     "OB": {
+      "n": 31,
+      "wr": 16.1,
+      "exp": -0.089,
+      "pf": 0.92,
+      "total_r": -2.8,
+      "max_dd_r": 12.4,
+      "lose_streak": 8
+     }
+    }
+   },
+   "book_NY_htf_abn": {
+    "all": {
+     "n": 1156,
+     "wr": 20.5,
+     "exp": -0.281,
+     "pf": 0.72,
+     "total_r": -324.4,
+     "max_dd_r": 339.2,
+     "lose_streak": 23
+    },
+    "dev": {
+     "n": 730,
+     "wr": 20.1,
+     "exp": -0.31,
+     "pf": 0.69,
+     "total_r": -226.0,
+     "max_dd_r": 235.7,
+     "lose_streak": 19
+    },
+    "holdout": {
+     "n": 426,
+     "wr": 21.1,
+     "exp": -0.231,
+     "pf": 0.77,
+     "total_r": -98.4,
+     "max_dd_r": 111.5,
+     "lose_streak": 23
+    },
+    "by_time": {
+     "02:00": {
+      "n": 315,
+      "wr": 17.5,
+      "exp": -0.403,
+      "pf": 0.64,
+      "total_r": -126.8,
+      "max_dd_r": 133.6,
+      "lose_streak": 27
+     },
+     "02:30": {
+      "n": 136,
+      "wr": 22.1,
+      "exp": -0.288,
+      "pf": 0.71,
+      "total_r": -39.2,
+      "max_dd_r": 51.8,
+      "lose_streak": 20
+     },
+     "07:00": {
+      "n": 232,
+      "wr": 17.2,
+      "exp": -0.376,
+      "pf": 0.64,
+      "total_r": -87.3,
+      "max_dd_r": 104.6,
+      "lose_streak": 19
+     },
+     "07:30": {
+      "n": 127,
+      "wr": 18.9,
+      "exp": -0.364,
+      "pf": 0.64,
+      "total_r": -46.3,
+      "max_dd_r": 54.9,
+      "lose_streak": 15
+     },
+     "09:00": {
+      "n": 210,
+      "wr": 23.3,
+      "exp": -0.097,
+      "pf": 0.9,
+      "total_r": -20.4,
+      "max_dd_r": 43.1,
+      "lose_streak": 16
+     },
+     "09:30": {
+      "n": 136,
+      "wr": 28.7,
+      "exp": -0.033,
+      "pf": 0.96,
+      "total_r": -4.5,
+      "max_dd_r": 19.9,
+      "lose_streak": 9
+     }
+    },
+    "by_zone": {
+     "FVG": {
+      "n": 951,
+      "wr": 20.2,
+      "exp": -0.311,
+      "pf": 0.69,
+      "total_r": -296.2,
+      "max_dd_r": 306.8,
+      "lose_streak": 23
+     },
+     "IFVG": {
+      "n": 180,
+      "wr": 21.1,
+      "exp": -0.222,
+      "pf": 0.79,
+      "total_r": -40.0,
+      "max_dd_r": 54.7,
+      "lose_streak": 28
+     },
+     "OB": {
+      "n": 25,
+      "wr": 28.0,
+      "exp": 0.47,
+      "pf": 1.47,
+      "total_r": 11.8,
+      "max_dd_r": 8.5,
+      "lose_streak": 6
+     }
+    }
+   },
+   "book_Riyadh": {
+    "all": {
+     "n": 1827,
+     "wr": 18.7,
+     "exp": -0.346,
+     "pf": 0.69,
+     "total_r": -632.5,
+     "max_dd_r": 651.2,
+     "lose_streak": 40
+    },
+    "dev": {
+     "n": 1155,
+     "wr": 18.3,
+     "exp": -0.392,
+     "pf": 0.65,
+     "total_r": -452.5,
+     "max_dd_r": 462.5,
+     "lose_streak": 40
+    },
+    "holdout": {
+     "n": 672,
+     "wr": 19.5,
+     "exp": -0.268,
+     "pf": 0.76,
+     "total_r": -180.0,
+     "max_dd_r": 195.6,
+     "lose_streak": 19
+    },
+    "by_time": {
+     "02:00": {
+      "n": 391,
+      "wr": 18.4,
+      "exp": -0.382,
+      "pf": 0.66,
+      "total_r": -149.3,
+      "max_dd_r": 169.0,
+      "lose_streak": 30
+     },
+     "02:30": {
+      "n": 104,
+      "wr": 18.3,
+      "exp": -0.257,
+      "pf": 0.78,
+      "total_r": -26.7,
+      "max_dd_r": 38.6,
+      "lose_streak": 14
+     },
+     "07:00": {
+      "n": 458,
+      "wr": 16.8,
+      "exp": -0.401,
+      "pf": 0.65,
+      "total_r": -183.5,
+      "max_dd_r": 197.3,
+      "lose_streak": 24
+     },
+     "07:30": {
+      "n": 174,
+      "wr": 17.2,
+      "exp": -0.339,
+      "pf": 0.71,
+      "total_r": -59.0,
+      "max_dd_r": 78.0,
+      "lose_streak": 25
+     },
+     "09:00": {
+      "n": 546,
+      "wr": 20.1,
+      "exp": -0.354,
+      "pf": 0.68,
+      "total_r": -193.0,
+      "max_dd_r": 196.8,
+      "lose_streak": 22
+     },
+     "09:30": {
+      "n": 154,
+      "wr": 22.1,
+      "exp": -0.137,
+      "pf": 0.87,
+      "total_r": -21.0,
+      "max_dd_r": 41.3,
+      "lose_streak": 18
+     }
+    },
+    "by_zone": {
+     "FVG": {
+      "n": 1490,
+      "wr": 18.4,
+      "exp": -0.389,
+      "pf": 0.65,
+      "total_r": -579.1,
+      "max_dd_r": 585.1,
+      "lose_streak": 36
+     },
+     "IFVG": {
+      "n": 285,
+      "wr": 18.9,
+      "exp": -0.263,
+      "pf": 0.77,
+      "total_r": -75.0,
+      "max_dd_r": 90.4,
+      "lose_streak": 24
+     },
+     "OB": {
+      "n": 52,
+      "wr": 26.9,
+      "exp": 0.416,
+      "pf": 1.4,
+      "total_r": 21.6,
+      "max_dd_r": 11.7,
+      "lose_streak": 8
+     }
+    }
+   },
+   "book_UTC": {
+    "all": {
+     "n": 1841,
+     "wr": 21.7,
+     "exp": -0.201,
+     "pf": 0.8,
+     "total_r": -370.2,
+     "max_dd_r": 400.2,
+     "lose_streak": 24
+    },
+    "dev": {
+     "n": 1164,
+     "wr": 22.0,
+     "exp": -0.206,
+     "pf": 0.79,
+     "total_r": -239.7,
+     "max_dd_r": 272.3,
+     "lose_streak": 24
+    },
+    "holdout": {
+     "n": 677,
+     "wr": 21.1,
+     "exp": -0.193,
+     "pf": 0.81,
+     "total_r": -130.5,
+     "max_dd_r": 215.1,
+     "lose_streak": 20
+    },
+    "by_time": {
+     "02:00": {
+      "n": 450,
+      "wr": 17.8,
+      "exp": -0.421,
+      "pf": 0.61,
+      "total_r": -189.5,
+      "max_dd_r": 222.7,
+      "lose_streak": 31
+     },
+     "02:30": {
+      "n": 153,
+      "wr": 15.7,
+      "exp": -0.341,
+      "pf": 0.7,
+      "total_r": -52.2,
+      "max_dd_r": 57.3,
+      "lose_streak": 22
+     },
+     "07:00": {
+      "n": 568,
+      "wr": 24.1,
+      "exp": -0.111,
+      "pf": 0.89,
+      "total_r": -63.2,
+      "max_dd_r": 77.9,
+      "lose_streak": 14
+     },
+     "07:30": {
+      "n": 107,
+      "wr": 23.4,
+      "exp": -0.03,
+      "pf": 0.97,
+      "total_r": -3.2,
+      "max_dd_r": 20.1,
+      "lose_streak": 15
+     },
+     "09:00": {
+      "n": 417,
+      "wr": 22.3,
+      "exp": -0.196,
+      "pf": 0.8,
+      "total_r": -81.8,
+      "max_dd_r": 88.9,
+      "lose_streak": 18
+     },
+     "09:30": {
+      "n": 146,
+      "wr": 27.4,
+      "exp": 0.136,
+      "pf": 1.15,
+      "total_r": 19.8,
+      "max_dd_r": 30.6,
+      "lose_streak": 14
+     }
+    },
+    "by_zone": {
+     "FVG": {
+      "n": 1520,
+      "wr": 22.9,
+      "exp": -0.153,
+      "pf": 0.84,
+      "total_r": -232.3,
+      "max_dd_r": 259.3,
+      "lose_streak": 19
+     },
+     "IFVG": {
+      "n": 274,
+      "wr": 15.7,
+      "exp": -0.471,
+      "pf": 0.58,
+      "total_r": -129.1,
+      "max_dd_r": 146.5,
+      "lose_streak": 20
+     },
+     "OB": {
+      "n": 47,
+      "wr": 17.0,
+      "exp": -0.189,
+      "pf": 0.84,
+      "total_r": -8.9,
+      "max_dd_r": 22.9,
+      "lose_streak": 11
+     }
+    }
+   },
+   "control_NY_other_times": {
+    "all": {
+     "n": 1608,
+     "wr": 22.1,
+     "exp": -0.3,
+     "pf": 0.69,
+     "total_r": -483.2,
+     "max_dd_r": 483.9,
+     "lose_streak": 23
+    },
+    "dev": {
+     "n": 984,
+     "wr": 22.0,
+     "exp": -0.332,
+     "pf": 0.65,
+     "total_r": -327.2,
+     "max_dd_r": 325.7,
+     "lose_streak": 23
+    },
+    "holdout": {
+     "n": 624,
+     "wr": 22.4,
+     "exp": -0.25,
+     "pf": 0.74,
+     "total_r": -156.0,
+     "max_dd_r": 162.0,
+     "lose_streak": 19
+    },
+    "by_time": {
+     "04:00": {
+      "n": 471,
+      "wr": 23.1,
+      "exp": -0.126,
+      "pf": 0.87,
+      "total_r": -59.4,
+      "max_dd_r": 70.8,
+      "lose_streak": 16
+     },
+     "04:30": {
+      "n": 111,
+      "wr": 24.3,
+      "exp": -0.1,
+      "pf": 0.89,
+      "total_r": -11.1,
+      "max_dd_r": 23.6,
+      "lose_streak": 15
+     },
+     "12:00": {
+      "n": 347,
+      "wr": 19.6,
+      "exp": -0.465,
+      "pf": 0.52,
+      "total_r": -161.4,
+      "max_dd_r": 161.2,
+      "lose_streak": 15
+     },
+     "12:30": {
+      "n": 153,
+      "wr": 26.1,
+      "exp": -0.12,
+      "pf": 0.87,
+      "total_r": -18.4,
+      "max_dd_r": 44.8,
+      "lose_streak": 15
+     },
+     "14:00": {
+      "n": 375,
+      "wr": 22.7,
+      "exp": -0.34,
+      "pf": 0.66,
+      "total_r": -127.4,
+      "max_dd_r": 134.4,
+      "lose_streak": 23
+     },
+     "14:30": {
+      "n": 151,
+      "wr": 17.9,
+      "exp": -0.699,
+      "pf": 0.34,
+      "total_r": -105.6,
+      "max_dd_r": 104.4,
+      "lose_streak": 23
+     }
+    },
+    "by_zone": {
+     "FVG": {
+      "n": 1340,
+      "wr": 22.8,
+      "exp": -0.277,
+      "pf": 0.71,
+      "total_r": -370.6,
+      "max_dd_r": 377.7,
+      "lose_streak": 29
+     },
+     "IFVG": {
+      "n": 232,
+      "wr": 19.0,
+      "exp": -0.402,
+      "pf": 0.62,
+      "total_r": -93.2,
+      "max_dd_r": 99.0,
+      "lose_streak": 24
+     },
+     "OB": {
+      "n": 36,
+      "wr": 16.7,
+      "exp": -0.537,
+      "pf": 0.53,
+      "total_r": -19.3,
+      "max_dd_r": 19.6,
+      "lose_streak": 7
+     }
+    }
+   },
+   "book_NY_smt": {
+    "all": {
+     "n": 328,
+     "wr": 18.6,
+     "exp": -0.414,
+     "pf": 0.6,
+     "total_r": -135.7,
+     "max_dd_r": 152.6,
+     "lose_streak": 23
+    },
+    "dev": {
+     "n": 210,
+     "wr": 20.5,
+     "exp": -0.294,
+     "pf": 0.71,
+     "total_r": -61.7,
+     "max_dd_r": 74.3,
+     "lose_streak": 22
+    },
+    "holdout": {
+     "n": 118,
+     "wr": 15.3,
+     "exp": -0.628,
+     "pf": 0.42,
+     "total_r": -74.1,
+     "max_dd_r": 79.4,
+     "lose_streak": 15
+    }
+   }
+  },
+  "GBPUSD": {
+   "book_NY": {
+    "all": {
+     "n": 1810,
+     "wr": 20.7,
+     "exp": -0.316,
+     "pf": 0.69,
+     "total_r": -572.2,
+     "max_dd_r": 596.1,
+     "lose_streak": 27
+    },
+    "dev": {
+     "n": 1144,
+     "wr": 20.0,
+     "exp": -0.313,
+     "pf": 0.69,
+     "total_r": -357.9,
+     "max_dd_r": 381.2,
+     "lose_streak": 27
+    },
+    "holdout": {
+     "n": 666,
+     "wr": 21.9,
+     "exp": -0.322,
+     "pf": 0.68,
+     "total_r": -214.3,
+     "max_dd_r": 223.0,
+     "lose_streak": 22
+    },
+    "by_time": {
+     "02:00": {
+      "n": 552,
+      "wr": 18.1,
+      "exp": -0.476,
+      "pf": 0.57,
+      "total_r": -262.9,
+      "max_dd_r": 284.0,
+      "lose_streak": 33
+     },
+     "02:30": {
+      "n": 144,
+      "wr": 25.0,
+      "exp": -0.156,
+      "pf": 0.84,
+      "total_r": -22.5,
+      "max_dd_r": 47.3,
+      "lose_streak": 12
+     },
+     "07:00": {
+      "n": 426,
+      "wr": 18.5,
+      "exp": -0.398,
+      "pf": 0.62,
+      "total_r": -169.5,
+      "max_dd_r": 171.1,
+      "lose_streak": 19
+     },
+     "07:30": {
+      "n": 130,
+      "wr": 18.5,
+      "exp": -0.486,
+      "pf": 0.53,
+      "total_r": -63.2,
+      "max_dd_r": 69.7,
+      "lose_streak": 19
+     },
+     "09:00": {
+      "n": 430,
+      "wr": 23.0,
+      "exp": -0.12,
+      "pf": 0.87,
+      "total_r": -51.8,
+      "max_dd_r": 93.9,
+      "lose_streak": 23
+     },
+     "09:30": {
+      "n": 128,
+      "wr": 28.9,
+      "exp": -0.018,
+      "pf": 0.98,
+      "total_r": -2.3,
+      "max_dd_r": 32.6,
+      "lose_streak": 15
+     }
+    },
+    "by_zone": {
+     "FVG": {
+      "n": 1452,
+      "wr": 21.3,
+      "exp": -0.318,
+      "pf": 0.68,
+      "total_r": -461.4,
+      "max_dd_r": 471.3,
+      "lose_streak": 30
+     },
+     "IFVG": {
+      "n": 317,
+      "wr": 18.3,
+      "exp": -0.282,
+      "pf": 0.74,
+      "total_r": -89.3,
+      "max_dd_r": 122.6,
+      "lose_streak": 20
+     },
+     "OB": {
+      "n": 41,
+      "wr": 17.1,
+      "exp": -0.523,
+      "pf": 0.55,
+      "total_r": -21.5,
+      "max_dd_r": 28.8,
+      "lose_streak": 13
+     }
+    }
+   },
+   "book_NY_rr2": {
+    "all": {
+     "n": 1606,
+     "wr": 18.8,
+     "exp": -0.317,
+     "pf": 0.7,
+     "total_r": -509.5,
+     "max_dd_r": 539.9,
+     "lose_streak": 29
+    },
+    "dev": {
+     "n": 1009,
+     "wr": 18.6,
+     "exp": -0.297,
+     "pf": 0.72,
+     "total_r": -299.6,
+     "max_dd_r": 329.9,
+     "lose_streak": 29
+    },
+    "holdout": {
+     "n": 597,
+     "wr": 19.1,
+     "exp": -0.352,
+     "pf": 0.67,
+     "total_r": -209.9,
+     "max_dd_r": 218.7,
+     "lose_streak": 24
+    },
+    "by_time": {
+     "02:00": {
+      "n": 478,
+      "wr": 16.1,
+      "exp": -0.475,
+      "pf": 0.59,
+      "total_r": -227.0,
+      "max_dd_r": 254.0,
+      "lose_streak": 35
+     },
+     "02:30": {
+      "n": 123,
+      "wr": 22.8,
+      "exp": -0.136,
+      "pf": 0.87,
+      "total_r": -16.7,
+      "max_dd_r": 44.0,
+      "lose_streak": 11
+     },
+     "07:00": {
+      "n": 383,
+      "wr": 15.7,
+      "exp": -0.431,
+      "pf": 0.6,
+      "total_r": -165.0,
+      "max_dd_r": 166.5,
+      "lose_streak": 21
+     },
+     "07:30": {
+      "n": 122,
+      "wr": 18.0,
+      "exp": -0.478,
+      "pf": 0.54,
+      "total_r": -58.3,
+      "max_dd_r": 64.5,
+      "lose_streak": 17
+     },
+     "09:00": {
+      "n": 387,
+      "wr": 22.0,
+      "exp": -0.102,
+      "pf": 0.89,
+      "total_r": -39.3,
+      "max_dd_r": 89.1,
+      "lose_streak": 21
+     },
+     "09:30": {
+      "n": 113,
+      "wr": 26.5,
+      "exp": -0.027,
+      "pf": 0.97,
+      "total_r": -3.1,
+      "max_dd_r": 35.9,
+      "lose_streak": 13
+     }
+    },
+    "by_zone": {
+     "FVG": {
+      "n": 1266,
+      "wr": 19.3,
+      "exp": -0.319,
+      "pf": 0.69,
+      "total_r": -403.5,
+      "max_dd_r": 416.4,
+      "lose_streak": 28
+     },
+     "IFVG": {
+      "n": 301,
+      "wr": 17.3,
+      "exp": -0.281,
+      "pf": 0.75,
+      "total_r": -84.6,
+      "max_dd_r": 119.8,
+      "lose_streak": 33
+     },
+     "OB": {
+      "n": 39,
+      "wr": 15.4,
+      "exp": -0.547,
+      "pf": 0.54,
+      "total_r": -21.3,
+      "max_dd_r": 28.7,
+      "lose_streak": 16
+     }
+    }
+   },
+   "book_NY_htf": {
+    "all": {
+     "n": 1391,
+     "wr": 21.9,
+     "exp": -0.293,
+     "pf": 0.71,
+     "total_r": -407.3,
+     "max_dd_r": 411.3,
+     "lose_streak": 22
+    },
+    "dev": {
+     "n": 886,
+     "wr": 21.6,
+     "exp": -0.273,
+     "pf": 0.73,
+     "total_r": -242.0,
+     "max_dd_r": 247.4,
+     "lose_streak": 22
+    },
+    "holdout": {
+     "n": 505,
+     "wr": 22.4,
+     "exp": -0.327,
+     "pf": 0.67,
+     "total_r": -165.3,
+     "max_dd_r": 177.5,
+     "lose_streak": 21
+    },
+    "by_time": {
+     "02:00": {
+      "n": 387,
+      "wr": 16.8,
+      "exp": -0.546,
+      "pf": 0.51,
+      "total_r": -211.3,
+      "max_dd_r": 212.6,
+      "lose_streak": 19
+     },
+     "02:30": {
+      "n": 164,
+      "wr": 25.6,
+      "exp": -0.142,
+      "pf": 0.85,
+      "total_r": -23.2,
+      "max_dd_r": 58.0,
+      "lose_streak": 15
+     },
+     "07:00": {
+      "n": 274,
+      "wr": 21.5,
+      "exp": -0.276,
+      "pf": 0.72,
+      "total_r": -75.5,
+      "max_dd_r": 84.3,
+      "lose_streak": 14
+     },
+     "07:30": {
+      "n": 130,
+      "wr": 22.3,
+      "exp": -0.385,
+      "pf": 0.61,
+      "total_r": -50.1,
+      "max_dd_r": 56.9,
+      "lose_streak": 14
+     },
+     "09:00": {
+      "n": 298,
+      "wr": 24.5,
+      "exp": -0.095,
+      "pf": 0.9,
+      "total_r": -28.2,
+      "max_dd_r": 59.4,
+      "lose_streak": 17
+     },
+     "09:30": {
+      "n": 138,
+      "wr": 26.1,
+      "exp": -0.138,
+      "pf": 0.84,
+      "total_r": -19.0,
+      "max_dd_r": 35.7,
+      "lose_streak": 17
+     }
+    },
+    "by_zone": {
+     "FVG": {
+      "n": 1122,
+      "wr": 22.4,
+      "exp": -0.282,
+      "pf": 0.71,
+      "total_r": -315.9,
+      "max_dd_r": 317.6,
+      "lose_streak": 18
+     },
+     "IFVG": {
+      "n": 237,
+      "wr": 19.0,
+      "exp": -0.361,
+      "pf": 0.67,
+      "total_r": -85.7,
+      "max_dd_r": 101.7,
+      "lose_streak": 27
+     },
+     "OB": {
+      "n": 32,
+      "wr": 25.0,
+      "exp": -0.179,
+      "pf": 0.83,
+      "total_r": -5.7,
+      "max_dd_r": 15.7,
+      "lose_streak": 9
+     }
+    }
+   },
+   "book_NY_abn": {
+    "all": {
+     "n": 1480,
+     "wr": 19.9,
+     "exp": -0.342,
+     "pf": 0.67,
+     "total_r": -506.2,
+     "max_dd_r": 525.9,
+     "lose_streak": 31
+    },
+    "dev": {
+     "n": 934,
+     "wr": 19.5,
+     "exp": -0.321,
+     "pf": 0.69,
+     "total_r": -299.9,
+     "max_dd_r": 316.8,
+     "lose_streak": 26
+    },
+    "holdout": {
+     "n": 546,
+     "wr": 20.7,
+     "exp": -0.378,
+     "pf": 0.63,
+     "total_r": -206.3,
+     "max_dd_r": 216.3,
+     "lose_streak": 31
+    },
+    "by_time": {
+     "02:00": {
+      "n": 428,
+      "wr": 17.1,
+      "exp": -0.515,
+      "pf": 0.54,
+      "total_r": -220.5,
+      "max_dd_r": 231.4,
+      "lose_streak": 29
+     },
+     "02:30": {
+      "n": 136,
+      "wr": 22.1,
+      "exp": -0.282,
+      "pf": 0.73,
+      "total_r": -38.3,
+      "max_dd_r": 63.8,
+      "lose_streak": 15
+     },
+     "07:00": {
+      "n": 342,
+      "wr": 18.1,
+      "exp": -0.437,
+      "pf": 0.58,
+      "total_r": -149.4,
+      "max_dd_r": 151.0,
+      "lose_streak": 18
+     },
+     "07:30": {
+      "n": 112,
+      "wr": 17.0,
+      "exp": -0.465,
+      "pf": 0.56,
+      "total_r": -52.1,
+      "max_dd_r": 67.6,
+      "lose_streak": 25
+     },
+     "09:00": {
+      "n": 341,
+      "wr": 21.7,
+      "exp": -0.172,
+      "pf": 0.82,
+      "total_r": -58.5,
+      "max_dd_r": 84.3,
+      "lose_streak": 23
+     },
+     "09:30": {
+      "n": 121,
+      "wr": 30.6,
+      "exp": 0.104,
+      "pf": 1.13,
+      "total_r": 12.6,
+      "max_dd_r": 13.1,
+      "lose_streak": 9
+     }
+    },
+    "by_zone": {
+     "FVG": {
+      "n": 1192,
+      "wr": 20.7,
+      "exp": -0.329,
+      "pf": 0.67,
+      "total_r": -391.6,
+      "max_dd_r": 399.7,
+      "lose_streak": 25
+     },
+     "IFVG": {
+      "n": 259,
+      "wr": 16.6,
+      "exp": -0.396,
+      "pf": 0.65,
+      "total_r": -102.5,
+      "max_dd_r": 125.3,
+      "lose_streak": 18
+     },
+     "OB": {
+      "n": 29,
+      "wr": 17.2,
+      "exp": -0.418,
+      "pf": 0.64,
+      "total_r": -12.1,
+      "max_dd_r": 20.7,
+      "lose_streak": 11
+     }
+    }
+   },
+   "book_NY_htf_abn": {
+    "all": {
+     "n": 1128,
+     "wr": 21.5,
+     "exp": -0.299,
+     "pf": 0.7,
+     "total_r": -337.4,
+     "max_dd_r": 343.2,
+     "lose_streak": 22
+    },
+    "dev": {
+     "n": 715,
+     "wr": 20.7,
+     "exp": -0.291,
+     "pf": 0.71,
+     "total_r": -208.1,
+     "max_dd_r": 213.4,
+     "lose_streak": 19
+    },
+    "holdout": {
+     "n": 413,
+     "wr": 23.0,
+     "exp": -0.313,
+     "pf": 0.69,
+     "total_r": -129.4,
+     "max_dd_r": 143.4,
+     "lose_streak": 22
+    },
+    "by_time": {
+     "02:00": {
+      "n": 300,
+      "wr": 16.3,
+      "exp": -0.568,
+      "pf": 0.5,
+      "total_r": -170.4,
+      "max_dd_r": 169.2,
+      "lose_streak": 25
+     },
+     "02:30": {
+      "n": 139,
+      "wr": 23.0,
+      "exp": -0.238,
+      "pf": 0.77,
+      "total_r": -33.0,
+      "max_dd_r": 55.5,
+      "lose_streak": 14
+     },
+     "07:00": {
+      "n": 226,
+      "wr": 22.1,
+      "exp": -0.289,
+      "pf": 0.71,
+      "total_r": -65.3,
+      "max_dd_r": 85.0,
+      "lose_streak": 14
+     },
+     "07:30": {
+      "n": 104,
+      "wr": 23.1,
+      "exp": -0.266,
+      "pf": 0.73,
+      "total_r": -27.7,
+      "max_dd_r": 40.3,
+      "lose_streak": 18
+     },
+     "09:00": {
+      "n": 241,
+      "wr": 22.4,
+      "exp": -0.199,
+      "pf": 0.79,
+      "total_r": -48.0,
+      "max_dd_r": 65.5,
+      "lose_streak": 17
+     },
+     "09:30": {
+      "n": 118,
+      "wr": 28.8,
+      "exp": 0.059,
+      "pf": 1.07,
+      "total_r": 7.0,
+      "max_dd_r": 20.1,
+      "lose_streak": 17
+     }
+    },
+    "by_zone": {
+     "FVG": {
+      "n": 911,
+      "wr": 22.6,
+      "exp": -0.258,
+      "pf": 0.73,
+      "total_r": -235.0,
+      "max_dd_r": 238.5,
+      "lose_streak": 21
+     },
+     "IFVG": {
+      "n": 197,
+      "wr": 16.2,
+      "exp": -0.512,
+      "pf": 0.54,
+      "total_r": -100.9,
+      "max_dd_r": 111.9,
+      "lose_streak": 25
+     },
+     "OB": {
+      "n": 20,
+      "wr": 25.0,
+      "exp": -0.075,
+      "pf": 0.93,
+      "total_r": -1.5,
+      "max_dd_r": 11.4,
+      "lose_streak": 6
+     }
+    }
+   },
+   "book_Riyadh": {
+    "all": {
+     "n": 1798,
+     "wr": 17.9,
+     "exp": -0.42,
+     "pf": 0.63,
+     "total_r": -755.8,
+     "max_dd_r": 760.3,
+     "lose_streak": 34
+    },
+    "dev": {
+     "n": 1175,
+     "wr": 17.2,
+     "exp": -0.463,
+     "pf": 0.6,
+     "total_r": -544.1,
+     "max_dd_r": 552.5,
+     "lose_streak": 34
+    },
+    "holdout": {
+     "n": 623,
+     "wr": 19.3,
+     "exp": -0.34,
+     "pf": 0.7,
+     "total_r": -211.7,
+     "max_dd_r": 218.7,
+     "lose_streak": 24
+    },
+    "by_time": {
+     "02:00": {
+      "n": 344,
+      "wr": 15.1,
+      "exp": -0.536,
+      "pf": 0.55,
+      "total_r": -184.4,
+      "max_dd_r": 183.2,
+      "lose_streak": 30
+     },
+     "02:30": {
+      "n": 130,
+      "wr": 14.6,
+      "exp": -0.445,
+      "pf": 0.64,
+      "total_r": -57.8,
+      "max_dd_r": 83.4,
+      "lose_streak": 20
+     },
+     "07:00": {
+      "n": 457,
+      "wr": 19.3,
+      "exp": -0.269,
+      "pf": 0.76,
+      "total_r": -123.1,
+      "max_dd_r": 150.8,
+      "lose_streak": 19
+     },
+     "07:30": {
+      "n": 145,
+      "wr": 17.2,
+      "exp": -0.441,
+      "pf": 0.62,
+      "total_r": -63.9,
+      "max_dd_r": 69.6,
+      "lose_streak": 12
+     },
+     "09:00": {
+      "n": 562,
+      "wr": 17.8,
+      "exp": -0.533,
+      "pf": 0.53,
+      "total_r": -299.6,
+      "max_dd_r": 319.4,
+      "lose_streak": 38
+     },
+     "09:30": {
+      "n": 160,
+      "wr": 23.8,
+      "exp": -0.168,
+      "pf": 0.83,
+      "total_r": -26.9,
+      "max_dd_r": 68.2,
+      "lose_streak": 15
+     }
+    },
+    "by_zone": {
+     "FVG": {
+      "n": 1442,
+      "wr": 18.2,
+      "exp": -0.421,
+      "pf": 0.63,
+      "total_r": -607.0,
+      "max_dd_r": 609.1,
+      "lose_streak": 40
+     },
+     "IFVG": {
+      "n": 305,
+      "wr": 18.0,
+      "exp": -0.378,
+      "pf": 0.68,
+      "total_r": -115.2,
+      "max_dd_r": 165.3,
+      "lose_streak": 30
+     },
+     "OB": {
+      "n": 51,
+      "wr": 9.8,
+      "exp": -0.659,
+      "pf": 0.49,
+      "total_r": -33.6,
+      "max_dd_r": 40.6,
+      "lose_streak": 20
+     }
+    }
+   },
+   "book_UTC": {
+    "all": {
+     "n": 1803,
+     "wr": 20.2,
+     "exp": -0.26,
+     "pf": 0.75,
+     "total_r": -468.6,
+     "max_dd_r": 482.3,
+     "lose_streak": 21
+    },
+    "dev": {
+     "n": 1141,
+     "wr": 19.9,
+     "exp": -0.23,
+     "pf": 0.78,
+     "total_r": -262.4,
+     "max_dd_r": 261.3,
+     "lose_streak": 21
+    },
+    "holdout": {
+     "n": 662,
+     "wr": 20.8,
+     "exp": -0.311,
+     "pf": 0.7,
+     "total_r": -206.2,
+     "max_dd_r": 235.3,
+     "lose_streak": 15
+    },
+    "by_time": {
+     "02:00": {
+      "n": 464,
+      "wr": 23.1,
+      "exp": -0.133,
+      "pf": 0.87,
+      "total_r": -61.5,
+      "max_dd_r": 126.3,
+      "lose_streak": 20
+     },
+     "02:30": {
+      "n": 139,
+      "wr": 12.9,
+      "exp": -0.556,
+      "pf": 0.53,
+      "total_r": -77.2,
+      "max_dd_r": 76.1,
+      "lose_streak": 27
+     },
+     "07:00": {
+      "n": 526,
+      "wr": 21.5,
+      "exp": -0.247,
+      "pf": 0.75,
+      "total_r": -130.0,
+      "max_dd_r": 155.8,
+      "lose_streak": 17
+     },
+     "07:30": {
+      "n": 104,
+      "wr": 19.2,
+      "exp": -0.377,
+      "pf": 0.63,
+      "total_r": -39.2,
+      "max_dd_r": 40.6,
+      "lose_streak": 11
+     },
+     "09:00": {
+      "n": 404,
+      "wr": 20.8,
+      "exp": -0.149,
+      "pf": 0.85,
+      "total_r": -60.2,
+      "max_dd_r": 76.9,
+      "lose_streak": 19
+     },
+     "09:30": {
+      "n": 166,
+      "wr": 13.9,
+      "exp": -0.605,
+      "pf": 0.44,
+      "total_r": -100.5,
+      "max_dd_r": 99.2,
+      "lose_streak": 32
+     }
+    },
+    "by_zone": {
+     "FVG": {
+      "n": 1492,
+      "wr": 20.6,
+      "exp": -0.273,
+      "pf": 0.73,
+      "total_r": -407.4,
+      "max_dd_r": 421.4,
+      "lose_streak": 17
+     },
+     "IFVG": {
+      "n": 270,
+      "wr": 18.5,
+      "exp": -0.197,
+      "pf": 0.82,
+      "total_r": -53.1,
+      "max_dd_r": 92.9,
+      "lose_streak": 14
+     },
+     "OB": {
+      "n": 41,
+      "wr": 19.5,
+      "exp": -0.196,
+      "pf": 0.82,
+      "total_r": -8.0,
+      "max_dd_r": 13.7,
+      "lose_streak": 10
+     }
+    }
+   },
+   "control_NY_other_times": {
+    "all": {
+     "n": 1561,
+     "wr": 22.3,
+     "exp": -0.297,
+     "pf": 0.7,
+     "total_r": -463.8,
+     "max_dd_r": 475.4,
+     "lose_streak": 26
+    },
+    "dev": {
+     "n": 959,
+     "wr": 22.3,
+     "exp": -0.286,
+     "pf": 0.71,
+     "total_r": -274.1,
+     "max_dd_r": 307.3,
+     "lose_streak": 26
+    },
+    "holdout": {
+     "n": 602,
+     "wr": 22.3,
+     "exp": -0.315,
+     "pf": 0.68,
+     "total_r": -189.7,
+     "max_dd_r": 210.7,
+     "lose_streak": 19
+    },
+    "by_time": {
+     "04:00": {
+      "n": 477,
+      "wr": 23.9,
+      "exp": -0.098,
+      "pf": 0.9,
+      "total_r": -46.5,
+      "max_dd_r": 72.3,
+      "lose_streak": 16
+     },
+     "04:30": {
+      "n": 114,
+      "wr": 16.7,
+      "exp": -0.431,
+      "pf": 0.59,
+      "total_r": -49.1,
+      "max_dd_r": 57.4,
+      "lose_streak": 19
+     },
+     "12:00": {
+      "n": 304,
+      "wr": 21.1,
+      "exp": -0.374,
+      "pf": 0.62,
+      "total_r": -113.6,
+      "max_dd_r": 120.0,
+      "lose_streak": 29
+     },
+     "12:30": {
+      "n": 162,
+      "wr": 24.1,
+      "exp": -0.297,
+      "pf": 0.69,
+      "total_r": -48.1,
+      "max_dd_r": 50.0,
+      "lose_streak": 12
+     },
+     "14:00": {
+      "n": 367,
+      "wr": 21.3,
+      "exp": -0.41,
+      "pf": 0.59,
+      "total_r": -150.4,
+      "max_dd_r": 149.2,
+      "lose_streak": 17
+     },
+     "14:30": {
+      "n": 137,
+      "wr": 24.8,
+      "exp": -0.409,
+      "pf": 0.59,
+      "total_r": -56.1,
+      "max_dd_r": 68.3,
+      "lose_streak": 19
+     }
+    },
+    "by_zone": {
+     "FVG": {
+      "n": 1257,
+      "wr": 23.7,
+      "exp": -0.245,
+      "pf": 0.74,
+      "total_r": -308.2,
+      "max_dd_r": 318.1,
+      "lose_streak": 21
+     },
+     "IFVG": {
+      "n": 254,
+      "wr": 16.5,
+      "exp": -0.514,
+      "pf": 0.54,
+      "total_r": -130.6,
+      "max_dd_r": 134.9,
+      "lose_streak": 16
+     },
+     "OB": {
+      "n": 50,
+      "wr": 16.0,
+      "exp": -0.5,
+      "pf": 0.56,
+      "total_r": -25.0,
+      "max_dd_r": 28.3,
+      "lose_streak": 20
+     }
+    }
+   },
+   "book_NY_smt": {
+    "all": {
+     "n": 358,
+     "wr": 19.8,
+     "exp": -0.39,
+     "pf": 0.62,
+     "total_r": -139.5,
+     "max_dd_r": 154.2,
+     "lose_streak": 20
+    },
+    "dev": {
+     "n": 225,
+     "wr": 17.8,
+     "exp": -0.452,
+     "pf": 0.57,
+     "total_r": -101.7,
+     "max_dd_r": 108.8,
+     "lose_streak": 20
+    },
+    "holdout": {
+     "n": 133,
+     "wr": 23.3,
+     "exp": -0.285,
+     "pf": 0.72,
+     "total_r": -37.9,
+     "max_dd_r": 50.5,
+     "lose_streak": 16
+    }
+   }
+  },
+  "USDJPY": {
+   "book_NY": {
+    "all": {
+     "n": 1773,
+     "wr": 17.2,
+     "exp": -0.363,
+     "pf": 0.65,
+     "total_r": -644.1,
+     "max_dd_r": 673.4,
+     "lose_streak": 34
+    },
+    "dev": {
+     "n": 1111,
+     "wr": 17.3,
+     "exp": -0.307,
+     "pf": 0.7,
+     "total_r": -340.7,
+     "max_dd_r": 360.5,
+     "lose_streak": 24
+    },
+    "holdout": {
+     "n": 662,
+     "wr": 17.1,
+     "exp": -0.458,
+     "pf": 0.56,
+     "total_r": -303.4,
+     "max_dd_r": 320.2,
+     "lose_streak": 34
+    },
+    "by_time": {
+     "02:00": {
+      "n": 519,
+      "wr": 14.6,
+      "exp": -0.502,
+      "pf": 0.54,
+      "total_r": -260.4,
+      "max_dd_r": 283.1,
+      "lose_streak": 35
+     },
+     "02:30": {
+      "n": 132,
+      "wr": 14.4,
+      "exp": -0.568,
+      "pf": 0.47,
+      "total_r": -75.0,
+      "max_dd_r": 76.3,
+      "lose_streak": 18
+     },
+     "07:00": {
+      "n": 424,
+      "wr": 16.7,
+      "exp": -0.388,
+      "pf": 0.63,
+      "total_r": -164.7,
+      "max_dd_r": 173.0,
+      "lose_streak": 23
+     },
+     "07:30": {
+      "n": 154,
+      "wr": 19.5,
+      "exp": -0.152,
+      "pf": 0.85,
+      "total_r": -23.5,
+      "max_dd_r": 40.8,
+      "lose_streak": 30
+     },
+     "09:00": {
+      "n": 400,
+      "wr": 19.5,
+      "exp": -0.254,
+      "pf": 0.74,
+      "total_r": -101.5,
+      "max_dd_r": 124.1,
+      "lose_streak": 24
+     },
+     "09:30": {
+      "n": 144,
+      "wr": 21.5,
+      "exp": -0.133,
+      "pf": 0.86,
+      "total_r": -19.1,
+      "max_dd_r": 36.3,
+      "lose_streak": 13
+     }
+    },
+    "by_zone": {
+     "FVG": {
+      "n": 1416,
+      "wr": 18.0,
+      "exp": -0.38,
+      "pf": 0.62,
+      "total_r": -538.6,
+      "max_dd_r": 556.5,
+      "lose_streak": 25
+     },
+     "IFVG": {
+      "n": 310,
+      "wr": 14.2,
+      "exp": -0.28,
+      "pf": 0.74,
+      "total_r": -86.9,
+      "max_dd_r": 130.5,
+      "lose_streak": 48
+     },
+     "OB": {
+      "n": 47,
+      "wr": 12.8,
+      "exp": -0.395,
+      "pf": 0.67,
+      "total_r": -18.6,
+      "max_dd_r": 31.3,
+      "lose_streak": 12
+     }
+    }
+   },
+   "book_NY_rr2": {
+    "all": {
+     "n": 1641,
+     "wr": 15.4,
+     "exp": -0.377,
+     "pf": 0.64,
+     "total_r": -619.1,
+     "max_dd_r": 647.7,
+     "lose_streak": 32
+    },
+    "dev": {
+     "n": 1039,
+     "wr": 16.2,
+     "exp": -0.305,
+     "pf": 0.7,
+     "total_r": -316.9,
+     "max_dd_r": 336.1,
+     "lose_streak": 24
+    },
+    "holdout": {
+     "n": 602,
+     "wr": 14.0,
+     "exp": -0.502,
+     "pf": 0.54,
+     "total_r": -302.2,
+     "max_dd_r": 318.9,
+     "lose_streak": 32
+    },
+    "by_time": {
+     "02:00": {
+      "n": 485,
+      "wr": 12.4,
+      "exp": -0.538,
+      "pf": 0.52,
+      "total_r": -260.9,
+      "max_dd_r": 278.2,
+      "lose_streak": 34
+     },
+     "02:30": {
+      "n": 126,
+      "wr": 12.7,
+      "exp": -0.59,
+      "pf": 0.46,
+      "total_r": -74.3,
+      "max_dd_r": 75.6,
+      "lose_streak": 18
+     },
+     "07:00": {
+      "n": 399,
+      "wr": 14.8,
+      "exp": -0.409,
+      "pf": 0.62,
+      "total_r": -163.3,
+      "max_dd_r": 171.7,
+      "lose_streak": 23
+     },
+     "07:30": {
+      "n": 140,
+      "wr": 16.4,
+      "exp": -0.167,
+      "pf": 0.84,
+      "total_r": -23.3,
+      "max_dd_r": 45.0,
+      "lose_streak": 29
+     },
+     "09:00": {
+      "n": 365,
+      "wr": 18.4,
+      "exp": -0.245,
+      "pf": 0.75,
+      "total_r": -89.3,
+      "max_dd_r": 111.9,
+      "lose_streak": 23
+     },
+     "09:30": {
+      "n": 126,
+      "wr": 21.4,
+      "exp": -0.063,
+      "pf": 0.93,
+      "total_r": -7.9,
+      "max_dd_r": 30.3,
+      "lose_streak": 10
+     }
+    },
+    "by_zone": {
+     "FVG": {
+      "n": 1297,
+      "wr": 15.7,
+      "exp": -0.407,
+      "pf": 0.61,
+      "total_r": -527.4,
+      "max_dd_r": 543.7,
+      "lose_streak": 26
+     },
+     "IFVG": {
+      "n": 298,
+      "wr": 14.8,
+      "exp": -0.243,
+      "pf": 0.78,
+      "total_r": -72.4,
+      "max_dd_r": 122.9,
+      "lose_streak": 45
+     },
+     "OB": {
+      "n": 46,
+      "wr": 10.9,
+      "exp": -0.42,
+      "pf": 0.65,
+      "total_r": -19.3,
+      "max_dd_r": 32.1,
+      "lose_streak": 15
+     }
+    }
+   },
+   "book_NY_htf": {
+    "all": {
+     "n": 1315,
+     "wr": 18.5,
+     "exp": -0.327,
+     "pf": 0.68,
+     "total_r": -430.0,
+     "max_dd_r": 454.9,
+     "lose_streak": 32
+    },
+    "dev": {
+     "n": 821,
+     "wr": 18.1,
+     "exp": -0.319,
+     "pf": 0.68,
+     "total_r": -262.0,
+     "max_dd_r": 272.7,
+     "lose_streak": 26
+    },
+    "holdout": {
+     "n": 494,
+     "wr": 19.0,
+     "exp": -0.34,
+     "pf": 0.67,
+     "total_r": -168.0,
+     "max_dd_r": 194.9,
+     "lose_streak": 32
+    },
+    "by_time": {
+     "02:00": {
+      "n": 334,
+      "wr": 12.9,
+      "exp": -0.59,
+      "pf": 0.46,
+      "total_r": -197.2,
+      "max_dd_r": 224.9,
+      "lose_streak": 37
+     },
+     "02:30": {
+      "n": 156,
+      "wr": 20.5,
+      "exp": -0.172,
+      "pf": 0.83,
+      "total_r": -26.9,
+      "max_dd_r": 45.9,
+      "lose_streak": 13
+     },
+     "07:00": {
+      "n": 279,
+      "wr": 16.1,
+      "exp": -0.479,
+      "pf": 0.54,
+      "total_r": -133.7,
+      "max_dd_r": 132.5,
+      "lose_streak": 24
+     },
+     "07:30": {
+      "n": 142,
+      "wr": 19.7,
+      "exp": -0.248,
+      "pf": 0.76,
+      "total_r": -35.2,
+      "max_dd_r": 47.6,
+      "lose_streak": 31
+     },
+     "09:00": {
+      "n": 266,
+      "wr": 21.1,
+      "exp": -0.235,
+      "pf": 0.75,
+      "total_r": -62.6,
+      "max_dd_r": 75.2,
+      "lose_streak": 17
+     },
+     "09:30": {
+      "n": 138,
+      "wr": 28.3,
+      "exp": 0.184,
+      "pf": 1.22,
+      "total_r": 25.4,
+      "max_dd_r": 21.6,
+      "lose_streak": 13
+     }
+    },
+    "by_zone": {
+     "FVG": {
+      "n": 1046,
+      "wr": 19.6,
+      "exp": -0.32,
+      "pf": 0.68,
+      "total_r": -334.6,
+      "max_dd_r": 357.7,
+      "lose_streak": 28
+     },
+     "IFVG": {
+      "n": 235,
+      "wr": 14.0,
+      "exp": -0.358,
+      "pf": 0.67,
+      "total_r": -84.1,
+      "max_dd_r": 111.4,
+      "lose_streak": 38
+     },
+     "OB": {
+      "n": 34,
+      "wr": 14.7,
+      "exp": -0.331,
+      "pf": 0.71,
+      "total_r": -11.3,
+      "max_dd_r": 16.3,
+      "lose_streak": 10
+     }
+    }
+   },
+   "book_NY_abn": {
+    "all": {
+     "n": 1407,
+     "wr": 17.1,
+     "exp": -0.357,
+     "pf": 0.65,
+     "total_r": -502.0,
+     "max_dd_r": 508.9,
+     "lose_streak": 34
+    },
+    "dev": {
+     "n": 891,
+     "wr": 17.3,
+     "exp": -0.285,
+     "pf": 0.72,
+     "total_r": -253.9,
+     "max_dd_r": 260.8,
+     "lose_streak": 22
+    },
+    "holdout": {
+     "n": 516,
+     "wr": 16.7,
+     "exp": -0.481,
+     "pf": 0.54,
+     "total_r": -248.1,
+     "max_dd_r": 256.5,
+     "lose_streak": 34
+    },
+    "by_time": {
+     "02:00": {
+      "n": 407,
+      "wr": 15.2,
+      "exp": -0.481,
+      "pf": 0.55,
+      "total_r": -195.6,
+      "max_dd_r": 208.7,
+      "lose_streak": 31
+     },
+     "02:30": {
+      "n": 112,
+      "wr": 17.0,
+      "exp": -0.294,
+      "pf": 0.72,
+      "total_r": -33.0,
+      "max_dd_r": 39.0,
+      "lose_streak": 17
+     },
+     "07:00": {
+      "n": 330,
+      "wr": 15.5,
+      "exp": -0.456,
+      "pf": 0.57,
+      "total_r": -150.3,
+      "max_dd_r": 149.2,
+      "lose_streak": 30
+     },
+     "07:30": {
+      "n": 117,
+      "wr": 20.5,
+      "exp": -0.157,
+      "pf": 0.84,
+      "total_r": -18.4,
+      "max_dd_r": 34.7,
+      "lose_streak": 25
+     },
+     "09:00": {
+      "n": 313,
+      "wr": 20.1,
+      "exp": -0.195,
+      "pf": 0.8,
+      "total_r": -60.9,
+      "max_dd_r": 88.2,
+      "lose_streak": 19
+     },
+     "09:30": {
+      "n": 128,
+      "wr": 16.4,
+      "exp": -0.342,
+      "pf": 0.65,
+      "total_r": -43.8,
+      "max_dd_r": 61.6,
+      "lose_streak": 17
+     }
+    },
+    "by_zone": {
+     "FVG": {
+      "n": 1130,
+      "wr": 18.1,
+      "exp": -0.353,
+      "pf": 0.65,
+      "total_r": -399.1,
+      "max_dd_r": 410.4,
+      "lose_streak": 32
+     },
+     "IFVG": {
+      "n": 241,
+      "wr": 13.3,
+      "exp": -0.322,
+      "pf": 0.71,
+      "total_r": -77.5,
+      "max_dd_r": 101.6,
+      "lose_streak": 42
+     },
+     "OB": {
+      "n": 36,
+      "wr": 11.1,
+      "exp": -0.705,
+      "pf": 0.41,
+      "total_r": -25.4,
+      "max_dd_r": 29.9,
+      "lose_streak": 18
+     }
+    }
+   },
+   "book_NY_htf_abn": {
+    "all": {
+     "n": 1037,
+     "wr": 17.7,
+     "exp": -0.343,
+     "pf": 0.66,
+     "total_r": -355.6,
+     "max_dd_r": 378.6,
+     "lose_streak": 30
+    },
+    "dev": {
+     "n": 653,
+     "wr": 17.8,
+     "exp": -0.317,
+     "pf": 0.68,
+     "total_r": -207.1,
+     "max_dd_r": 212.8,
+     "lose_streak": 24
+    },
+    "holdout": {
+     "n": 384,
+     "wr": 17.7,
+     "exp": -0.387,
+     "pf": 0.63,
+     "total_r": -148.5,
+     "max_dd_r": 176.2,
+     "lose_streak": 30
+    },
+    "by_time": {
+     "02:00": {
+      "n": 265,
+      "wr": 12.5,
+      "exp": -0.623,
+      "pf": 0.43,
+      "total_r": -165.0,
+      "max_dd_r": 187.5,
+      "lose_streak": 33
+     },
+     "02:30": {
+      "n": 117,
+      "wr": 20.5,
+      "exp": -0.014,
+      "pf": 0.99,
+      "total_r": -1.6,
+      "max_dd_r": 21.6,
+      "lose_streak": 10
+     },
+     "07:00": {
+      "n": 219,
+      "wr": 15.5,
+      "exp": -0.509,
+      "pf": 0.52,
+      "total_r": -111.4,
+      "max_dd_r": 110.3,
+      "lose_streak": 21
+     },
+     "07:30": {
+      "n": 104,
+      "wr": 20.2,
+      "exp": -0.309,
+      "pf": 0.7,
+      "total_r": -32.1,
+      "max_dd_r": 33.6,
+      "lose_streak": 19
+     },
+     "09:00": {
+      "n": 219,
+      "wr": 20.5,
+      "exp": -0.24,
+      "pf": 0.75,
+      "total_r": -52.7,
+      "max_dd_r": 67.4,
+      "lose_streak": 15
+     },
+     "09:30": {
+      "n": 113,
+      "wr": 23.9,
+      "exp": 0.064,
+      "pf": 1.07,
+      "total_r": 7.2,
+      "max_dd_r": 33.4,
+      "lose_streak": 15
+     }
+    },
+    "by_zone": {
+     "FVG": {
+      "n": 825,
+      "wr": 19.0,
+      "exp": -0.329,
+      "pf": 0.67,
+      "total_r": -271.4,
+      "max_dd_r": 281.3,
+      "lose_streak": 25
+     },
+     "IFVG": {
+      "n": 183,
+      "wr": 12.6,
+      "exp": -0.375,
+      "pf": 0.66,
+      "total_r": -68.6,
+      "max_dd_r": 85.8,
+      "lose_streak": 39
+     },
+     "OB": {
+      "n": 29,
+      "wr": 13.8,
+      "exp": -0.537,
+      "pf": 0.53,
+      "total_r": -15.6,
+      "max_dd_r": 22.0,
+      "lose_streak": 17
+     }
+    }
+   },
+   "book_Riyadh": {
+    "all": {
+     "n": 1775,
+     "wr": 16.1,
+     "exp": -0.43,
+     "pf": 0.6,
+     "total_r": -763.6,
+     "max_dd_r": 767.6,
+     "lose_streak": 26
+    },
+    "dev": {
+     "n": 1139,
+     "wr": 16.0,
+     "exp": -0.42,
+     "pf": 0.6,
+     "total_r": -478.6,
+     "max_dd_r": 479.1,
+     "lose_streak": 26
+    },
+    "holdout": {
+     "n": 636,
+     "wr": 16.4,
+     "exp": -0.448,
+     "pf": 0.59,
+     "total_r": -285.1,
+     "max_dd_r": 301.6,
+     "lose_streak": 24
+    },
+    "by_time": {
+     "02:00": {
+      "n": 424,
+      "wr": 16.7,
+      "exp": -0.472,
+      "pf": 0.56,
+      "total_r": -200.0,
+      "max_dd_r": 204.5,
+      "lose_streak": 19
+     },
+     "02:30": {
+      "n": 109,
+      "wr": 16.5,
+      "exp": -0.431,
+      "pf": 0.59,
+      "total_r": -47.0,
+      "max_dd_r": 48.4,
+      "lose_streak": 16
+     },
+     "07:00": {
+      "n": 413,
+      "wr": 17.2,
+      "exp": -0.348,
+      "pf": 0.67,
+      "total_r": -143.7,
+      "max_dd_r": 156.4,
+      "lose_streak": 20
+     },
+     "07:30": {
+      "n": 170,
+      "wr": 16.5,
+      "exp": -0.305,
+      "pf": 0.72,
+      "total_r": -51.8,
+      "max_dd_r": 59.8,
+      "lose_streak": 19
+     },
+     "09:00": {
+      "n": 518,
+      "wr": 14.7,
+      "exp": -0.474,
+      "pf": 0.56,
+      "total_r": -245.8,
+      "max_dd_r": 253.8,
+      "lose_streak": 35
+     },
+     "09:30": {
+      "n": 141,
+      "wr": 15.6,
+      "exp": -0.534,
+      "pf": 0.5,
+      "total_r": -75.3,
+      "max_dd_r": 79.5,
+      "lose_streak": 18
+     }
+    },
+    "by_zone": {
+     "FVG": {
+      "n": 1413,
+      "wr": 17.2,
+      "exp": -0.374,
+      "pf": 0.64,
+      "total_r": -528.9,
+      "max_dd_r": 538.4,
+      "lose_streak": 37
+     },
+     "IFVG": {
+      "n": 300,
+      "wr": 12.0,
+      "exp": -0.659,
+      "pf": 0.44,
+      "total_r": -197.7,
+      "max_dd_r": 196.2,
+      "lose_streak": 33
+     },
+     "OB": {
+      "n": 62,
+      "wr": 11.3,
+      "exp": -0.598,
+      "pf": 0.52,
+      "total_r": -37.1,
+      "max_dd_r": 52.7,
+      "lose_streak": 25
+     }
+    }
+   },
+   "book_UTC": {
+    "all": {
+     "n": 1730,
+     "wr": 19.1,
+     "exp": -0.281,
+     "pf": 0.72,
+     "total_r": -485.8,
+     "max_dd_r": 516.4,
+     "lose_streak": 32
+    },
+    "dev": {
+     "n": 1102,
+     "wr": 18.4,
+     "exp": -0.267,
+     "pf": 0.73,
+     "total_r": -294.2,
+     "max_dd_r": 329.0,
+     "lose_streak": 32
+    },
+    "holdout": {
+     "n": 628,
+     "wr": 20.2,
+     "exp": -0.305,
+     "pf": 0.69,
+     "total_r": -191.6,
+     "max_dd_r": 194.0,
+     "lose_streak": 23
+    },
+    "by_time": {
+     "02:00": {
+      "n": 377,
+      "wr": 22.3,
+      "exp": -0.061,
+      "pf": 0.94,
+      "total_r": -22.9,
+      "max_dd_r": 56.3,
+      "lose_streak": 21
+     },
+     "02:30": {
+      "n": 158,
+      "wr": 19.0,
+      "exp": -0.258,
+      "pf": 0.74,
+      "total_r": -40.7,
+      "max_dd_r": 52.8,
+      "lose_streak": 19
+     },
+     "07:00": {
+      "n": 515,
+      "wr": 18.3,
+      "exp": -0.369,
+      "pf": 0.63,
+      "total_r": -190.1,
+      "max_dd_r": 217.2,
+      "lose_streak": 21
+     },
+     "07:30": {
+      "n": 120,
+      "wr": 20.0,
+      "exp": -0.312,
+      "pf": 0.68,
+      "total_r": -37.5,
+      "max_dd_r": 43.0,
+      "lose_streak": 15
+     },
+     "09:00": {
+      "n": 438,
+      "wr": 18.3,
+      "exp": -0.318,
+      "pf": 0.69,
+      "total_r": -139.1,
+      "max_dd_r": 169.0,
+      "lose_streak": 20
+     },
+     "09:30": {
+      "n": 122,
+      "wr": 14.8,
+      "exp": -0.455,
+      "pf": 0.57,
+      "total_r": -55.5,
+      "max_dd_r": 73.3,
+      "lose_streak": 13
+     }
+    },
+    "by_zone": {
+     "FVG": {
+      "n": 1426,
+      "wr": 20.3,
+      "exp": -0.251,
+      "pf": 0.74,
+      "total_r": -357.3,
+      "max_dd_r": 403.5,
+      "lose_streak": 26
+     },
+     "IFVG": {
+      "n": 264,
+      "wr": 13.6,
+      "exp": -0.424,
+      "pf": 0.61,
+      "total_r": -111.9,
+      "max_dd_r": 126.3,
+      "lose_streak": 28
+     },
+     "OB": {
+      "n": 40,
+      "wr": 12.5,
+      "exp": -0.418,
+      "pf": 0.64,
+      "total_r": -16.7,
+      "max_dd_r": 24.0,
+      "lose_streak": 15
+     }
+    }
+   },
+   "control_NY_other_times": {
+    "all": {
+     "n": 1592,
+     "wr": 20.6,
+     "exp": -0.2,
+     "pf": 0.8,
+     "total_r": -319.1,
+     "max_dd_r": 356.1,
+     "lose_streak": 23
+    },
+    "dev": {
+     "n": 1019,
+     "wr": 20.4,
+     "exp": -0.13,
+     "pf": 0.87,
+     "total_r": -132.3,
+     "max_dd_r": 184.4,
+     "lose_streak": 23
+    },
+    "holdout": {
+     "n": 573,
+     "wr": 20.9,
+     "exp": -0.326,
+     "pf": 0.67,
+     "total_r": -186.8,
+     "max_dd_r": 200.7,
+     "lose_streak": 18
+    },
+    "by_time": {
+     "04:00": {
+      "n": 449,
+      "wr": 22.9,
+      "exp": -0.067,
+      "pf": 0.93,
+      "total_r": -30.2,
+      "max_dd_r": 53.3,
+      "lose_streak": 17
+     },
+     "04:30": {
+      "n": 119,
+      "wr": 24.4,
+      "exp": 0.139,
+      "pf": 1.15,
+      "total_r": 16.6,
+      "max_dd_r": 21.3,
+      "lose_streak": 17
+     },
+     "12:00": {
+      "n": 365,
+      "wr": 17.0,
+      "exp": -0.453,
+      "pf": 0.55,
+      "total_r": -165.4,
+      "max_dd_r": 164.1,
+      "lose_streak": 19
+     },
+     "12:30": {
+      "n": 148,
+      "wr": 15.5,
+      "exp": -0.378,
+      "pf": 0.64,
+      "total_r": -56.0,
+      "max_dd_r": 75.0,
+      "lose_streak": 22
+     },
+     "14:00": {
+      "n": 381,
+      "wr": 19.4,
+      "exp": -0.204,
+      "pf": 0.8,
+      "total_r": -77.7,
+      "max_dd_r": 114.7,
+      "lose_streak": 26
+     },
+     "14:30": {
+      "n": 130,
+      "wr": 28.5,
+      "exp": -0.049,
+      "pf": 0.95,
+      "total_r": -6.4,
+      "max_dd_r": 26.1,
+      "lose_streak": 7
+     }
+    },
+    "by_zone": {
+     "FVG": {
+      "n": 1287,
+      "wr": 21.7,
+      "exp": -0.172,
+      "pf": 0.82,
+      "total_r": -221.1,
+      "max_dd_r": 256.4,
+      "lose_streak": 22
+     },
+     "IFVG": {
+      "n": 253,
+      "wr": 16.2,
+      "exp": -0.33,
+      "pf": 0.69,
+      "total_r": -83.5,
+      "max_dd_r": 95.2,
+      "lose_streak": 32
+     },
+     "OB": {
+      "n": 52,
+      "wr": 15.4,
+      "exp": -0.279,
+      "pf": 0.76,
+      "total_r": -14.5,
+      "max_dd_r": 30.0,
+      "lose_streak": 10
+     }
+    }
+   }
+  },
+  "AUDUSD": {
+   "book_NY": {
+    "all": {
+     "n": 1834,
+     "wr": 22.2,
+     "exp": -0.305,
+     "pf": 0.71,
+     "total_r": -558.9,
+     "max_dd_r": 561.6,
+     "lose_streak": 22
+    },
+    "dev": {
+     "n": 1165,
+     "wr": 20.9,
+     "exp": -0.319,
+     "pf": 0.7,
+     "total_r": -371.1,
+     "max_dd_r": 390.9,
+     "lose_streak": 22
+    },
+    "holdout": {
+     "n": 669,
+     "wr": 24.5,
+     "exp": -0.281,
+     "pf": 0.73,
+     "total_r": -187.9,
+     "max_dd_r": 190.4,
+     "lose_streak": 14
+    },
+    "by_time": {
+     "02:00": {
+      "n": 527,
+      "wr": 20.3,
+      "exp": -0.38,
+      "pf": 0.65,
+      "total_r": -200.1,
+      "max_dd_r": 203.9,
+      "lose_streak": 20
+     },
+     "02:30": {
+      "n": 142,
+      "wr": 21.8,
+      "exp": -0.276,
+      "pf": 0.74,
+      "total_r": -39.2,
+      "max_dd_r": 48.2,
+      "lose_streak": 10
+     },
+     "07:00": {
+      "n": 470,
+      "wr": 19.4,
+      "exp": -0.424,
+      "pf": 0.62,
+      "total_r": -199.3,
+      "max_dd_r": 210.0,
+      "lose_streak": 22
+     },
+     "07:30": {
+      "n": 149,
+      "wr": 24.2,
+      "exp": -0.347,
+      "pf": 0.66,
+      "total_r": -51.7,
+      "max_dd_r": 66.8,
+      "lose_streak": 14
+     },
+     "09:00": {
+      "n": 417,
+      "wr": 24.5,
+      "exp": -0.17,
+      "pf": 0.83,
+      "total_r": -71.0,
+      "max_dd_r": 106.2,
+      "lose_streak": 14
+     },
+     "09:30": {
+      "n": 129,
+      "wr": 31.8,
+      "exp": 0.018,
+      "pf": 1.02,
+      "total_r": 2.4,
+      "max_dd_r": 27.3,
+      "lose_streak": 9
+     }
+    },
+    "by_zone": {
+     "FVG": {
+      "n": 1489,
+      "wr": 23.2,
+      "exp": -0.306,
+      "pf": 0.7,
+      "total_r": -456.2,
+      "max_dd_r": 457.0,
+      "lose_streak": 23
+     },
+     "IFVG": {
+      "n": 297,
+      "wr": 18.9,
+      "exp": -0.222,
+      "pf": 0.8,
+      "total_r": -66.0,
+      "max_dd_r": 120.9,
+      "lose_streak": 19
+     },
+     "OB": {
+      "n": 48,
+      "wr": 12.5,
+      "exp": -0.766,
+      "pf": 0.4,
+      "total_r": -36.7,
+      "max_dd_r": 35.5,
+      "lose_streak": 11
+     }
+    }
+   },
+   "book_NY_rr2": {
+    "all": {
+     "n": 1643,
+     "wr": 19.8,
+     "exp": -0.323,
+     "pf": 0.7,
+     "total_r": -530.7,
+     "max_dd_r": 534.7,
+     "lose_streak": 25
+    },
+    "dev": {
+     "n": 1052,
+     "wr": 19.0,
+     "exp": -0.326,
+     "pf": 0.7,
+     "total_r": -342.7,
+     "max_dd_r": 362.5,
+     "lose_streak": 25
+    },
+    "holdout": {
+     "n": 591,
+     "wr": 21.3,
+     "exp": -0.318,
+     "pf": 0.7,
+     "total_r": -188.0,
+     "max_dd_r": 191.9,
+     "lose_streak": 18
+    },
+    "by_time": {
+     "02:00": {
+      "n": 479,
+      "wr": 18.0,
+      "exp": -0.401,
+      "pf": 0.64,
+      "total_r": -191.9,
+      "max_dd_r": 195.7,
+      "lose_streak": 20
+     },
+     "02:30": {
+      "n": 130,
+      "wr": 19.2,
+      "exp": -0.311,
+      "pf": 0.72,
+      "total_r": -40.4,
+      "max_dd_r": 48.0,
+      "lose_streak": 13
+     },
+     "07:00": {
+      "n": 422,
+      "wr": 16.6,
+      "exp": -0.458,
+      "pf": 0.6,
+      "total_r": -193.4,
+      "max_dd_r": 201.8,
+      "lose_streak": 22
+     },
+     "07:30": {
+      "n": 134,
+      "wr": 22.4,
+      "exp": -0.363,
+      "pf": 0.66,
+      "total_r": -48.6,
+      "max_dd_r": 64.5,
+      "lose_streak": 14
+     },
+     "09:00": {
+      "n": 367,
+      "wr": 22.6,
+      "exp": -0.156,
+      "pf": 0.85,
+      "total_r": -57.2,
+      "max_dd_r": 90.6,
+      "lose_streak": 17
+     },
+     "09:30": {
+      "n": 111,
+      "wr": 28.8,
+      "exp": 0.007,
+      "pf": 1.01,
+      "total_r": 0.8,
+      "max_dd_r": 30.3,
+      "lose_streak": 9
+     }
+    },
+    "by_zone": {
+     "FVG": {
+      "n": 1314,
+      "wr": 20.4,
+      "exp": -0.332,
+      "pf": 0.69,
+      "total_r": -436.5,
+      "max_dd_r": 437.3,
+      "lose_streak": 34
+     },
+     "IFVG": {
+      "n": 284,
+      "wr": 19.0,
+      "exp": -0.198,
+      "pf": 0.83,
+      "total_r": -56.2,
+      "max_dd_r": 115.0,
+      "lose_streak": 19
+     },
+     "OB": {
+      "n": 45,
+      "wr": 8.9,
+      "exp": -0.844,
+      "pf": 0.37,
+      "total_r": -38.0,
+      "max_dd_r": 36.7,
+      "lose_streak": 11
+     }
+    }
+   },
+   "book_NY_htf": {
+    "all": {
+     "n": 1401,
+     "wr": 22.6,
+     "exp": -0.33,
+     "pf": 0.68,
+     "total_r": -462.9,
+     "max_dd_r": 467.3,
+     "lose_streak": 23
+    },
+    "dev": {
+     "n": 902,
+     "wr": 21.4,
+     "exp": -0.356,
+     "pf": 0.66,
+     "total_r": -321.3,
+     "max_dd_r": 328.7,
+     "lose_streak": 23
+    },
+    "holdout": {
+     "n": 499,
+     "wr": 24.6,
+     "exp": -0.284,
+     "pf": 0.72,
+     "total_r": -141.6,
+     "max_dd_r": 156.6,
+     "lose_streak": 20
+    },
+    "by_time": {
+     "02:00": {
+      "n": 368,
+      "wr": 20.7,
+      "exp": -0.394,
+      "pf": 0.63,
+      "total_r": -145.1,
+      "max_dd_r": 147.4,
+      "lose_streak": 20
+     },
+     "02:30": {
+      "n": 152,
+      "wr": 19.1,
+      "exp": -0.403,
+      "pf": 0.63,
+      "total_r": -61.3,
+      "max_dd_r": 68.6,
+      "lose_streak": 13
+     },
+     "07:00": {
+      "n": 318,
+      "wr": 19.2,
+      "exp": -0.422,
+      "pf": 0.62,
+      "total_r": -134.2,
+      "max_dd_r": 146.3,
+      "lose_streak": 24
+     },
+     "07:30": {
+      "n": 146,
+      "wr": 26.0,
+      "exp": -0.342,
+      "pf": 0.66,
+      "total_r": -49.9,
+      "max_dd_r": 56.7,
+      "lose_streak": 18
+     },
+     "09:00": {
+      "n": 283,
+      "wr": 24.7,
+      "exp": -0.186,
+      "pf": 0.81,
+      "total_r": -52.6,
+      "max_dd_r": 73.3,
+      "lose_streak": 19
+     },
+     "09:30": {
+      "n": 134,
+      "wr": 31.3,
+      "exp": -0.148,
+      "pf": 0.83,
+      "total_r": -19.8,
+      "max_dd_r": 36.5,
+      "lose_streak": 14
+     }
+    },
+    "by_zone": {
+     "FVG": {
+      "n": 1126,
+      "wr": 23.3,
+      "exp": -0.353,
+      "pf": 0.65,
+      "total_r": -397.8,
+      "max_dd_r": 398.6,
+      "lose_streak": 20
+     },
+     "IFVG": {
+      "n": 237,
+      "wr": 19.8,
+      "exp": -0.194,
+      "pf": 0.83,
+      "total_r": -45.9,
+      "max_dd_r": 111.5,
+      "lose_streak": 31
+     },
+     "OB": {
+      "n": 38,
+      "wr": 18.4,
+      "exp": -0.507,
+      "pf": 0.58,
+      "total_r": -19.3,
+      "max_dd_r": 19.0,
+      "lose_streak": 13
+     }
+    }
+   },
+   "book_NY_abn": {
+    "all": {
+     "n": 1530,
+     "wr": 22.2,
+     "exp": -0.286,
+     "pf": 0.73,
+     "total_r": -437.9,
+     "max_dd_r": 447.3,
+     "lose_streak": 23
+    },
+    "dev": {
+     "n": 976,
+     "wr": 20.7,
+     "exp": -0.296,
+     "pf": 0.72,
+     "total_r": -288.7,
+     "max_dd_r": 316.6,
+     "lose_streak": 23
+    },
+    "holdout": {
+     "n": 554,
+     "wr": 24.9,
+     "exp": -0.269,
+     "pf": 0.74,
+     "total_r": -149.2,
+     "max_dd_r": 159.9,
+     "lose_streak": 18
+    },
+    "by_time": {
+     "02:00": {
+      "n": 420,
+      "wr": 21.2,
+      "exp": -0.316,
+      "pf": 0.7,
+      "total_r": -132.7,
+      "max_dd_r": 137.8,
+      "lose_streak": 14
+     },
+     "02:30": {
+      "n": 145,
+      "wr": 22.1,
+      "exp": -0.254,
+      "pf": 0.76,
+      "total_r": -36.9,
+      "max_dd_r": 42.4,
+      "lose_streak": 10
+     },
+     "07:00": {
+      "n": 378,
+      "wr": 18.8,
+      "exp": -0.428,
+      "pf": 0.61,
+      "total_r": -162.0,
+      "max_dd_r": 173.4,
+      "lose_streak": 19
+     },
+     "07:30": {
+      "n": 139,
+      "wr": 23.0,
+      "exp": -0.394,
+      "pf": 0.62,
+      "total_r": -54.8,
+      "max_dd_r": 64.7,
+      "lose_streak": 13
+     },
+     "09:00": {
+      "n": 330,
+      "wr": 23.9,
+      "exp": -0.189,
+      "pf": 0.81,
+      "total_r": -62.5,
+      "max_dd_r": 89.6,
+      "lose_streak": 11
+     },
+     "09:30": {
+      "n": 118,
+      "wr": 31.4,
+      "exp": 0.092,
+      "pf": 1.11,
+      "total_r": 10.9,
+      "max_dd_r": 21.0,
+      "lose_streak": 10
+     }
+    },
+    "by_zone": {
+     "FVG": {
+      "n": 1238,
+      "wr": 23.3,
+      "exp": -0.268,
+      "pf": 0.74,
+      "total_r": -331.5,
+      "max_dd_r": 339.4,
+      "lose_streak": 25
+     },
+     "IFVG": {
+      "n": 251,
+      "wr": 18.3,
+      "exp": -0.313,
+      "pf": 0.72,
+      "total_r": -78.7,
+      "max_dd_r": 121.0,
+      "lose_streak": 17
+     },
+     "OB": {
+      "n": 41,
+      "wr": 12.2,
+      "exp": -0.676,
+      "pf": 0.46,
+      "total_r": -27.7,
+      "max_dd_r": 26.5,
+      "lose_streak": 9
+     }
+    }
+   },
+   "book_NY_htf_abn": {
+    "all": {
+     "n": 1154,
+     "wr": 22.3,
+     "exp": -0.321,
+     "pf": 0.69,
+     "total_r": -370.0,
+     "max_dd_r": 388.7,
+     "lose_streak": 20
+    },
+    "dev": {
+     "n": 742,
+     "wr": 20.9,
+     "exp": -0.33,
+     "pf": 0.68,
+     "total_r": -245.2,
+     "max_dd_r": 268.5,
+     "lose_streak": 20
+    },
+    "holdout": {
+     "n": 412,
+     "wr": 24.8,
+     "exp": -0.303,
+     "pf": 0.7,
+     "total_r": -124.8,
+     "max_dd_r": 151.6,
+     "lose_streak": 18
+    },
+    "by_time": {
+     "02:00": {
+      "n": 289,
+      "wr": 20.4,
+      "exp": -0.386,
+      "pf": 0.64,
+      "total_r": -111.5,
+      "max_dd_r": 115.1,
+      "lose_streak": 16
+     },
+     "02:30": {
+      "n": 144,
+      "wr": 20.1,
+      "exp": -0.386,
+      "pf": 0.64,
+      "total_r": -55.5,
+      "max_dd_r": 58.9,
+      "lose_streak": 12
+     },
+     "07:00": {
+      "n": 252,
+      "wr": 18.3,
+      "exp": -0.454,
+      "pf": 0.59,
+      "total_r": -114.3,
+      "max_dd_r": 131.2,
+      "lose_streak": 21
+     },
+     "07:30": {
+      "n": 126,
+      "wr": 27.8,
+      "exp": -0.194,
+      "pf": 0.8,
+      "total_r": -24.5,
+      "max_dd_r": 43.5,
+      "lose_streak": 17
+     },
+     "09:00": {
+      "n": 227,
+      "wr": 24.7,
+      "exp": -0.174,
+      "pf": 0.82,
+      "total_r": -39.6,
+      "max_dd_r": 51.7,
+      "lose_streak": 16
+     },
+     "09:30": {
+      "n": 116,
+      "wr": 27.6,
+      "exp": -0.212,
+      "pf": 0.77,
+      "total_r": -24.6,
+      "max_dd_r": 40.4,
+      "lose_streak": 16
+     }
+    },
+    "by_zone": {
+     "FVG": {
+      "n": 930,
+      "wr": 23.1,
+      "exp": -0.328,
+      "pf": 0.68,
+      "total_r": -305.1,
+      "max_dd_r": 313.0,
+      "lose_streak": 17
+     },
+     "IFVG": {
+      "n": 190,
+      "wr": 18.4,
+      "exp": -0.279,
+      "pf": 0.75,
+      "total_r": -52.9,
+      "max_dd_r": 94.7,
+      "lose_streak": 26
+     },
+     "OB": {
+      "n": 34,
+      "wr": 20.6,
+      "exp": -0.354,
+      "pf": 0.69,
+      "total_r": -12.0,
+      "max_dd_r": 17.5,
+      "lose_streak": 12
+     }
+    }
+   },
+   "book_Riyadh": {
+    "all": {
+     "n": 1780,
+     "wr": 20.3,
+     "exp": -0.331,
+     "pf": 0.7,
+     "total_r": -589.6,
+     "max_dd_r": 600.2,
+     "lose_streak": 23
+    },
+    "dev": {
+     "n": 1136,
+     "wr": 19.6,
+     "exp": -0.329,
+     "pf": 0.7,
+     "total_r": -373.3,
+     "max_dd_r": 412.6,
+     "lose_streak": 22
+    },
+    "holdout": {
+     "n": 644,
+     "wr": 21.6,
+     "exp": -0.336,
+     "pf": 0.69,
+     "total_r": -216.3,
+     "max_dd_r": 225.9,
+     "lose_streak": 23
+    },
+    "by_time": {
+     "02:00": {
+      "n": 361,
+      "wr": 18.0,
+      "exp": -0.506,
+      "pf": 0.56,
+      "total_r": -182.7,
+      "max_dd_r": 188.2,
+      "lose_streak": 20
+     },
+     "02:30": {
+      "n": 157,
+      "wr": 19.7,
+      "exp": -0.307,
+      "pf": 0.74,
+      "total_r": -48.2,
+      "max_dd_r": 59.6,
+      "lose_streak": 12
+     },
+     "07:00": {
+      "n": 424,
+      "wr": 22.6,
+      "exp": -0.153,
+      "pf": 0.86,
+      "total_r": -64.7,
+      "max_dd_r": 91.0,
+      "lose_streak": 19
+     },
+     "07:30": {
+      "n": 149,
+      "wr": 20.1,
+      "exp": -0.408,
+      "pf": 0.63,
+      "total_r": -60.9,
+      "max_dd_r": 66.1,
+      "lose_streak": 16
+     },
+     "09:00": {
+      "n": 528,
+      "wr": 19.9,
+      "exp": -0.36,
+      "pf": 0.67,
+      "total_r": -190.1,
+      "max_dd_r": 195.6,
+      "lose_streak": 20
+     },
+     "09:30": {
+      "n": 161,
+      "wr": 21.7,
+      "exp": -0.267,
+      "pf": 0.75,
+      "total_r": -43.0,
+      "max_dd_r": 55.0,
+      "lose_streak": 10
+     }
+    },
+    "by_zone": {
+     "FVG": {
+      "n": 1476,
+      "wr": 20.9,
+      "exp": -0.324,
+      "pf": 0.7,
+      "total_r": -478.9,
+      "max_dd_r": 481.1,
+      "lose_streak": 23
+     },
+     "IFVG": {
+      "n": 260,
+      "wr": 18.1,
+      "exp": -0.313,
+      "pf": 0.74,
+      "total_r": -81.4,
+      "max_dd_r": 135.3,
+      "lose_streak": 31
+     },
+     "OB": {
+      "n": 44,
+      "wr": 15.9,
+      "exp": -0.664,
+      "pf": 0.47,
+      "total_r": -29.2,
+      "max_dd_r": 27.8,
+      "lose_streak": 12
+     }
+    }
+   },
+   "book_UTC": {
+    "all": {
+     "n": 1784,
+     "wr": 22.0,
+     "exp": -0.286,
+     "pf": 0.72,
+     "total_r": -510.0,
+     "max_dd_r": 536.2,
+     "lose_streak": 28
+    },
+    "dev": {
+     "n": 1166,
+     "wr": 21.2,
+     "exp": -0.265,
+     "pf": 0.74,
+     "total_r": -309.2,
+     "max_dd_r": 339.3,
+     "lose_streak": 28
+    },
+    "holdout": {
+     "n": 618,
+     "wr": 23.5,
+     "exp": -0.325,
+     "pf": 0.68,
+     "total_r": -200.8,
+     "max_dd_r": 223.6,
+     "lose_streak": 18
+    },
+    "by_time": {
+     "02:00": {
+      "n": 452,
+      "wr": 22.8,
+      "exp": -0.286,
+      "pf": 0.72,
+      "total_r": -129.5,
+      "max_dd_r": 136.7,
+      "lose_streak": 20
+     },
+     "02:30": {
+      "n": 101,
+      "wr": 21.8,
+      "exp": -0.362,
+      "pf": 0.65,
+      "total_r": -36.5,
+      "max_dd_r": 49.6,
+      "lose_streak": 11
+     },
+     "07:00": {
+      "n": 526,
+      "wr": 23.0,
+      "exp": -0.31,
+      "pf": 0.69,
+      "total_r": -162.9,
+      "max_dd_r": 173.4,
+      "lose_streak": 16
+     },
+     "07:30": {
+      "n": 118,
+      "wr": 18.6,
+      "exp": -0.378,
+      "pf": 0.65,
+      "total_r": -44.6,
+      "max_dd_r": 52.2,
+      "lose_streak": 22
+     },
+     "09:00": {
+      "n": 451,
+      "wr": 21.1,
+      "exp": -0.205,
+      "pf": 0.8,
+      "total_r": -92.3,
+      "max_dd_r": 104.6,
+      "lose_streak": 17
+     },
+     "09:30": {
+      "n": 136,
+      "wr": 21.3,
+      "exp": -0.325,
+      "pf": 0.69,
+      "total_r": -44.2,
+      "max_dd_r": 61.8,
+      "lose_streak": 17
+     }
+    },
+    "by_zone": {
+     "FVG": {
+      "n": 1449,
+      "wr": 22.8,
+      "exp": -0.285,
+      "pf": 0.72,
+      "total_r": -413.1,
+      "max_dd_r": 425.7,
+      "lose_streak": 27
+     },
+     "IFVG": {
+      "n": 290,
+      "wr": 18.6,
+      "exp": -0.3,
+      "pf": 0.73,
+      "total_r": -87.0,
+      "max_dd_r": 99.0,
+      "lose_streak": 19
+     },
+     "OB": {
+      "n": 45,
+      "wr": 15.6,
+      "exp": -0.221,
+      "pf": 0.82,
+      "total_r": -9.9,
+      "max_dd_r": 39.1,
+      "lose_streak": 17
+     }
+    }
+   },
+   "control_NY_other_times": {
+    "all": {
+     "n": 1623,
+     "wr": 20.0,
+     "exp": -0.458,
+     "pf": 0.57,
+     "total_r": -743.5,
+     "max_dd_r": 753.0,
+     "lose_streak": 24
+    },
+    "dev": {
+     "n": 1051,
+     "wr": 18.8,
+     "exp": -0.486,
+     "pf": 0.54,
+     "total_r": -510.9,
+     "max_dd_r": 521.8,
+     "lose_streak": 22
+    },
+    "holdout": {
+     "n": 572,
+     "wr": 22.2,
+     "exp": -0.407,
+     "pf": 0.61,
+     "total_r": -232.6,
+     "max_dd_r": 236.8,
+     "lose_streak": 24
+    },
+    "by_time": {
+     "04:00": {
+      "n": 471,
+      "wr": 20.6,
+      "exp": -0.335,
+      "pf": 0.68,
+      "total_r": -157.7,
+      "max_dd_r": 175.8,
+      "lose_streak": 30
+     },
+     "04:30": {
+      "n": 144,
+      "wr": 18.1,
+      "exp": -0.536,
+      "pf": 0.5,
+      "total_r": -77.2,
+      "max_dd_r": 87.6,
+      "lose_streak": 24
+     },
+     "12:00": {
+      "n": 331,
+      "wr": 19.6,
+      "exp": -0.52,
+      "pf": 0.51,
+      "total_r": -172.2,
+      "max_dd_r": 182.6,
+      "lose_streak": 30
+     },
+     "12:30": {
+      "n": 159,
+      "wr": 23.3,
+      "exp": -0.208,
+      "pf": 0.8,
+      "total_r": -33.0,
+      "max_dd_r": 47.7,
+      "lose_streak": 15
+     },
+     "14:00": {
+      "n": 380,
+      "wr": 18.9,
+      "exp": -0.616,
+      "pf": 0.44,
+      "total_r": -234.1,
+      "max_dd_r": 233.2,
+      "lose_streak": 16
+     },
+     "14:30": {
+      "n": 138,
+      "wr": 20.3,
+      "exp": -0.502,
+      "pf": 0.53,
+      "total_r": -69.2,
+      "max_dd_r": 80.8,
+      "lose_streak": 16
+     }
+    },
+    "by_zone": {
+     "FVG": {
+      "n": 1311,
+      "wr": 21.1,
+      "exp": -0.442,
+      "pf": 0.57,
+      "total_r": -579.6,
+      "max_dd_r": 591.2,
+      "lose_streak": 24
+     },
+     "IFVG": {
+      "n": 264,
+      "wr": 16.3,
+      "exp": -0.461,
+      "pf": 0.6,
+      "total_r": -121.8,
+      "max_dd_r": 123.7,
+      "lose_streak": 15
+     },
+     "OB": {
+      "n": 48,
+      "wr": 10.4,
+      "exp": -0.878,
+      "pf": 0.33,
+      "total_r": -42.2,
+      "max_dd_r": 44.1,
+      "lose_streak": 28
+     }
+    }
+   }
+  },
+  "GBPJPY": {
+   "book_NY": {
+    "all": {
+     "n": 1824,
+     "wr": 19.7,
+     "exp": -0.317,
+     "pf": 0.69,
+     "total_r": -578.4,
+     "max_dd_r": 591.5,
+     "lose_streak": 25
+    },
+    "dev": {
+     "n": 1159,
+     "wr": 19.5,
+     "exp": -0.277,
+     "pf": 0.73,
+     "total_r": -321.1,
+     "max_dd_r": 323.3,
+     "lose_streak": 25
+    },
+    "holdout": {
+     "n": 665,
+     "wr": 20.2,
+     "exp": -0.387,
+     "pf": 0.64,
+     "total_r": -257.2,
+     "max_dd_r": 282.4,
+     "lose_streak": 24
+    },
+    "by_time": {
+     "02:00": {
+      "n": 495,
+      "wr": 18.4,
+      "exp": -0.45,
+      "pf": 0.58,
+      "total_r": -223.0,
+      "max_dd_r": 238.0,
+      "lose_streak": 26
+     },
+     "02:30": {
+      "n": 147,
+      "wr": 21.8,
+      "exp": -0.259,
+      "pf": 0.74,
+      "total_r": -38.1,
+      "max_dd_r": 55.8,
+      "lose_streak": 14
+     },
+     "07:00": {
+      "n": 448,
+      "wr": 18.8,
+      "exp": -0.274,
+      "pf": 0.74,
+      "total_r": -122.9,
+      "max_dd_r": 132.3,
+      "lose_streak": 24
+     },
+     "07:30": {
+      "n": 131,
+      "wr": 16.8,
+      "exp": -0.596,
+      "pf": 0.44,
+      "total_r": -78.1,
+      "max_dd_r": 86.0,
+      "lose_streak": 18
+     },
+     "09:00": {
+      "n": 465,
+      "wr": 21.7,
+      "exp": -0.186,
+      "pf": 0.81,
+      "total_r": -86.5,
+      "max_dd_r": 92.2,
+      "lose_streak": 18
+     },
+     "09:30": {
+      "n": 138,
+      "wr": 21.7,
+      "exp": -0.215,
+      "pf": 0.78,
+      "total_r": -29.7,
+      "max_dd_r": 34.4,
+      "lose_streak": 17
+     }
+    },
+    "by_zone": {
+     "FVG": {
+      "n": 1405,
+      "wr": 20.5,
+      "exp": -0.307,
+      "pf": 0.7,
+      "total_r": -431.4,
+      "max_dd_r": 443.8,
+      "lose_streak": 21
+     },
+     "IFVG": {
+      "n": 363,
+      "wr": 17.6,
+      "exp": -0.342,
+      "pf": 0.69,
+      "total_r": -124.2,
+      "max_dd_r": 124.1,
+      "lose_streak": 24
+     },
+     "OB": {
+      "n": 56,
+      "wr": 14.3,
+      "exp": -0.406,
+      "pf": 0.66,
+      "total_r": -22.7,
+      "max_dd_r": 27.2,
+      "lose_streak": 12
+     }
+    }
+   },
+   "book_NY_rr2": {
+    "all": {
+     "n": 1646,
+     "wr": 18.2,
+     "exp": -0.314,
+     "pf": 0.71,
+     "total_r": -517.2,
+     "max_dd_r": 529.1,
+     "lose_streak": 25
+    },
+    "dev": {
+     "n": 1046,
+     "wr": 18.2,
+     "exp": -0.265,
+     "pf": 0.75,
+     "total_r": -277.4,
+     "max_dd_r": 279.6,
+     "lose_streak": 25
+    },
+    "holdout": {
+     "n": 600,
+     "wr": 18.2,
+     "exp": -0.4,
+     "pf": 0.63,
+     "total_r": -239.8,
+     "max_dd_r": 263.7,
+     "lose_streak": 22
+    },
+    "by_time": {
+     "02:00": {
+      "n": 438,
+      "wr": 15.8,
+      "exp": -0.471,
+      "pf": 0.58,
+      "total_r": -206.1,
+      "max_dd_r": 224.0,
+      "lose_streak": 25
+     },
+     "02:30": {
+      "n": 127,
+      "wr": 18.9,
+      "exp": -0.27,
+      "pf": 0.75,
+      "total_r": -34.2,
+      "max_dd_r": 52.0,
+      "lose_streak": 14
+     },
+     "07:00": {
+      "n": 413,
+      "wr": 18.4,
+      "exp": -0.248,
+      "pf": 0.77,
+      "total_r": -102.3,
+      "max_dd_r": 111.7,
+      "lose_streak": 24
+     },
+     "07:30": {
+      "n": 128,
+      "wr": 16.4,
+      "exp": -0.604,
+      "pf": 0.44,
+      "total_r": -77.3,
+      "max_dd_r": 83.4,
+      "lose_streak": 18
+     },
+     "09:00": {
+      "n": 417,
+      "wr": 20.9,
+      "exp": -0.156,
+      "pf": 0.84,
+      "total_r": -65.2,
+      "max_dd_r": 70.9,
+      "lose_streak": 21
+     },
+     "09:30": {
+      "n": 123,
+      "wr": 17.9,
+      "exp": -0.261,
+      "pf": 0.75,
+      "total_r": -32.1,
+      "max_dd_r": 35.4,
+      "lose_streak": 21
+     }
+    },
+    "by_zone": {
+     "FVG": {
+      "n": 1254,
+      "wr": 18.8,
+      "exp": -0.302,
+      "pf": 0.71,
+      "total_r": -379.0,
+      "max_dd_r": 388.8,
+      "lose_streak": 20
+     },
+     "IFVG": {
+      "n": 338,
+      "wr": 16.3,
+      "exp": -0.349,
+      "pf": 0.69,
+      "total_r": -118.0,
+      "max_dd_r": 117.6,
+      "lose_streak": 27
+     },
+     "OB": {
+      "n": 54,
+      "wr": 14.8,
+      "exp": -0.375,
+      "pf": 0.69,
+      "total_r": -20.2,
+      "max_dd_r": 24.7,
+      "lose_streak": 11
+     }
+    }
+   },
+   "book_NY_htf": {
+    "all": {
+     "n": 1421,
+     "wr": 19.7,
+     "exp": -0.379,
+     "pf": 0.63,
+     "total_r": -538.2,
+     "max_dd_r": 546.2,
+     "lose_streak": 23
+    },
+    "dev": {
+     "n": 908,
+     "wr": 20.2,
+     "exp": -0.315,
+     "pf": 0.69,
+     "total_r": -285.8,
+     "max_dd_r": 288.0,
+     "lose_streak": 23
+    },
+    "holdout": {
+     "n": 513,
+     "wr": 18.9,
+     "exp": -0.492,
+     "pf": 0.54,
+     "total_r": -252.4,
+     "max_dd_r": 266.6,
+     "lose_streak": 22
+    },
+    "by_time": {
+     "02:00": {
+      "n": 345,
+      "wr": 19.1,
+      "exp": -0.451,
+      "pf": 0.58,
+      "total_r": -155.7,
+      "max_dd_r": 166.3,
+      "lose_streak": 23
+     },
+     "02:30": {
+      "n": 154,
+      "wr": 19.5,
+      "exp": -0.349,
+      "pf": 0.67,
+      "total_r": -53.7,
+      "max_dd_r": 67.7,
+      "lose_streak": 20
+     },
+     "07:00": {
+      "n": 303,
+      "wr": 18.5,
+      "exp": -0.357,
+      "pf": 0.66,
+      "total_r": -108.1,
+      "max_dd_r": 110.2,
+      "lose_streak": 20
+     },
+     "07:30": {
+      "n": 153,
+      "wr": 17.6,
+      "exp": -0.454,
+      "pf": 0.57,
+      "total_r": -69.5,
+      "max_dd_r": 79.1,
+      "lose_streak": 16
+     },
+     "09:00": {
+      "n": 321,
+      "wr": 22.7,
+      "exp": -0.17,
+      "pf": 0.83,
+      "total_r": -54.5,
+      "max_dd_r": 61.5,
+      "lose_streak": 14
+     },
+     "09:30": {
+      "n": 145,
+      "wr": 19.3,
+      "exp": -0.667,
+      "pf": 0.34,
+      "total_r": -96.7,
+      "max_dd_r": 102.8,
+      "lose_streak": 20
+     }
+    },
+    "by_zone": {
+     "FVG": {
+      "n": 1114,
+      "wr": 20.8,
+      "exp": -0.327,
+      "pf": 0.68,
+      "total_r": -364.7,
+      "max_dd_r": 374.1,
+      "lose_streak": 22
+     },
+     "IFVG": {
+      "n": 272,
+      "wr": 16.5,
+      "exp": -0.553,
+      "pf": 0.51,
+      "total_r": -150.5,
+      "max_dd_r": 149.3,
+      "lose_streak": 17
+     },
+     "OB": {
+      "n": 35,
+      "wr": 8.6,
+      "exp": -0.656,
+      "pf": 0.48,
+      "total_r": -23.0,
+      "max_dd_r": 21.7,
+      "lose_streak": 13
+     }
+    }
+   },
+   "book_NY_abn": {
+    "all": {
+     "n": 1384,
+     "wr": 20.2,
+     "exp": -0.27,
+     "pf": 0.74,
+     "total_r": -373.6,
+     "max_dd_r": 378.7,
+     "lose_streak": 21
+    },
+    "dev": {
+     "n": 882,
+     "wr": 19.6,
+     "exp": -0.238,
+     "pf": 0.77,
+     "total_r": -209.7,
+     "max_dd_r": 222.9,
+     "lose_streak": 21
+    },
+    "holdout": {
+     "n": 502,
+     "wr": 21.3,
+     "exp": -0.326,
+     "pf": 0.68,
+     "total_r": -163.8,
+     "max_dd_r": 183.8,
+     "lose_streak": 18
+    },
+    "by_time": {
+     "02:00": {
+      "n": 352,
+      "wr": 17.9,
+      "exp": -0.465,
+      "pf": 0.57,
+      "total_r": -163.7,
+      "max_dd_r": 171.7,
+      "lose_streak": 21
+     },
+     "02:30": {
+      "n": 120,
+      "wr": 20.8,
+      "exp": -0.236,
+      "pf": 0.77,
+      "total_r": -28.3,
+      "max_dd_r": 39.4,
+      "lose_streak": 13
+     },
+     "07:00": {
+      "n": 342,
+      "wr": 19.3,
+      "exp": -0.224,
+      "pf": 0.79,
+      "total_r": -76.6,
+      "max_dd_r": 81.1,
+      "lose_streak": 22
+     },
+     "07:30": {
+      "n": 109,
+      "wr": 22.0,
+      "exp": -0.321,
+      "pf": 0.68,
+      "total_r": -35.0,
+      "max_dd_r": 44.1,
+      "lose_streak": 15
+     },
+     "09:00": {
+      "n": 349,
+      "wr": 22.9,
+      "exp": -0.106,
+      "pf": 0.89,
+      "total_r": -37.1,
+      "max_dd_r": 54.2,
+      "lose_streak": 14
+     },
+     "09:30": {
+      "n": 112,
+      "wr": 19.6,
+      "exp": -0.293,
+      "pf": 0.71,
+      "total_r": -32.8,
+      "max_dd_r": 32.9,
+      "lose_streak": 14
+     }
+    },
+    "by_zone": {
+     "FVG": {
+      "n": 1069,
+      "wr": 21.1,
+      "exp": -0.265,
+      "pf": 0.74,
+      "total_r": -283.1,
+      "max_dd_r": 288.2,
+      "lose_streak": 18
+     },
+     "IFVG": {
+      "n": 273,
+      "wr": 17.6,
+      "exp": -0.293,
+      "pf": 0.73,
+      "total_r": -79.9,
+      "max_dd_r": 82.7,
+      "lose_streak": 16
+     },
+     "OB": {
+      "n": 42,
+      "wr": 14.3,
+      "exp": -0.252,
+      "pf": 0.79,
+      "total_r": -10.6,
+      "max_dd_r": 17.5,
+      "lose_streak": 10
+     }
+    }
+   },
+   "book_NY_htf_abn": {
+    "all": {
+     "n": 1090,
+     "wr": 19.8,
+     "exp": -0.342,
+     "pf": 0.67,
+     "total_r": -372.5,
+     "max_dd_r": 379.8,
+     "lose_streak": 20
+    },
+    "dev": {
+     "n": 697,
+     "wr": 19.9,
+     "exp": -0.286,
+     "pf": 0.72,
+     "total_r": -199.6,
+     "max_dd_r": 204.2,
+     "lose_streak": 20
+    },
+    "holdout": {
+     "n": 393,
+     "wr": 19.6,
+     "exp": -0.44,
+     "pf": 0.58,
+     "total_r": -172.9,
+     "max_dd_r": 186.4,
+     "lose_streak": 17
+    },
+    "by_time": {
+     "02:00": {
+      "n": 246,
+      "wr": 18.3,
+      "exp": -0.439,
+      "pf": 0.59,
+      "total_r": -107.9,
+      "max_dd_r": 115.8,
+      "lose_streak": 18
+     },
+     "02:30": {
+      "n": 119,
+      "wr": 18.5,
+      "exp": -0.338,
+      "pf": 0.68,
+      "total_r": -40.3,
+      "max_dd_r": 47.8,
+      "lose_streak": 15
+     },
+     "07:00": {
+      "n": 230,
+      "wr": 19.6,
+      "exp": -0.284,
+      "pf": 0.73,
+      "total_r": -65.3,
+      "max_dd_r": 80.4,
+      "lose_streak": 17
+     },
+     "07:30": {
+      "n": 130,
+      "wr": 20.0,
+      "exp": -0.307,
+      "pf": 0.7,
+      "total_r": -39.9,
+      "max_dd_r": 48.2,
+      "lose_streak": 15
+     },
+     "09:00": {
+      "n": 240,
+      "wr": 23.3,
+      "exp": -0.111,
+      "pf": 0.88,
+      "total_r": -26.7,
+      "max_dd_r": 34.9,
+      "lose_streak": 11
+     },
+     "09:30": {
+      "n": 125,
+      "wr": 17.6,
+      "exp": -0.739,
+      "pf": 0.28,
+      "total_r": -92.4,
+      "max_dd_r": 91.3,
+      "lose_streak": 18
+     }
+    },
+    "by_zone": {
+     "FVG": {
+      "n": 863,
+      "wr": 21.0,
+      "exp": -0.281,
+      "pf": 0.72,
+      "total_r": -242.2,
+      "max_dd_r": 251.0,
+      "lose_streak": 16
+     },
+     "IFVG": {
+      "n": 199,
+      "wr": 16.6,
+      "exp": -0.537,
+      "pf": 0.52,
+      "total_r": -106.9,
+      "max_dd_r": 105.6,
+      "lose_streak": 15
+     },
+     "OB": {
+      "n": 28,
+      "wr": 7.1,
+      "exp": -0.835,
+      "pf": 0.35,
+      "total_r": -23.4,
+      "max_dd_r": 22.1,
+      "lose_streak": 11
+     }
+    }
+   },
+   "book_Riyadh": {
+    "all": {
+     "n": 1803,
+     "wr": 17.0,
+     "exp": -0.473,
+     "pf": 0.58,
+     "total_r": -852.0,
+     "max_dd_r": 850.9,
+     "lose_streak": 33
+    },
+    "dev": {
+     "n": 1172,
+     "wr": 17.1,
+     "exp": -0.415,
+     "pf": 0.62,
+     "total_r": -486.2,
+     "max_dd_r": 485.0,
+     "lose_streak": 33
+    },
+    "holdout": {
+     "n": 631,
+     "wr": 17.0,
+     "exp": -0.58,
+     "pf": 0.5,
+     "total_r": -365.8,
+     "max_dd_r": 364.7,
+     "lose_streak": 23
+    },
+    "by_time": {
+     "02:00": {
+      "n": 433,
+      "wr": 17.3,
+      "exp": -0.502,
+      "pf": 0.55,
+      "total_r": -217.4,
+      "max_dd_r": 217.8,
+      "lose_streak": 25
+     },
+     "02:30": {
+      "n": 117,
+      "wr": 12.0,
+      "exp": -0.703,
+      "pf": 0.43,
+      "total_r": -82.3,
+      "max_dd_r": 93.2,
+      "lose_streak": 18
+     },
+     "07:00": {
+      "n": 430,
+      "wr": 14.4,
+      "exp": -0.576,
+      "pf": 0.51,
+      "total_r": -247.6,
+      "max_dd_r": 251.4,
+      "lose_streak": 37
+     },
+     "07:30": {
+      "n": 161,
+      "wr": 18.0,
+      "exp": -0.393,
+      "pf": 0.65,
+      "total_r": -63.2,
+      "max_dd_r": 75.5,
+      "lose_streak": 17
+     },
+     "09:00": {
+      "n": 509,
+      "wr": 18.9,
+      "exp": -0.372,
+      "pf": 0.66,
+      "total_r": -189.3,
+      "max_dd_r": 187.8,
+      "lose_streak": 26
+     },
+     "09:30": {
+      "n": 153,
+      "wr": 20.3,
+      "exp": -0.342,
+      "pf": 0.67,
+      "total_r": -52.3,
+      "max_dd_r": 60.0,
+      "lose_streak": 13
+     }
+    },
+    "by_zone": {
+     "FVG": {
+      "n": 1399,
+      "wr": 17.3,
+      "exp": -0.482,
+      "pf": 0.56,
+      "total_r": -674.3,
+      "max_dd_r": 673.2,
+      "lose_streak": 28
+     },
+     "IFVG": {
+      "n": 347,
+      "wr": 16.1,
+      "exp": -0.401,
+      "pf": 0.66,
+      "total_r": -139.1,
+      "max_dd_r": 147.4,
+      "lose_streak": 18
+     },
+     "OB": {
+      "n": 57,
+      "wr": 15.8,
+      "exp": -0.677,
+      "pf": 0.43,
+      "total_r": -38.6,
+      "max_dd_r": 37.1,
+      "lose_streak": 13
+     }
+    }
+   },
+   "book_UTC": {
+    "all": {
+     "n": 1823,
+     "wr": 20.0,
+     "exp": -0.339,
+     "pf": 0.67,
+     "total_r": -617.9,
+     "max_dd_r": 637.7,
+     "lose_streak": 47
+    },
+    "dev": {
+     "n": 1157,
+     "wr": 20.1,
+     "exp": -0.297,
+     "pf": 0.71,
+     "total_r": -344.2,
+     "max_dd_r": 348.2,
+     "lose_streak": 47
+    },
+    "holdout": {
+     "n": 666,
+     "wr": 19.8,
+     "exp": -0.411,
+     "pf": 0.61,
+     "total_r": -273.7,
+     "max_dd_r": 294.4,
+     "lose_streak": 17
+    },
+    "by_time": {
+     "02:00": {
+      "n": 436,
+      "wr": 21.1,
+      "exp": -0.274,
+      "pf": 0.73,
+      "total_r": -119.4,
+      "max_dd_r": 129.4,
+      "lose_streak": 18
+     },
+     "02:30": {
+      "n": 162,
+      "wr": 21.6,
+      "exp": -0.157,
+      "pf": 0.85,
+      "total_r": -25.4,
+      "max_dd_r": 59.7,
+      "lose_streak": 12
+     },
+     "07:00": {
+      "n": 502,
+      "wr": 18.5,
+      "exp": -0.441,
+      "pf": 0.58,
+      "total_r": -221.5,
+      "max_dd_r": 231.0,
+      "lose_streak": 27
+     },
+     "07:30": {
+      "n": 136,
+      "wr": 21.3,
+      "exp": -0.34,
+      "pf": 0.65,
+      "total_r": -46.3,
+      "max_dd_r": 61.9,
+      "lose_streak": 13
+     },
+     "09:00": {
+      "n": 426,
+      "wr": 20.7,
+      "exp": -0.341,
+      "pf": 0.66,
+      "total_r": -145.3,
+      "max_dd_r": 158.3,
+      "lose_streak": 20
+     },
+     "09:30": {
+      "n": 161,
+      "wr": 17.4,
+      "exp": -0.373,
+      "pf": 0.65,
+      "total_r": -60.0,
+      "max_dd_r": 72.5,
+      "lose_streak": 15
+     }
+    },
+    "by_zone": {
+     "FVG": {
+      "n": 1413,
+      "wr": 21.5,
+      "exp": -0.293,
+      "pf": 0.71,
+      "total_r": -413.4,
+      "max_dd_r": 435.8,
+      "lose_streak": 40
+     },
+     "IFVG": {
+      "n": 345,
+      "wr": 15.1,
+      "exp": -0.459,
+      "pf": 0.59,
+      "total_r": -158.4,
+      "max_dd_r": 187.3,
+      "lose_streak": 28
+     },
+     "OB": {
+      "n": 65,
+      "wr": 13.8,
+      "exp": -0.709,
+      "pf": 0.41,
+      "total_r": -46.1,
+      "max_dd_r": 48.6,
+      "lose_streak": 16
+     }
+    }
+   },
+   "control_NY_other_times": {
+    "all": {
+     "n": 1605,
+     "wr": 20.3,
+     "exp": -0.402,
+     "pf": 0.61,
+     "total_r": -644.8,
+     "max_dd_r": 685.2,
+     "lose_streak": 31
+    },
+    "dev": {
+     "n": 1008,
+     "wr": 19.0,
+     "exp": -0.463,
+     "pf": 0.55,
+     "total_r": -466.7,
+     "max_dd_r": 468.8,
+     "lose_streak": 31
+    },
+    "holdout": {
+     "n": 597,
+     "wr": 22.4,
+     "exp": -0.298,
+     "pf": 0.71,
+     "total_r": -178.1,
+     "max_dd_r": 216.3,
+     "lose_streak": 17
+    },
+    "by_time": {
+     "04:00": {
+      "n": 484,
+      "wr": 23.8,
+      "exp": -0.241,
+      "pf": 0.75,
+      "total_r": -116.6,
+      "max_dd_r": 158.5,
+      "lose_streak": 15
+     },
+     "04:30": {
+      "n": 117,
+      "wr": 17.1,
+      "exp": -0.462,
+      "pf": 0.56,
+      "total_r": -54.0,
+      "max_dd_r": 55.5,
+      "lose_streak": 25
+     },
+     "12:00": {
+      "n": 327,
+      "wr": 18.7,
+      "exp": -0.507,
+      "pf": 0.5,
+      "total_r": -165.7,
+      "max_dd_r": 179.8,
+      "lose_streak": 35
+     },
+     "12:30": {
+      "n": 148,
+      "wr": 26.4,
+      "exp": -0.16,
+      "pf": 0.83,
+      "total_r": -23.7,
+      "max_dd_r": 44.8,
+      "lose_streak": 14
+     },
+     "14:00": {
+      "n": 378,
+      "wr": 17.7,
+      "exp": -0.511,
+      "pf": 0.53,
+      "total_r": -193.3,
+      "max_dd_r": 191.9,
+      "lose_streak": 22
+     },
+     "14:30": {
+      "n": 151,
+      "wr": 15.9,
+      "exp": -0.606,
+      "pf": 0.47,
+      "total_r": -91.6,
+      "max_dd_r": 102.0,
+      "lose_streak": 21
+     }
+    },
+    "by_zone": {
+     "FVG": {
+      "n": 1253,
+      "wr": 22.0,
+      "exp": -0.343,
+      "pf": 0.65,
+      "total_r": -429.5,
+      "max_dd_r": 464.9,
+      "lose_streak": 40
+     },
+     "IFVG": {
+      "n": 296,
+      "wr": 15.5,
+      "exp": -0.558,
+      "pf": 0.5,
+      "total_r": -165.1,
+      "max_dd_r": 174.8,
+      "lose_streak": 16
+     },
+     "OB": {
+      "n": 56,
+      "wr": 7.1,
+      "exp": -0.898,
+      "pf": 0.32,
+      "total_r": -50.3,
+      "max_dd_r": 56.7,
+      "lose_streak": 26
+     }
+    }
+   }
+  }
+ }
+}
