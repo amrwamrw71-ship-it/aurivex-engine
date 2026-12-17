@@ -1,7 +1,9 @@
 """TS Strategy live (استراتيجية سحب السيولة في الوقت — MR ROBIN), an ADDITION to the robot.
 
 Every engine round (cloud.py) this looks at today's golden hours (2:00/2:30, 7:00/7:30, 9:00/9:30 New York)
-for the markets where the backtest passed (aurivex/data/ts_pass.json, written from research/ts_study.py).
+for the markets listed in aurivex/data/ts_pass.json (from research/ts_study.py). mode "real" = publish signals
+to the accounts like any other strategy; mode "paper" (default, used when the backtest did not pass) = record
+and follow the trade with no order, and report it on Telegram as an experiment.
 When a golden candle swept the candle before it inside a 30m/1h zone, the lower frame (3m gold, 1m forex)
 made the MSS, and price has come back to the entry zone (OB/FVG/IFVG), it publishes ONE signal through the
 normal path: the signals table, Telegram, and accounts.on_signal (the same risk rules and guards as every
@@ -185,6 +187,53 @@ def track(symbol: str, m1: pd.DataFrame) -> None:
         accounts.on_outcome(s, px, rr)
 
 
+def paper_open(s: dict, symbol: str, tr: dict) -> str:
+    """Paper mode (backtest did not pass): the trade is recorded and followed, NO order and NO signal to accounts."""
+    s.setdefault("paper", [])
+    s["paper"].append({"id": tr["id"], "symbol": symbol, "dir": tr["dir"], "entry": float(tr["entry"]), "stop": float(tr["stop"]),
+                       "target": float(tr["target"]), "rr": round(float(tr["rr"]), 2), "golden": tr["golden"],
+                       "t": pd.Timestamp(tr["ready_t"]).isoformat(), "status": "open"})
+    s["paper"] = s["paper"][-300:]
+    side = "بيع" if tr["dir"] == -1 else "شراء"
+    line = (f"🧪 TS تجريبي (بدون مال): {side} {INSTRUMENT_MAP[symbol].name_ar} عند {tr['entry']:g} · وقف {tr['stop']:g} · "
+            f"هدف {tr['target']:g} ({tr['rr']:.1f}R) · شمعة {tr['golden']} نيويورك")
+    try:
+        notify.tg_send(line, silent=True)
+    except Exception:
+        pass
+    return line
+
+
+def paper_track(s: dict, symbol: str, m1: pd.DataFrame) -> list[str]:
+    out = []
+    spread = INSTRUMENT_MAP[symbol].spread
+    for p in s.get("paper", []):
+        if p["status"] != "open" or p["symbol"] != symbol:
+            continue
+        after = m1[m1.index >= pd.Timestamp(p["t"])]
+        d, res = p["dir"], None
+        for t, r in after.iterrows():
+            if (d == 1 and r["low"] <= p["stop"]) or (d == -1 and r["high"] >= p["stop"]):
+                res = p["stop"]
+                break
+            if (d == 1 and r["high"] >= p["target"]) or (d == -1 and r["low"] <= p["target"]):
+                res = p["target"]
+                break
+        if res is None and clock.now() > pd.Timestamp(p["t"]).timestamp() + HOLD_HOURS * 3600 and len(after):
+            res = float(after["close"].iloc[-1])
+        if res is None:
+            continue
+        risk = abs(p["entry"] - p["stop"])
+        p["r"] = round((res - p["entry"]) * d / risk - spread / risk, 2)
+        p["status"] = "win" if p["r"] > 0 else "loss"
+        out.append(f"🧪 TS تجريبي {symbol}: {'✅ ربح' if p['r'] > 0 else '❌ خسارة'} {p['r']:+.2f}R")
+        try:
+            notify.tg_send(out[-1], silent=True)
+        except Exception:
+            pass
+    return out
+
+
 def run_once() -> list[str]:
     """One cloud round. Returns short Arabic event lines (for the log / Telegram)."""
     s = state()
@@ -200,12 +249,17 @@ def run_once() -> list[str]:
             if fr is None:
                 continue
             track(symbol, fr["m1"])
+            for ev in paper_track(s, symbol, fr["m1"]):
+                events.append(ev)
             for tr in find_ready(symbol, fr, _params(cfg), now):
                 if tr["id"] in s["done"]:
                     continue
                 s["done"].append(tr["id"])
-                sig = publish(symbol, tr, cfg)
-                line = f"TS {symbol} {'بيع' if tr['dir'] == -1 else 'شراء'} {sig['entry']:g} وقف {sig['stop']:g} هدف {sig['target']:g}"
+                if cfg.get("mode", "paper") == "real":
+                    sig = publish(symbol, tr, cfg)
+                    line = f"TS {symbol} {'بيع' if tr['dir'] == -1 else 'شراء'} {sig['entry']:g} وقف {sig['stop']:g} هدف {sig['target']:g}"
+                else:
+                    line = paper_open(s, symbol, tr)
                 s["log"].append({"at": clock.now(), "msg": line})
                 events.append(line)
         except Exception:
@@ -230,9 +284,14 @@ def command(text: str) -> str | None:
              "الأوقات الذهبية (نيويورك): 2:00 · 2:30 · 7:00 · 7:30 · 9:00 · 9:30"]
     for sym, cfg in ps.items():
         st = cfg.get("stats") or {}
-        lines.append(f"• {sym}: نجحت في الاختبار — فوز {st.get('win_rate', 0):.0%} · متوسط {st.get('expectancy', 0):+.2f}R · {st.get('n', 0)} صفقة")
+        mode = "حقيقي" if cfg.get("mode") == "real" else "تجريبي بدون مال"
+        lines.append(f"• {sym} ({mode}): الباكتست فوز {st.get('win_rate', 0):.0%} · متوسط {st.get('expectancy', 0):+.2f}R · {st.get('n', 0)} صفقة")
     if not ps:
-        lines.append("لا يوجد سوق نجح في الاختبار بعد.")
+        lines.append("لا يوجد سوق مفعّل.")
+    closed = [p for p in s.get("paper", []) if p["status"] != "open"]
+    if closed:
+        w = sum(1 for p in closed if p["status"] == "win")
+        lines.append(f"🧪 النتائج التجريبية الحية: {len(closed)} صفقة · ربح {w} · مجموع {sum(p['r'] for p in closed):+.1f}R")
     for e in s["log"][-3:]:
         lines.append("آخر إشارة: " + e["msg"])
     lines.append("أوامر: تي اس حالة · تي اس تشغيل · تي اس إيقاف")
