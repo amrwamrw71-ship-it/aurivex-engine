@@ -151,7 +151,8 @@ def nearest_liquidity(h1: pd.DataFrame, hi: np.ndarray, lo: np.ndarray, k: int, 
 def ltf_entry(ltf: pd.DataFrame, d: int, level: float, t0: pd.Timestamp, t1: pd.Timestamp, k: int) -> dict | None:
     """Sweep of `level` between t0 and t1, then MSS, then the entry zone (FVG > IFVG > OB) of the break leg.
     d=-1 sell (level is a high being swept), +1 buy."""
-    w = ltf[(ltf.index >= t0 - pd.Timedelta(minutes=60)) & (ltf.index < t1)]
+    ix = ltf.index
+    w = ltf.iloc[ix.searchsorted(t0 - pd.Timedelta(minutes=60)):ix.searchsorted(t1)]
     if len(w) < 10:
         return None
     o, h, l, c = (w[x].to_numpy() for x in ("open", "high", "low", "close"))
@@ -225,8 +226,8 @@ def block_setups(day_local: pd.Timestamp, m30: pd.DataFrame, ltf: pd.DataFrame, 
     candles = [(t_hour - pd.Timedelta(minutes=30), t_hour), (t_hour, t_hour + pd.Timedelta(minutes=30))]
     for prev_t, g_t in candles:
         pu, gu = prev_t.tz_convert("UTC"), g_t.tz_convert("UTC")
-        if pu not in m30.index or gu not in m30.index:
-            return None
+        if pu not in m30.index:          # the candle before must be closed (the golden one may still be forming)
+            continue
         P = m30.loc[pu]
         g_end = gu + pd.Timedelta(minutes=30)
         for d, level in ((-1, float(P["high"])), (1, float(P["low"]))):
@@ -253,7 +254,8 @@ def block_setups(day_local: pd.Timestamp, m30: pd.DataFrame, ltf: pd.DataFrame, 
 
 def htf_side(h4: pd.DataFrame, at: pd.Timestamp) -> int:
     """4h direction from structure: last closed 4h close vs the 20-bar range mid and EMA50 (video: up / down / range)."""
-    done = h4[h4.index + pd.Timedelta(hours=4) <= at]
+    done = h4.iloc[max(0, h4.index.searchsorted(at - pd.Timedelta(hours=4), side="right") - 300):
+                   h4.index.searchsorted(at - pd.Timedelta(hours=4), side="right")]
     if len(done) < 60:
         return 0
     c = done["close"]
@@ -269,7 +271,7 @@ def htf_side(h4: pd.DataFrame, at: pd.Timestamp) -> int:
 
 def abnormal(m30: pd.DataFrame, at: pd.Timestamp, n: int = 12) -> bool:
     """Second book: abnormal market = closes with wicks, not bodies. Average body/range of the last n 30m bars."""
-    done = m30[m30.index < at].iloc[-n:]
+    done = m30.iloc[max(0, m30.index.searchsorted(at) - n):m30.index.searchsorted(at)]
     if len(done) < n:
         return False
     rng = (done["high"] - done["low"]).replace(0, np.nan)

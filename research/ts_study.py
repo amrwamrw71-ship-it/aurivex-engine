@@ -77,8 +77,13 @@ def load(sym: str) -> pd.DataFrame:
     name, scale, _, _ = SYMBOLS[sym]
     days = [START + dt.timedelta(days=i) for i in range((END - START).days + 1)]
     days = [d for d in days if d.weekday() != 5]        # no Saturday candles
-    with cf.ThreadPoolExecutor(16) as ex:
-        raws = list(ex.map(lambda d: _day(name, d), days))
+    t = time.time()
+    with cf.ThreadPoolExecutor(24) as ex:
+        raws = []
+        for i, r in enumerate(ex.map(lambda d: _day(name, d), days)):
+            raws.append(r)
+            if i % 250 == 0:
+                print(f"   {sym} day {i}/{len(days)} ({time.time() - t:.0f}s)", flush=True)
     rows = []
     for d, raw in zip(days, raws):
         if not raw:
@@ -101,7 +106,7 @@ def load(sym: str) -> pd.DataFrame:
 def simulate(m1: pd.DataFrame, tr: dict, p: ts.Params, spread: float) -> dict | None:
     d, entry, stop, tgt = tr["dir"], tr["entry"], tr["stop"], tr["target"]
     t0 = tr["ready_t"]
-    w = m1[(m1.index >= t0) & (m1.index < t0 + pd.Timedelta(hours=p.hold_hours))]
+    w = m1.iloc[m1.index.searchsorted(t0):m1.index.searchsorted(t0 + pd.Timedelta(hours=p.hold_hours))]
     if w.empty:
         return None
     h, l, c, tt = w["high"].to_numpy(), w["low"].to_numpy(), w["close"].to_numpy(), w.index
