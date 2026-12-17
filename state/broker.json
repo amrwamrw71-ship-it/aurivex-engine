@@ -5,7 +5,7 @@
    "symbols": 55
   },
   "Energies": {
-   "open": 2,
+   "open": 3,
    "symbols": 3
   },
   "Forex": {
@@ -33,7 +33,7 @@
    "symbols": 13
   }
  },
- "open_now": 111,
+ "open_now": 112,
  "open_symbols": [
   "AAVE",
   "ADA",
@@ -141,6 +141,7 @@
   "XAUAUD",
   "XAUT",
   "XAUUSD",
+  "XBRUSD",
   "XLM",
   "XNGUSD",
   "XRP",
@@ -358,7 +359,7 @@
   },
   "XBRUSD": {
    "broker": "XBRUSD",
-   "open": false
+   "open": true
   },
   "XNGUSD": {
    "broker": "XNGUSD",
@@ -370,5 +371,5 @@
   }
  },
  "total": 357,
- "updated": 1797469067
+ "updated": 1797469667
 }
