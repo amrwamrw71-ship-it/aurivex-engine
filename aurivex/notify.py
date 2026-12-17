@@ -531,6 +531,20 @@ def entry_steps(sig: dict, price: float | None = None) -> str:
     return "\n".join(lines)
 
 
+def _broker_note(symbol: str) -> str:
+    """Say up front when the owner's MT5 broker doesn't offer the symbol, so a signal the robot can't enter there
+    isn't mistaken for a missed trade (e.g. FLOKI, BONK, PEPE are not on Headway)."""
+    try:
+        import os
+        from . import brokerscan
+        m = brokerscan.offered_open(os.environ.get("AURIVEX_STATE_DIR") or "state")
+        if m and symbol in m and not m[symbol].get("broker"):
+            return "ℹ️ هذا الرمز غير موجود عند وسيطك (MT5)، فلن يدخله الروبوت على حسابك. الإشارة للمتابعة فقط."
+    except Exception:
+        pass
+    return ""
+
+
 def signal(sig: dict, price: float | None = None) -> None:
     buy = sig["direction"] == 1
     st = sig.get("stats") or {}
@@ -554,6 +568,7 @@ def signal(sig: dict, price: float | None = None) -> None:
         f"📊 الجودة {q}/100 · نجحت {st.get('win_rate', 0):.0%} من {st.get('n', 0)} صفقة في الاختبار · العائد 1:{sig['rr']}"
         + (f" · السوق وحده {tm['p_target']:.0%}" if tm.get("p_target") is not None else ""),
         f"🧠 السبب: {sig.get('strategy_ar', '')}",
+        _broker_note(sig["symbol"]),
         "⚠️ تحليل آلي وليس نصيحة استثمارية. لا تخاطر بأكثر من 1–2% في الصفقة.",
     ] if x)
     push("new_signal", f"Aurivex | {'🟢 شراء' if buy else '🔴 بيع'} {sig['name_ar']}", body, sig["symbol"], sig["id"])
