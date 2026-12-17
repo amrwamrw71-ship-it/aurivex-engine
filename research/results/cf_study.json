@@ -1,0 +1,5434 @@
+{
+ "generated": "2026-12-17 11:01 UTC",
+ "period": "2023-01-01 -> 2026-12-16",
+ "split": "2025-07-01",
+ "missing": [
+  "nsxusd/2026/12",
+  "xauusd/2026/12",
+  "eurusd/2026/12",
+  "gbpusd/2026/12",
+  "usdjpy/2026/12",
+  "spxusd/2026/12"
+ ],
+ "symbols": {
+  "NSXUSD": {
+   "eval_book": {
+    "all": {
+     "n": 3398,
+     "wr": 37.5,
+     "exp": -0.117,
+     "pf": 0.82,
+     "total_r": -399.2,
+     "max_dd_r": 425.0,
+     "lose_streak": 14,
+     "per_day": 3.79
+    },
+    "dev": {
+     "n": 1828,
+     "wr": 36.5,
+     "exp": -0.146,
+     "pf": 0.78,
+     "total_r": -266.2,
+     "max_dd_r": 275.0,
+     "lose_streak": 14,
+     "per_day": 3.39
+    },
+    "holdout": {
+     "n": 1570,
+     "wr": 38.7,
+     "exp": -0.085,
+     "pf": 0.87,
+     "total_r": -133.0,
+     "max_dd_r": 153.5,
+     "lose_streak": 14,
+     "per_day": 4.4
+    },
+    "pass": false,
+    "by_session": {
+     "ASIA": {
+      "n": 251,
+      "wr": 36.7,
+      "exp": -0.161,
+      "pf": 0.76,
+      "total_r": -40.5,
+      "max_dd_r": 52.8,
+      "lose_streak": 9,
+      "per_day": 1.66
+     },
+     "NY": {
+      "n": 1962,
+      "wr": 37.6,
+      "exp": -0.111,
+      "pf": 0.83,
+      "total_r": -216.8,
+      "max_dd_r": 234.1,
+      "lose_streak": 14,
+      "per_day": 2.63
+     },
+     "PM": {
+      "n": 1185,
+      "wr": 37.5,
+      "exp": -0.12,
+      "pf": 0.82,
+      "total_r": -141.9,
+      "max_dd_r": 150.1,
+      "lose_streak": 15,
+      "per_day": 2.02
+     }
+    },
+    "by_kind": {
+     "bos": {
+      "n": 1096,
+      "wr": 38.8,
+      "exp": -0.085,
+      "pf": 0.87,
+      "total_r": -93.0,
+      "max_dd_r": 119.3,
+      "lose_streak": 11,
+      "per_day": 1.89
+     },
+     "continuation": {
+      "n": 374,
+      "wr": 39.3,
+      "exp": -0.071,
+      "pf": 0.89,
+      "total_r": -26.5,
+      "max_dd_r": 38.8,
+      "lose_streak": 9,
+      "per_day": 1.14
+     },
+     "displacement": {
+      "n": 1928,
+      "wr": 36.4,
+      "exp": -0.145,
+      "pf": 0.78,
+      "total_r": -279.7,
+      "max_dd_r": 299.8,
+      "lose_streak": 15,
+      "per_day": 2.53
+     }
+    }
+   },
+   "live_book": {
+    "all": {
+     "n": 2867,
+     "wr": 31.9,
+     "exp": -0.067,
+     "pf": 0.91,
+     "total_r": -192.3,
+     "max_dd_r": 229.1,
+     "lose_streak": 20,
+     "per_day": 3.1
+    },
+    "dev": {
+     "n": 1617,
+     "wr": 32.4,
+     "exp": -0.088,
+     "pf": 0.88,
+     "total_r": -141.6,
+     "max_dd_r": 184.2,
+     "lose_streak": 19,
+     "per_day": 2.86
+    },
+    "holdout": {
+     "n": 1250,
+     "wr": 31.4,
+     "exp": -0.041,
+     "pf": 0.94,
+     "total_r": -50.7,
+     "max_dd_r": 108.4,
+     "lose_streak": 20,
+     "per_day": 3.48
+    },
+    "pass": false,
+    "by_session": {
+     "ASIA": {
+      "n": 268,
+      "wr": 33.2,
+      "exp": -0.16,
+      "pf": 0.77,
+      "total_r": -42.9,
+      "max_dd_r": 53.8,
+      "lose_streak": 9,
+      "per_day": 1.4
+     },
+     "NY": {
+      "n": 1495,
+      "wr": 29.6,
+      "exp": -0.069,
+      "pf": 0.91,
+      "total_r": -102.6,
+      "max_dd_r": 134.6,
+      "lose_streak": 26,
+      "per_day": 1.96
+     },
+     "PM": {
+      "n": 1104,
+      "wr": 34.9,
+      "exp": -0.042,
+      "pf": 0.94,
+      "total_r": -46.9,
+      "max_dd_r": 80.1,
+      "lose_streak": 15,
+      "per_day": 1.68
+     }
+    },
+    "by_kind": {
+     "bos": {
+      "n": 2493,
+      "wr": 30.8,
+      "exp": -0.067,
+      "pf": 0.91,
+      "total_r": -165.8,
+      "max_dd_r": 202.8,
+      "lose_streak": 19,
+      "per_day": 2.81
+     },
+     "continuation": {
+      "n": 374,
+      "wr": 39.3,
+      "exp": -0.071,
+      "pf": 0.89,
+      "total_r": -26.5,
+      "max_dd_r": 38.8,
+      "lose_streak": 9,
+      "per_day": 1.14
+     }
+    }
+   },
+   "eval_news": {
+    "all": {
+     "n": 3452,
+     "wr": 37.9,
+     "exp": -0.107,
+     "pf": 0.84,
+     "total_r": -370.7,
+     "max_dd_r": 399.4,
+     "lose_streak": 14,
+     "per_day": 3.84
+    },
+    "dev": {
+     "n": 1874,
+     "wr": 37.1,
+     "exp": -0.129,
+     "pf": 0.81,
+     "total_r": -241.9,
+     "max_dd_r": 252.4,
+     "lose_streak": 14,
+     "per_day": 3.46
+    },
+    "holdout": {
+     "n": 1578,
+     "wr": 38.8,
+     "exp": -0.082,
+     "pf": 0.87,
+     "total_r": -128.9,
+     "max_dd_r": 150.4,
+     "lose_streak": 14,
+     "per_day": 4.42
+    },
+    "pass": false,
+    "by_session": {
+     "ASIA": {
+      "n": 251,
+      "wr": 36.7,
+      "exp": -0.161,
+      "pf": 0.76,
+      "total_r": -40.5,
+      "max_dd_r": 52.8,
+      "lose_streak": 9,
+      "per_day": 1.66
+     },
+     "NY": {
+      "n": 2016,
+      "wr": 38.3,
+      "exp": -0.093,
+      "pf": 0.86,
+      "total_r": -188.4,
+      "max_dd_r": 212.5,
+      "lose_streak": 14,
+      "per_day": 2.68
+     },
+     "PM": {
+      "n": 1185,
+      "wr": 37.5,
+      "exp": -0.12,
+      "pf": 0.82,
+      "total_r": -141.9,
+      "max_dd_r": 150.1,
+      "lose_streak": 15,
+      "per_day": 2.02
+     }
+    },
+    "by_kind": {
+     "bos": {
+      "n": 1137,
+      "wr": 39.3,
+      "exp": -0.071,
+      "pf": 0.89,
+      "total_r": -81.0,
+      "max_dd_r": 110.3,
+      "lose_streak": 11,
+      "per_day": 1.92
+     },
+     "continuation": {
+      "n": 374,
+      "wr": 39.3,
+      "exp": -0.071,
+      "pf": 0.89,
+      "total_r": -26.5,
+      "max_dd_r": 38.8,
+      "lose_streak": 9,
+      "per_day": 1.14
+     },
+     "displacement": {
+      "n": 1941,
+      "wr": 36.8,
+      "exp": -0.136,
+      "pf": 0.8,
+      "total_r": -263.2,
+      "max_dd_r": 283.3,
+      "lose_streak": 14,
+      "per_day": 2.53
+     }
+    }
+   },
+   "eval_no_bias": {
+    "all": {
+     "n": 3911,
+     "wr": 37.6,
+     "exp": -0.114,
+     "pf": 0.83,
+     "total_r": -445.2,
+     "max_dd_r": 474.9,
+     "lose_streak": 15,
+     "per_day": 4.0
+    },
+    "dev": {
+     "n": 2176,
+     "wr": 37.1,
+     "exp": -0.127,
+     "pf": 0.81,
+     "total_r": -276.9,
+     "max_dd_r": 288.8,
+     "lose_streak": 15,
+     "per_day": 3.56
+    },
+    "holdout": {
+     "n": 1735,
+     "wr": 38.1,
+     "exp": -0.097,
+     "pf": 0.85,
+     "total_r": -168.3,
+     "max_dd_r": 191.4,
+     "lose_streak": 13,
+     "per_day": 4.74
+    },
+    "pass": false,
+    "by_session": {
+     "ASIA": {
+      "n": 370,
+      "wr": 35.1,
+      "exp": -0.192,
+      "pf": 0.72,
+      "total_r": -71.1,
+      "max_dd_r": 80.2,
+      "lose_streak": 12,
+      "per_day": 1.5
+     },
+     "NY": {
+      "n": 2195,
+      "wr": 38.0,
+      "exp": -0.098,
+      "pf": 0.85,
+      "total_r": -216.1,
+      "max_dd_r": 246.4,
+      "lose_streak": 15,
+      "per_day": 2.64
+     },
+     "PM": {
+      "n": 1346,
+      "wr": 37.5,
+      "exp": -0.117,
+      "pf": 0.82,
+      "total_r": -158.0,
+      "max_dd_r": 163.4,
+      "lose_streak": 14,
+      "per_day": 2.03
+     }
+    },
+    "by_kind": {
+     "bos": {
+      "n": 1051,
+      "wr": 38.3,
+      "exp": -0.096,
+      "pf": 0.85,
+      "total_r": -100.8,
+      "max_dd_r": 132.2,
+      "lose_streak": 12,
+      "per_day": 1.86
+     },
+     "continuation": {
+      "n": 1052,
+      "wr": 38.7,
+      "exp": -0.079,
+      "pf": 0.88,
+      "total_r": -83.6,
+      "max_dd_r": 96.2,
+      "lose_streak": 12,
+      "per_day": 1.38
+     },
+     "displacement": {
+      "n": 1808,
+      "wr": 36.4,
+      "exp": -0.144,
+      "pf": 0.79,
+      "total_r": -260.8,
+      "max_dd_r": 279.1,
+      "lose_streak": 14,
+      "per_day": 2.45
+     }
+    }
+   },
+   "eval_reversion_only": {
+    "all": {
+     "n": 3119,
+     "wr": 37.2,
+     "exp": -0.125,
+     "pf": 0.81,
+     "total_r": -390.2,
+     "max_dd_r": 418.1,
+     "lose_streak": 14,
+     "per_day": 3.69
+    },
+    "dev": {
+     "n": 1632,
+     "wr": 36.2,
+     "exp": -0.153,
+     "pf": 0.77,
+     "total_r": -250.4,
+     "max_dd_r": 260.0,
+     "lose_streak": 13,
+     "per_day": 3.29
+    },
+    "holdout": {
+     "n": 1487,
+     "wr": 38.3,
+     "exp": -0.094,
+     "pf": 0.86,
+     "total_r": -139.8,
+     "max_dd_r": 160.3,
+     "lose_streak": 14,
+     "per_day": 4.26
+    },
+    "pass": false,
+    "by_session": {
+     "ASIA": {
+      "n": 198,
+      "wr": 37.4,
+      "exp": -0.128,
+      "pf": 0.81,
+      "total_r": -25.3,
+      "max_dd_r": 33.3,
+      "lose_streak": 9,
+      "per_day": 1.89
+     },
+     "NY": {
+      "n": 1853,
+      "wr": 37.5,
+      "exp": -0.116,
+      "pf": 0.82,
+      "total_r": -215.3,
+      "max_dd_r": 235.4,
+      "lose_streak": 13,
+      "per_day": 2.64
+     },
+     "PM": {
+      "n": 1068,
+      "wr": 36.7,
+      "exp": -0.14,
+      "pf": 0.79,
+      "total_r": -149.6,
+      "max_dd_r": 155.5,
+      "lose_streak": 13,
+      "per_day": 2.02
+     }
+    },
+    "by_kind": {
+     "bos": {
+      "n": 1121,
+      "wr": 38.6,
+      "exp": -0.089,
+      "pf": 0.86,
+      "total_r": -99.4,
+      "max_dd_r": 121.8,
+      "lose_streak": 12,
+      "per_day": 1.9
+     },
+     "displacement": {
+      "n": 1998,
+      "wr": 36.4,
+      "exp": -0.146,
+      "pf": 0.78,
+      "total_r": -290.9,
+      "max_dd_r": 312.8,
+      "lose_streak": 15,
+      "per_day": 2.58
+     }
+    }
+   },
+   "live_reversion_only": {
+    "all": {
+     "n": 2580,
+     "wr": 31.1,
+     "exp": -0.062,
+     "pf": 0.92,
+     "total_r": -159.7,
+     "max_dd_r": 195.2,
+     "lose_streak": 19,
+     "per_day": 2.9
+    },
+    "dev": {
+     "n": 1429,
+     "wr": 31.4,
+     "exp": -0.088,
+     "pf": 0.88,
+     "total_r": -125.3,
+     "max_dd_r": 161.7,
+     "lose_streak": 19,
+     "per_day": 2.65
+    },
+    "holdout": {
+     "n": 1151,
+     "wr": 30.7,
+     "exp": -0.03,
+     "pf": 0.96,
+     "total_r": -34.4,
+     "max_dd_r": 98.8,
+     "lose_streak": 19,
+     "per_day": 3.27
+    },
+    "pass": false,
+    "by_session": {
+     "ASIA": {
+      "n": 216,
+      "wr": 33.8,
+      "exp": -0.111,
+      "pf": 0.84,
+      "total_r": -24.0,
+      "max_dd_r": 30.5,
+      "lose_streak": 8,
+      "per_day": 1.43
+     },
+     "NY": {
+      "n": 1373,
+      "wr": 28.6,
+      "exp": -0.063,
+      "pf": 0.92,
+      "total_r": -85.9,
+      "max_dd_r": 118.8,
+      "lose_streak": 24,
+      "per_day": 1.89
+     },
+     "PM": {
+      "n": 991,
+      "wr": 34.0,
+      "exp": -0.05,
+      "pf": 0.93,
+      "total_r": -49.8,
+      "max_dd_r": 85.8,
+      "lose_streak": 17,
+      "per_day": 1.6
+     }
+    },
+    "by_kind": {
+     "bos": {
+      "n": 2580,
+      "wr": 31.1,
+      "exp": -0.062,
+      "pf": 0.92,
+      "total_r": -159.7,
+      "max_dd_r": 195.2,
+      "lose_streak": 19,
+      "per_day": 2.9
+     }
+    }
+   },
+   "eval_pm_to_930": {
+    "all": {
+     "n": 4488,
+     "wr": 38.8,
+     "exp": -0.083,
+     "pf": 0.87,
+     "total_r": -372.8,
+     "max_dd_r": 410.5,
+     "lose_streak": 14,
+     "per_day": 4.79
+    },
+    "dev": {
+     "n": 2440,
+     "wr": 38.6,
+     "exp": -0.089,
+     "pf": 0.86,
+     "total_r": -217.5,
+     "max_dd_r": 241.9,
+     "lose_streak": 13,
+     "per_day": 4.27
+    },
+    "holdout": {
+     "n": 2048,
+     "wr": 39.0,
+     "exp": -0.076,
+     "pf": 0.88,
+     "total_r": -155.3,
+     "max_dd_r": 179.1,
+     "lose_streak": 14,
+     "per_day": 5.61
+    },
+    "pass": false,
+    "by_session": {
+     "ASIA": {
+      "n": 251,
+      "wr": 36.7,
+      "exp": -0.161,
+      "pf": 0.76,
+      "total_r": -40.5,
+      "max_dd_r": 52.8,
+      "lose_streak": 9,
+      "per_day": 1.66
+     },
+     "NY": {
+      "n": 1962,
+      "wr": 37.6,
+      "exp": -0.111,
+      "pf": 0.83,
+      "total_r": -216.8,
+      "max_dd_r": 234.1,
+      "lose_streak": 14,
+      "per_day": 2.63
+     },
+     "PM": {
+      "n": 2275,
+      "wr": 40.0,
+      "exp": -0.051,
+      "pf": 0.92,
+      "total_r": -115.5,
+      "max_dd_r": 137.1,
+      "lose_streak": 15,
+      "per_day": 2.76
+     }
+    },
+    "by_kind": {
+     "bos": {
+      "n": 1674,
+      "wr": 37.7,
+      "exp": -0.111,
+      "pf": 0.83,
+      "total_r": -186.1,
+      "max_dd_r": 198.1,
+      "lose_streak": 12,
+      "per_day": 2.28
+     },
+     "continuation": {
+      "n": 374,
+      "wr": 39.3,
+      "exp": -0.071,
+      "pf": 0.89,
+      "total_r": -26.5,
+      "max_dd_r": 38.8,
+      "lose_streak": 9,
+      "per_day": 1.14
+     },
+     "displacement": {
+      "n": 2440,
+      "wr": 39.5,
+      "exp": -0.066,
+      "pf": 0.9,
+      "total_r": -160.2,
+      "max_dd_r": 197.8,
+      "lose_streak": 13,
+      "per_day": 2.94
+     }
+    }
+   },
+   "eval_with_london": {
+    "all": {
+     "n": 4094,
+     "wr": 38.3,
+     "exp": -0.098,
+     "pf": 0.85,
+     "total_r": -402.1,
+     "max_dd_r": 424.1,
+     "lose_streak": 15,
+     "per_day": 4.4
+    },
+    "dev": {
+     "n": 2151,
+     "wr": 37.7,
+     "exp": -0.116,
+     "pf": 0.82,
+     "total_r": -249.3,
+     "max_dd_r": 260.7,
+     "lose_streak": 13,
+     "per_day": 3.77
+    },
+    "holdout": {
+     "n": 1943,
+     "wr": 38.9,
+     "exp": -0.079,
+     "pf": 0.88,
+     "total_r": -152.8,
+     "max_dd_r": 166.2,
+     "lose_streak": 15,
+     "per_day": 5.38
+    },
+    "pass": false,
+    "by_session": {
+     "ASIA": {
+      "n": 251,
+      "wr": 36.7,
+      "exp": -0.161,
+      "pf": 0.76,
+      "total_r": -40.5,
+      "max_dd_r": 52.8,
+      "lose_streak": 9,
+      "per_day": 1.66
+     },
+     "LONDON": {
+      "n": 696,
+      "wr": 42.0,
+      "exp": -0.004,
+      "pf": 0.99,
+      "total_r": -2.9,
+      "max_dd_r": 34.0,
+      "lose_streak": 10,
+      "per_day": 1.57
+     },
+     "NY": {
+      "n": 1962,
+      "wr": 37.6,
+      "exp": -0.111,
+      "pf": 0.83,
+      "total_r": -216.8,
+      "max_dd_r": 234.1,
+      "lose_streak": 14,
+      "per_day": 2.63
+     },
+     "PM": {
+      "n": 1185,
+      "wr": 37.5,
+      "exp": -0.12,
+      "pf": 0.82,
+      "total_r": -141.9,
+      "max_dd_r": 150.1,
+      "lose_streak": 15,
+      "per_day": 2.02
+     }
+    },
+    "by_kind": {
+     "bos": {
+      "n": 1283,
+      "wr": 39.7,
+      "exp": -0.062,
+      "pf": 0.9,
+      "total_r": -79.6,
+      "max_dd_r": 95.2,
+      "lose_streak": 11,
+      "per_day": 2.09
+     },
+     "continuation": {
+      "n": 497,
+      "wr": 39.6,
+      "exp": -0.064,
+      "pf": 0.9,
+      "total_r": -31.9,
+      "max_dd_r": 46.2,
+      "lose_streak": 8,
+      "per_day": 1.22
+     },
+     "displacement": {
+      "n": 2314,
+      "wr": 37.2,
+      "exp": -0.126,
+      "pf": 0.81,
+      "total_r": -290.7,
+      "max_dd_r": 312.6,
+      "lose_streak": 15,
+      "per_day": 2.9
+     }
+    }
+   },
+   "eval_NY_only": {
+    "all": {
+     "n": 1962,
+     "wr": 37.6,
+     "exp": -0.111,
+     "pf": 0.83,
+     "total_r": -216.8,
+     "max_dd_r": 234.1,
+     "lose_streak": 14,
+     "per_day": 2.63
+    },
+    "dev": {
+     "n": 1053,
+     "wr": 37.3,
+     "exp": -0.118,
+     "pf": 0.82,
+     "total_r": -123.8,
+     "max_dd_r": 135.5,
+     "lose_streak": 14,
+     "per_day": 2.4
+    },
+    "holdout": {
+     "n": 909,
+     "wr": 38.0,
+     "exp": -0.102,
+     "pf": 0.84,
+     "total_r": -93.0,
+     "max_dd_r": 105.2,
+     "lose_streak": 13,
+     "per_day": 2.96
+    },
+    "pass": false,
+    "by_session": {
+     "NY": {
+      "n": 1962,
+      "wr": 37.6,
+      "exp": -0.111,
+      "pf": 0.83,
+      "total_r": -216.8,
+      "max_dd_r": 234.1,
+      "lose_streak": 14,
+      "per_day": 2.63
+     }
+    },
+    "by_kind": {
+     "bos": {
+      "n": 661,
+      "wr": 36.8,
+      "exp": -0.134,
+      "pf": 0.8,
+      "total_r": -88.3,
+      "max_dd_r": 103.3,
+      "lose_streak": 14,
+      "per_day": 1.53
+     },
+     "continuation": {
+      "n": 184,
+      "wr": 39.1,
+      "exp": -0.057,
+      "pf": 0.91,
+      "total_r": -10.5,
+      "max_dd_r": 19.0,
+      "lose_streak": 6,
+      "per_day": 1.0
+     },
+     "displacement": {
+      "n": 1117,
+      "wr": 37.9,
+      "exp": -0.106,
+      "pf": 0.84,
+      "total_r": -118.1,
+      "max_dd_r": 133.9,
+      "lose_streak": 16,
+      "per_day": 1.86
+     }
+    }
+   },
+   "control_dead_time": {
+    "all": {
+     "n": 1320,
+     "wr": 39.1,
+     "exp": -0.075,
+     "pf": 0.88,
+     "total_r": -98.4,
+     "max_dd_r": 105.1,
+     "lose_streak": 19,
+     "per_day": 2.11
+    },
+    "dev": {
+     "n": 670,
+     "wr": 38.4,
+     "exp": -0.093,
+     "pf": 0.86,
+     "total_r": -62.4,
+     "max_dd_r": 70.1,
+     "lose_streak": 19,
+     "per_day": 1.88
+    },
+    "holdout": {
+     "n": 650,
+     "wr": 39.8,
+     "exp": -0.055,
+     "pf": 0.91,
+     "total_r": -36.0,
+     "max_dd_r": 49.4,
+     "lose_streak": 11,
+     "per_day": 2.43
+    },
+    "pass": false,
+    "by_session": {
+     "DEAD": {
+      "n": 1320,
+      "wr": 39.1,
+      "exp": -0.075,
+      "pf": 0.88,
+      "total_r": -98.4,
+      "max_dd_r": 105.1,
+      "lose_streak": 19,
+      "per_day": 2.11
+     }
+    },
+    "by_kind": {
+     "bos": {
+      "n": 409,
+      "wr": 42.3,
+      "exp": 0.006,
+      "pf": 1.01,
+      "total_r": 2.4,
+      "max_dd_r": 24.9,
+      "lose_streak": 9,
+      "per_day": 1.38
+     },
+     "continuation": {
+      "n": 130,
+      "wr": 36.9,
+      "exp": -0.126,
+      "pf": 0.81,
+      "total_r": -16.4,
+      "max_dd_r": 24.4,
+      "lose_streak": 6,
+      "per_day": 1.0
+     },
+     "displacement": {
+      "n": 781,
+      "wr": 37.8,
+      "exp": -0.108,
+      "pf": 0.84,
+      "total_r": -84.5,
+      "max_dd_r": 86.5,
+      "lose_streak": 13,
+      "per_day": 1.65
+     }
+    }
+   }
+  },
+  "XAUUSD": {
+   "eval_book": {
+    "all": {
+     "n": 3056,
+     "wr": 39.2,
+     "exp": -0.13,
+     "pf": 0.81,
+     "total_r": -395.8,
+     "max_dd_r": 401.5,
+     "lose_streak": 16,
+     "per_day": 3.6
+    },
+    "dev": {
+     "n": 1589,
+     "wr": 39.7,
+     "exp": -0.159,
+     "pf": 0.77,
+     "total_r": -253.3,
+     "max_dd_r": 277.0,
+     "lose_streak": 12,
+     "per_day": 3.15
+    },
+    "holdout": {
+     "n": 1467,
+     "wr": 38.7,
+     "exp": -0.097,
+     "pf": 0.85,
+     "total_r": -142.5,
+     "max_dd_r": 156.5,
+     "lose_streak": 16,
+     "per_day": 4.24
+    },
+    "pass": false,
+    "by_session": {
+     "ASIA": {
+      "n": 394,
+      "wr": 35.8,
+      "exp": -0.215,
+      "pf": 0.7,
+      "total_r": -84.8,
+      "max_dd_r": 87.5,
+      "lose_streak": 11,
+      "per_day": 2.03
+     },
+     "NY": {
+      "n": 1852,
+      "wr": 39.6,
+      "exp": -0.122,
+      "pf": 0.82,
+      "total_r": -225.2,
+      "max_dd_r": 232.0,
+      "lose_streak": 16,
+      "per_day": 2.6
+     },
+     "PM": {
+      "n": 810,
+      "wr": 40.1,
+      "exp": -0.106,
+      "pf": 0.84,
+      "total_r": -85.9,
+      "max_dd_r": 96.9,
+      "lose_streak": 9,
+      "per_day": 1.8
+     }
+    },
+    "by_kind": {
+     "bos": {
+      "n": 976,
+      "wr": 38.7,
+      "exp": -0.139,
+      "pf": 0.8,
+      "total_r": -135.3,
+      "max_dd_r": 148.8,
+      "lose_streak": 10,
+      "per_day": 1.94
+     },
+     "continuation": {
+      "n": 369,
+      "wr": 39.6,
+      "exp": -0.116,
+      "pf": 0.82,
+      "total_r": -42.9,
+      "max_dd_r": 50.2,
+      "lose_streak": 7,
+      "per_day": 1.15
+     },
+     "displacement": {
+      "n": 1711,
+      "wr": 39.5,
+      "exp": -0.127,
+      "pf": 0.81,
+      "total_r": -217.7,
+      "max_dd_r": 225.5,
+      "lose_streak": 12,
+      "per_day": 2.52
+     }
+    }
+   },
+   "live_book": {
+    "all": {
+     "n": 2541,
+     "wr": 31.8,
+     "exp": -0.148,
+     "pf": 0.8,
+     "total_r": -377.0,
+     "max_dd_r": 400.0,
+     "lose_streak": 43,
+     "per_day": 2.86
+    },
+    "dev": {
+     "n": 1352,
+     "wr": 33.7,
+     "exp": -0.144,
+     "pf": 0.81,
+     "total_r": -194.7,
+     "max_dd_r": 205.4,
+     "lose_streak": 16,
+     "per_day": 2.59
+    },
+    "holdout": {
+     "n": 1189,
+     "wr": 29.6,
+     "exp": -0.153,
+     "pf": 0.8,
+     "total_r": -182.4,
+     "max_dd_r": 204.3,
+     "lose_streak": 43,
+     "per_day": 3.27
+    },
+    "pass": false,
+    "by_session": {
+     "ASIA": {
+      "n": 343,
+      "wr": 27.7,
+      "exp": -0.293,
+      "pf": 0.64,
+      "total_r": -100.6,
+      "max_dd_r": 109.2,
+      "lose_streak": 24,
+      "per_day": 1.59
+     },
+     "NY": {
+      "n": 1394,
+      "wr": 30.2,
+      "exp": -0.121,
+      "pf": 0.84,
+      "total_r": -168.3,
+      "max_dd_r": 216.0,
+      "lose_streak": 19,
+      "per_day": 1.85
+     },
+     "PM": {
+      "n": 804,
+      "wr": 36.2,
+      "exp": -0.134,
+      "pf": 0.81,
+      "total_r": -108.1,
+      "max_dd_r": 114.6,
+      "lose_streak": 18,
+      "per_day": 1.5
+     }
+    },
+    "by_kind": {
+     "bos": {
+      "n": 2172,
+      "wr": 30.4,
+      "exp": -0.154,
+      "pf": 0.8,
+      "total_r": -334.1,
+      "max_dd_r": 360.8,
+      "lose_streak": 50,
+      "per_day": 2.64
+     },
+     "continuation": {
+      "n": 369,
+      "wr": 39.6,
+      "exp": -0.116,
+      "pf": 0.82,
+      "total_r": -42.9,
+      "max_dd_r": 50.2,
+      "lose_streak": 7,
+      "per_day": 1.15
+     }
+    }
+   },
+   "eval_news": {
+    "all": {
+     "n": 3152,
+     "wr": 39.2,
+     "exp": -0.13,
+     "pf": 0.81,
+     "total_r": -411.1,
+     "max_dd_r": 422.1,
+     "lose_streak": 16,
+     "per_day": 3.7
+    },
+    "dev": {
+     "n": 1658,
+     "wr": 39.5,
+     "exp": -0.166,
+     "pf": 0.76,
+     "total_r": -274.7,
+     "max_dd_r": 303.5,
+     "lose_streak": 12,
+     "per_day": 3.28
+    },
+    "holdout": {
+     "n": 1494,
+     "wr": 39.0,
+     "exp": -0.091,
+     "pf": 0.86,
+     "total_r": -136.4,
+     "max_dd_r": 157.4,
+     "lose_streak": 16,
+     "per_day": 4.32
+    },
+    "pass": false,
+    "by_session": {
+     "ASIA": {
+      "n": 394,
+      "wr": 35.8,
+      "exp": -0.215,
+      "pf": 0.7,
+      "total_r": -84.8,
+      "max_dd_r": 87.5,
+      "lose_streak": 11,
+      "per_day": 2.03
+     },
+     "NY": {
+      "n": 1948,
+      "wr": 39.6,
+      "exp": -0.123,
+      "pf": 0.82,
+      "total_r": -240.5,
+      "max_dd_r": 248.4,
+      "lose_streak": 12,
+      "per_day": 2.7
+     },
+     "PM": {
+      "n": 810,
+      "wr": 40.1,
+      "exp": -0.106,
+      "pf": 0.84,
+      "total_r": -85.9,
+      "max_dd_r": 96.9,
+      "lose_streak": 9,
+      "per_day": 1.8
+     }
+    },
+    "by_kind": {
+     "bos": {
+      "n": 1033,
+      "wr": 38.8,
+      "exp": -0.14,
+      "pf": 0.8,
+      "total_r": -144.2,
+      "max_dd_r": 159.2,
+      "lose_streak": 10,
+      "per_day": 1.99
+     },
+     "continuation": {
+      "n": 369,
+      "wr": 39.6,
+      "exp": -0.116,
+      "pf": 0.82,
+      "total_r": -42.9,
+      "max_dd_r": 50.2,
+      "lose_streak": 7,
+      "per_day": 1.15
+     },
+     "displacement": {
+      "n": 1750,
+      "wr": 39.4,
+      "exp": -0.128,
+      "pf": 0.81,
+      "total_r": -224.1,
+      "max_dd_r": 231.9,
+      "lose_streak": 12,
+      "per_day": 2.56
+     }
+    }
+   },
+   "eval_no_bias": {
+    "all": {
+     "n": 3583,
+     "wr": 39.0,
+     "exp": -0.131,
+     "pf": 0.81,
+     "total_r": -468.9,
+     "max_dd_r": 474.6,
+     "lose_streak": 18,
+     "per_day": 3.75
+    },
+    "dev": {
+     "n": 1936,
+     "wr": 39.2,
+     "exp": -0.167,
+     "pf": 0.76,
+     "total_r": -322.4,
+     "max_dd_r": 336.6,
+     "lose_streak": 13,
+     "per_day": 3.29
+    },
+    "holdout": {
+     "n": 1647,
+     "wr": 38.9,
+     "exp": -0.089,
+     "pf": 0.86,
+     "total_r": -146.6,
+     "max_dd_r": 166.4,
+     "lose_streak": 18,
+     "per_day": 4.5
+    },
+    "pass": false,
+    "by_session": {
+     "ASIA": {
+      "n": 492,
+      "wr": 34.6,
+      "exp": -0.245,
+      "pf": 0.66,
+      "total_r": -120.5,
+      "max_dd_r": 122.0,
+      "lose_streak": 11,
+      "per_day": 1.94
+     },
+     "NY": {
+      "n": 2071,
+      "wr": 39.8,
+      "exp": -0.111,
+      "pf": 0.83,
+      "total_r": -229.7,
+      "max_dd_r": 251.7,
+      "lose_streak": 14,
+      "per_day": 2.61
+     },
+     "PM": {
+      "n": 1020,
+      "wr": 39.7,
+      "exp": -0.116,
+      "pf": 0.83,
+      "total_r": -118.7,
+      "max_dd_r": 124.3,
+      "lose_streak": 10,
+      "per_day": 1.73
+     }
+    },
+    "by_kind": {
+     "bos": {
+      "n": 926,
+      "wr": 38.2,
+      "exp": -0.152,
+      "pf": 0.78,
+      "total_r": -140.3,
+      "max_dd_r": 155.2,
+      "lose_streak": 14,
+      "per_day": 1.89
+     },
+     "continuation": {
+      "n": 1047,
+      "wr": 39.4,
+      "exp": -0.112,
+      "pf": 0.83,
+      "total_r": -117.3,
+      "max_dd_r": 116.3,
+      "lose_streak": 10,
+      "per_day": 1.37
+     },
+     "displacement": {
+      "n": 1610,
+      "wr": 39.3,
+      "exp": -0.131,
+      "pf": 0.81,
+      "total_r": -211.3,
+      "max_dd_r": 218.1,
+      "lose_streak": 12,
+      "per_day": 2.44
+     }
+    }
+   },
+   "eval_reversion_only": {
+    "all": {
+     "n": 2753,
+     "wr": 39.2,
+     "exp": -0.13,
+     "pf": 0.81,
+     "total_r": -358.4,
+     "max_dd_r": 368.1,
+     "lose_streak": 17,
+     "per_day": 3.53
+    },
+    "dev": {
+     "n": 1382,
+     "wr": 39.2,
+     "exp": -0.173,
+     "pf": 0.75,
+     "total_r": -238.7,
+     "max_dd_r": 267.4,
+     "lose_streak": 11,
+     "per_day": 3.04
+    },
+    "holdout": {
+     "n": 1371,
+     "wr": 39.2,
+     "exp": -0.087,
+     "pf": 0.87,
+     "total_r": -119.7,
+     "max_dd_r": 133.5,
+     "lose_streak": 17,
+     "per_day": 4.21
+    },
+    "pass": false,
+    "by_session": {
+     "ASIA": {
+      "n": 352,
+      "wr": 38.4,
+      "exp": -0.149,
+      "pf": 0.78,
+      "total_r": -52.6,
+      "max_dd_r": 61.4,
+      "lose_streak": 10,
+      "per_day": 2.2
+     },
+     "NY": {
+      "n": 1750,
+      "wr": 39.6,
+      "exp": -0.121,
+      "pf": 0.82,
+      "total_r": -212.0,
+      "max_dd_r": 219.2,
+      "lose_streak": 12,
+      "per_day": 2.64
+     },
+     "PM": {
+      "n": 651,
+      "wr": 38.6,
+      "exp": -0.144,
+      "pf": 0.79,
+      "total_r": -93.8,
+      "max_dd_r": 103.8,
+      "lose_streak": 9,
+      "per_day": 1.83
+     }
+    },
+    "by_kind": {
+     "bos": {
+      "n": 998,
+      "wr": 38.5,
+      "exp": -0.145,
+      "pf": 0.79,
+      "total_r": -144.4,
+      "max_dd_r": 158.6,
+      "lose_streak": 11,
+      "per_day": 1.95
+     },
+     "displacement": {
+      "n": 1755,
+      "wr": 39.6,
+      "exp": -0.122,
+      "pf": 0.82,
+      "total_r": -214.0,
+      "max_dd_r": 224.6,
+      "lose_streak": 12,
+      "per_day": 2.55
+     }
+    }
+   },
+   "live_reversion_only": {
+    "all": {
+     "n": 2265,
+     "wr": 30.7,
+     "exp": -0.149,
+     "pf": 0.81,
+     "total_r": -336.5,
+     "max_dd_r": 364.3,
+     "lose_streak": 23,
+     "per_day": 2.7
+    },
+    "dev": {
+     "n": 1170,
+     "wr": 31.9,
+     "exp": -0.159,
+     "pf": 0.8,
+     "total_r": -185.4,
+     "max_dd_r": 201.3,
+     "lose_streak": 15,
+     "per_day": 2.39
+    },
+    "holdout": {
+     "n": 1095,
+     "wr": 29.5,
+     "exp": -0.138,
+     "pf": 0.82,
+     "total_r": -151.1,
+     "max_dd_r": 179.2,
+     "lose_streak": 23,
+     "per_day": 3.14
+    },
+    "pass": false,
+    "by_session": {
+     "ASIA": {
+      "n": 305,
+      "wr": 30.5,
+      "exp": -0.195,
+      "pf": 0.75,
+      "total_r": -59.4,
+      "max_dd_r": 76.8,
+      "lose_streak": 21,
+      "per_day": 1.61
+     },
+     "NY": {
+      "n": 1295,
+      "wr": 29.2,
+      "exp": -0.122,
+      "pf": 0.85,
+      "total_r": -158.1,
+      "max_dd_r": 205.5,
+      "lose_streak": 20,
+      "per_day": 1.81
+     },
+     "PM": {
+      "n": 665,
+      "wr": 33.8,
+      "exp": -0.179,
+      "pf": 0.76,
+      "total_r": -119.0,
+      "max_dd_r": 125.1,
+      "lose_streak": 14,
+      "per_day": 1.44
+     }
+    },
+    "by_kind": {
+     "bos": {
+      "n": 2265,
+      "wr": 30.7,
+      "exp": -0.149,
+      "pf": 0.81,
+      "total_r": -336.5,
+      "max_dd_r": 364.3,
+      "lose_streak": 23,
+      "per_day": 2.7
+     }
+    }
+   },
+   "eval_pm_to_930": {
+    "all": {
+     "n": 3916,
+     "wr": 39.5,
+     "exp": -0.121,
+     "pf": 0.82,
+     "total_r": -475.3,
+     "max_dd_r": 480.8,
+     "lose_streak": 16,
+     "per_day": 4.24
+    },
+    "dev": {
+     "n": 2024,
+     "wr": 40.3,
+     "exp": -0.144,
+     "pf": 0.79,
+     "total_r": -291.4,
+     "max_dd_r": 300.7,
+     "lose_streak": 14,
+     "per_day": 3.65
+    },
+    "holdout": {
+     "n": 1892,
+     "wr": 38.7,
+     "exp": -0.097,
+     "pf": 0.85,
+     "total_r": -183.9,
+     "max_dd_r": 186.3,
+     "lose_streak": 16,
+     "per_day": 5.13
+    },
+    "pass": false,
+    "by_session": {
+     "ASIA": {
+      "n": 394,
+      "wr": 35.8,
+      "exp": -0.215,
+      "pf": 0.7,
+      "total_r": -84.8,
+      "max_dd_r": 87.5,
+      "lose_streak": 11,
+      "per_day": 2.03
+     },
+     "NY": {
+      "n": 1852,
+      "wr": 39.6,
+      "exp": -0.122,
+      "pf": 0.82,
+      "total_r": -225.2,
+      "max_dd_r": 232.0,
+      "lose_streak": 16,
+      "per_day": 2.6
+     },
+     "PM": {
+      "n": 1670,
+      "wr": 40.4,
+      "exp": -0.099,
+      "pf": 0.85,
+      "total_r": -165.3,
+      "max_dd_r": 184.8,
+      "lose_streak": 10,
+      "per_day": 2.19
+     }
+    },
+    "by_kind": {
+     "bos": {
+      "n": 1435,
+      "wr": 39.2,
+      "exp": -0.128,
+      "pf": 0.81,
+      "total_r": -183.5,
+      "max_dd_r": 200.4,
+      "lose_streak": 14,
+      "per_day": 2.21
+     },
+     "continuation": {
+      "n": 369,
+      "wr": 39.6,
+      "exp": -0.116,
+      "pf": 0.82,
+      "total_r": -42.9,
+      "max_dd_r": 50.2,
+      "lose_streak": 7,
+      "per_day": 1.15
+     },
+     "displacement": {
+      "n": 2112,
+      "wr": 39.8,
+      "exp": -0.118,
+      "pf": 0.82,
+      "total_r": -248.9,
+      "max_dd_r": 254.2,
+      "lose_streak": 15,
+      "per_day": 2.76
+     }
+    }
+   },
+   "eval_with_london": {
+    "all": {
+     "n": 4023,
+     "wr": 39.6,
+     "exp": -0.119,
+     "pf": 0.82,
+     "total_r": -480.1,
+     "max_dd_r": 485.8,
+     "lose_streak": 13,
+     "per_day": 4.44
+    },
+    "dev": {
+     "n": 2081,
+     "wr": 40.3,
+     "exp": -0.145,
+     "pf": 0.79,
+     "total_r": -301.6,
+     "max_dd_r": 327.4,
+     "lose_streak": 13,
+     "per_day": 3.78
+    },
+    "holdout": {
+     "n": 1942,
+     "wr": 38.9,
+     "exp": -0.092,
+     "pf": 0.86,
+     "total_r": -178.5,
+     "max_dd_r": 183.7,
+     "lose_streak": 12,
+     "per_day": 5.46
+    },
+    "pass": false,
+    "by_session": {
+     "ASIA": {
+      "n": 394,
+      "wr": 35.8,
+      "exp": -0.215,
+      "pf": 0.7,
+      "total_r": -84.8,
+      "max_dd_r": 87.5,
+      "lose_streak": 11,
+      "per_day": 2.03
+     },
+     "LONDON": {
+      "n": 967,
+      "wr": 41.0,
+      "exp": -0.087,
+      "pf": 0.87,
+      "total_r": -84.3,
+      "max_dd_r": 90.9,
+      "lose_streak": 13,
+      "per_day": 1.8
+     },
+     "NY": {
+      "n": 1852,
+      "wr": 39.6,
+      "exp": -0.122,
+      "pf": 0.82,
+      "total_r": -225.2,
+      "max_dd_r": 232.0,
+      "lose_streak": 16,
+      "per_day": 2.6
+     },
+     "PM": {
+      "n": 810,
+      "wr": 40.1,
+      "exp": -0.106,
+      "pf": 0.84,
+      "total_r": -85.9,
+      "max_dd_r": 96.9,
+      "lose_streak": 9,
+      "per_day": 1.8
+     }
+    },
+    "by_kind": {
+     "bos": {
+      "n": 1254,
+      "wr": 39.4,
+      "exp": -0.123,
+      "pf": 0.82,
+      "total_r": -154.0,
+      "max_dd_r": 168.4,
+      "lose_streak": 12,
+      "per_day": 2.15
+     },
+     "continuation": {
+      "n": 477,
+      "wr": 39.4,
+      "exp": -0.118,
+      "pf": 0.82,
+      "total_r": -56.1,
+      "max_dd_r": 66.4,
+      "lose_streak": 7,
+      "per_day": 1.24
+     },
+     "displacement": {
+      "n": 2292,
+      "wr": 39.8,
+      "exp": -0.118,
+      "pf": 0.83,
+      "total_r": -270.1,
+      "max_dd_r": 281.3,
+      "lose_streak": 11,
+      "per_day": 3.02
+     }
+    }
+   },
+   "eval_NY_only": {
+    "all": {
+     "n": 1852,
+     "wr": 39.6,
+     "exp": -0.122,
+     "pf": 0.82,
+     "total_r": -225.2,
+     "max_dd_r": 232.0,
+     "lose_streak": 16,
+     "per_day": 2.6
+    },
+    "dev": {
+     "n": 1037,
+     "wr": 39.7,
+     "exp": -0.154,
+     "pf": 0.78,
+     "total_r": -160.0,
+     "max_dd_r": 170.6,
+     "lose_streak": 10,
+     "per_day": 2.46
+    },
+    "holdout": {
+     "n": 815,
+     "wr": 39.4,
+     "exp": -0.08,
+     "pf": 0.88,
+     "total_r": -65.2,
+     "max_dd_r": 71.3,
+     "lose_streak": 16,
+     "per_day": 2.81
+    },
+    "pass": false,
+    "by_session": {
+     "NY": {
+      "n": 1852,
+      "wr": 39.6,
+      "exp": -0.122,
+      "pf": 0.82,
+      "total_r": -225.2,
+      "max_dd_r": 232.0,
+      "lose_streak": 16,
+      "per_day": 2.6
+     }
+    },
+    "by_kind": {
+     "bos": {
+      "n": 638,
+      "wr": 40.4,
+      "exp": -0.097,
+      "pf": 0.85,
+      "total_r": -61.7,
+      "max_dd_r": 83.2,
+      "lose_streak": 13,
+      "per_day": 1.64
+     },
+     "continuation": {
+      "n": 157,
+      "wr": 38.9,
+      "exp": -0.125,
+      "pf": 0.81,
+      "total_r": -19.6,
+      "max_dd_r": 25.3,
+      "lose_streak": 12,
+      "per_day": 1.0
+     },
+     "displacement": {
+      "n": 1057,
+      "wr": 39.2,
+      "exp": -0.136,
+      "pf": 0.8,
+      "total_r": -143.9,
+      "max_dd_r": 148.3,
+      "lose_streak": 14,
+      "per_day": 1.9
+     }
+    }
+   },
+   "control_dead_time": {
+    "all": {
+     "n": 876,
+     "wr": 41.4,
+     "exp": -0.069,
+     "pf": 0.89,
+     "total_r": -60.6,
+     "max_dd_r": 62.1,
+     "lose_streak": 12,
+     "per_day": 1.79
+    },
+    "dev": {
+     "n": 417,
+     "wr": 41.5,
+     "exp": -0.113,
+     "pf": 0.83,
+     "total_r": -47.1,
+     "max_dd_r": 50.0,
+     "lose_streak": 12,
+     "per_day": 1.65
+    },
+    "holdout": {
+     "n": 459,
+     "wr": 41.4,
+     "exp": -0.029,
+     "pf": 0.95,
+     "total_r": -13.5,
+     "max_dd_r": 40.1,
+     "lose_streak": 9,
+     "per_day": 1.93
+    },
+    "pass": false,
+    "by_session": {
+     "DEAD": {
+      "n": 876,
+      "wr": 41.4,
+      "exp": -0.069,
+      "pf": 0.89,
+      "total_r": -60.6,
+      "max_dd_r": 62.1,
+      "lose_streak": 12,
+      "per_day": 1.79
+     }
+    },
+    "by_kind": {
+     "bos": {
+      "n": 262,
+      "wr": 36.3,
+      "exp": -0.199,
+      "pf": 0.72,
+      "total_r": -52.1,
+      "max_dd_r": 56.2,
+      "lose_streak": 11,
+      "per_day": 1.28
+     },
+     "continuation": {
+      "n": 124,
+      "wr": 46.0,
+      "exp": 0.039,
+      "pf": 1.07,
+      "total_r": 4.9,
+      "max_dd_r": 9.8,
+      "lose_streak": 6,
+      "per_day": 1.0
+     },
+     "displacement": {
+      "n": 490,
+      "wr": 43.1,
+      "exp": -0.027,
+      "pf": 0.96,
+      "total_r": -13.3,
+      "max_dd_r": 30.5,
+      "lose_streak": 10,
+      "per_day": 1.45
+     }
+    }
+   }
+  },
+  "EURUSD": {
+   "eval_book": {
+    "all": {
+     "n": 3312,
+     "wr": 39.9,
+     "exp": -0.329,
+     "pf": 0.59,
+     "total_r": -1090.2,
+     "max_dd_r": 1089.0,
+     "lose_streak": 15,
+     "per_day": 3.65
+    },
+    "dev": {
+     "n": 1753,
+     "wr": 39.6,
+     "exp": -0.268,
+     "pf": 0.65,
+     "total_r": -469.6,
+     "max_dd_r": 470.5,
+     "lose_streak": 15,
+     "per_day": 3.23
+    },
+    "holdout": {
+     "n": 1559,
+     "wr": 40.1,
+     "exp": -0.398,
+     "pf": 0.53,
+     "total_r": -620.6,
+     "max_dd_r": 630.4,
+     "lose_streak": 12,
+     "per_day": 4.28
+    },
+    "pass": false,
+    "by_session": {
+     "ASIA": {
+      "n": 487,
+      "wr": 40.0,
+      "exp": -0.357,
+      "pf": 0.56,
+      "total_r": -173.7,
+      "max_dd_r": 174.7,
+      "lose_streak": 11,
+      "per_day": 1.63
+     },
+     "NY": {
+      "n": 1947,
+      "wr": 39.3,
+      "exp": -0.33,
+      "pf": 0.59,
+      "total_r": -643.2,
+      "max_dd_r": 642.1,
+      "lose_streak": 14,
+      "per_day": 2.6
+     },
+     "PM": {
+      "n": 878,
+      "wr": 40.9,
+      "exp": -0.311,
+      "pf": 0.61,
+      "total_r": -273.3,
+      "max_dd_r": 275.0,
+      "lose_streak": 14,
+      "per_day": 1.86
+     }
+    },
+    "by_kind": {
+     "bos": {
+      "n": 1046,
+      "wr": 38.6,
+      "exp": -0.381,
+      "pf": 0.54,
+      "total_r": -398.2,
+      "max_dd_r": 403.0,
+      "lose_streak": 9,
+      "per_day": 1.87
+     },
+     "continuation": {
+      "n": 413,
+      "wr": 41.6,
+      "exp": -0.19,
+      "pf": 0.74,
+      "total_r": -78.6,
+      "max_dd_r": 82.1,
+      "lose_streak": 8,
+      "per_day": 1.19
+     },
+     "displacement": {
+      "n": 1853,
+      "wr": 40.2,
+      "exp": -0.331,
+      "pf": 0.59,
+      "total_r": -613.4,
+      "max_dd_r": 613.2,
+      "lose_streak": 12,
+      "per_day": 2.44
+     }
+    }
+   },
+   "live_book": {
+    "all": {
+     "n": 2852,
+     "wr": 33.1,
+     "exp": -0.338,
+     "pf": 0.62,
+     "total_r": -964.3,
+     "max_dd_r": 963.1,
+     "lose_streak": 18,
+     "per_day": 2.99
+    },
+    "dev": {
+     "n": 1543,
+     "wr": 33.1,
+     "exp": -0.293,
+     "pf": 0.65,
+     "total_r": -452.0,
+     "max_dd_r": 451.9,
+     "lose_streak": 18,
+     "per_day": 2.69
+    },
+    "holdout": {
+     "n": 1309,
+     "wr": 33.1,
+     "exp": -0.391,
+     "pf": 0.58,
+     "total_r": -512.3,
+     "max_dd_r": 520.5,
+     "lose_streak": 13,
+     "per_day": 3.43
+    },
+    "pass": false,
+    "by_session": {
+     "ASIA": {
+      "n": 507,
+      "wr": 37.3,
+      "exp": -0.353,
+      "pf": 0.59,
+      "total_r": -178.8,
+      "max_dd_r": 192.8,
+      "lose_streak": 13,
+      "per_day": 1.4
+     },
+     "NY": {
+      "n": 1524,
+      "wr": 30.2,
+      "exp": -0.329,
+      "pf": 0.64,
+      "total_r": -501.6,
+      "max_dd_r": 501.0,
+      "lose_streak": 15,
+      "per_day": 1.95
+     },
+     "PM": {
+      "n": 821,
+      "wr": 35.8,
+      "exp": -0.346,
+      "pf": 0.59,
+      "total_r": -283.8,
+      "max_dd_r": 286.1,
+      "lose_streak": 18,
+      "per_day": 1.51
+     }
+    },
+    "by_kind": {
+     "bos": {
+      "n": 2439,
+      "wr": 31.6,
+      "exp": -0.363,
+      "pf": 0.6,
+      "total_r": -885.6,
+      "max_dd_r": 886.4,
+      "lose_streak": 18,
+      "per_day": 2.69
+     },
+     "continuation": {
+      "n": 413,
+      "wr": 41.6,
+      "exp": -0.19,
+      "pf": 0.74,
+      "total_r": -78.6,
+      "max_dd_r": 82.1,
+      "lose_streak": 8,
+      "per_day": 1.19
+     }
+    }
+   },
+   "eval_news": {
+    "all": {
+     "n": 3441,
+     "wr": 40.2,
+     "exp": -0.321,
+     "pf": 0.6,
+     "total_r": -1104.5,
+     "max_dd_r": 1108.4,
+     "lose_streak": 15,
+     "per_day": 3.78
+    },
+    "dev": {
+     "n": 1835,
+     "wr": 40.1,
+     "exp": -0.258,
+     "pf": 0.66,
+     "total_r": -473.0,
+     "max_dd_r": 479.0,
+     "lose_streak": 15,
+     "per_day": 3.35
+    },
+    "holdout": {
+     "n": 1606,
+     "wr": 40.3,
+     "exp": -0.393,
+     "pf": 0.53,
+     "total_r": -631.5,
+     "max_dd_r": 641.3,
+     "lose_streak": 14,
+     "per_day": 4.41
+    },
+    "pass": false,
+    "by_session": {
+     "ASIA": {
+      "n": 487,
+      "wr": 40.0,
+      "exp": -0.357,
+      "pf": 0.56,
+      "total_r": -173.7,
+      "max_dd_r": 174.7,
+      "lose_streak": 11,
+      "per_day": 1.63
+     },
+     "NY": {
+      "n": 2076,
+      "wr": 39.9,
+      "exp": -0.317,
+      "pf": 0.6,
+      "total_r": -657.5,
+      "max_dd_r": 659.9,
+      "lose_streak": 14,
+      "per_day": 2.75
+     },
+     "PM": {
+      "n": 878,
+      "wr": 40.9,
+      "exp": -0.311,
+      "pf": 0.61,
+      "total_r": -273.3,
+      "max_dd_r": 275.0,
+      "lose_streak": 14,
+      "per_day": 1.86
+     }
+    },
+    "by_kind": {
+     "bos": {
+      "n": 1128,
+      "wr": 39.7,
+      "exp": -0.352,
+      "pf": 0.57,
+      "total_r": -397.3,
+      "max_dd_r": 403.9,
+      "lose_streak": 9,
+      "per_day": 1.98
+     },
+     "continuation": {
+      "n": 413,
+      "wr": 41.6,
+      "exp": -0.19,
+      "pf": 0.74,
+      "total_r": -78.6,
+      "max_dd_r": 82.1,
+      "lose_streak": 8,
+      "per_day": 1.19
+     },
+     "displacement": {
+      "n": 1900,
+      "wr": 40.2,
+      "exp": -0.331,
+      "pf": 0.59,
+      "total_r": -628.6,
+      "max_dd_r": 631.8,
+      "lose_streak": 12,
+      "per_day": 2.5
+     }
+    }
+   },
+   "eval_no_bias": {
+    "all": {
+     "n": 3994,
+     "wr": 39.5,
+     "exp": -0.319,
+     "pf": 0.6,
+     "total_r": -1274.0,
+     "max_dd_r": 1272.8,
+     "lose_streak": 20,
+     "per_day": 3.87
+    },
+    "dev": {
+     "n": 2200,
+     "wr": 39.8,
+     "exp": -0.249,
+     "pf": 0.67,
+     "total_r": -548.5,
+     "max_dd_r": 552.4,
+     "lose_streak": 20,
+     "per_day": 3.43
+    },
+    "holdout": {
+     "n": 1794,
+     "wr": 39.0,
+     "exp": -0.404,
+     "pf": 0.52,
+     "total_r": -725.5,
+     "max_dd_r": 732.8,
+     "lose_streak": 15,
+     "per_day": 4.59
+    },
+    "pass": false,
+    "by_session": {
+     "ASIA": {
+      "n": 782,
+      "wr": 37.5,
+      "exp": -0.363,
+      "pf": 0.55,
+      "total_r": -283.9,
+      "max_dd_r": 286.7,
+      "lose_streak": 27,
+      "per_day": 1.42
+     },
+     "NY": {
+      "n": 2127,
+      "wr": 39.4,
+      "exp": -0.315,
+      "pf": 0.6,
+      "total_r": -670.2,
+      "max_dd_r": 669.1,
+      "lose_streak": 14,
+      "per_day": 2.63
+     },
+     "PM": {
+      "n": 1085,
+      "wr": 41.0,
+      "exp": -0.295,
+      "pf": 0.62,
+      "total_r": -319.9,
+      "max_dd_r": 321.4,
+      "lose_streak": 14,
+      "per_day": 1.81
+     }
+    },
+    "by_kind": {
+     "bos": {
+      "n": 972,
+      "wr": 38.8,
+      "exp": -0.379,
+      "pf": 0.54,
+      "total_r": -368.1,
+      "max_dd_r": 373.0,
+      "lose_streak": 9,
+      "per_day": 1.8
+     },
+     "continuation": {
+      "n": 1273,
+      "wr": 38.7,
+      "exp": -0.262,
+      "pf": 0.65,
+      "total_r": -333.2,
+      "max_dd_r": 335.3,
+      "lose_streak": 13,
+      "per_day": 1.51
+     },
+     "displacement": {
+      "n": 1749,
+      "wr": 40.4,
+      "exp": -0.327,
+      "pf": 0.59,
+      "total_r": -572.7,
+      "max_dd_r": 572.6,
+      "lose_streak": 10,
+      "per_day": 2.38
+     }
+    }
+   },
+   "eval_reversion_only": {
+    "all": {
+     "n": 2969,
+     "wr": 39.3,
+     "exp": -0.355,
+     "pf": 0.56,
+     "total_r": -1055.0,
+     "max_dd_r": 1053.8,
+     "lose_streak": 13,
+     "per_day": 3.48
+    },
+    "dev": {
+     "n": 1548,
+     "wr": 39.3,
+     "exp": -0.284,
+     "pf": 0.63,
+     "total_r": -440.3,
+     "max_dd_r": 440.0,
+     "lose_streak": 13,
+     "per_day": 3.08
+    },
+    "holdout": {
+     "n": 1421,
+     "wr": 39.3,
+     "exp": -0.433,
+     "pf": 0.5,
+     "total_r": -614.7,
+     "max_dd_r": 619.6,
+     "lose_streak": 11,
+     "per_day": 4.05
+    },
+    "pass": false,
+    "by_session": {
+     "ASIA": {
+      "n": 383,
+      "wr": 40.5,
+      "exp": -0.374,
+      "pf": 0.55,
+      "total_r": -143.4,
+      "max_dd_r": 145.6,
+      "lose_streak": 8,
+      "per_day": 1.81
+     },
+     "NY": {
+      "n": 1842,
+      "wr": 39.3,
+      "exp": -0.342,
+      "pf": 0.58,
+      "total_r": -629.3,
+      "max_dd_r": 628.2,
+      "lose_streak": 13,
+      "per_day": 2.57
+     },
+     "PM": {
+      "n": 744,
+      "wr": 38.8,
+      "exp": -0.379,
+      "pf": 0.54,
+      "total_r": -282.3,
+      "max_dd_r": 285.0,
+      "lose_streak": 14,
+      "per_day": 1.89
+     }
+    },
+    "by_kind": {
+     "bos": {
+      "n": 1068,
+      "wr": 38.4,
+      "exp": -0.386,
+      "pf": 0.54,
+      "total_r": -412.6,
+      "max_dd_r": 417.5,
+      "lose_streak": 9,
+      "per_day": 1.9
+     },
+     "displacement": {
+      "n": 1901,
+      "wr": 39.8,
+      "exp": -0.338,
+      "pf": 0.58,
+      "total_r": -642.3,
+      "max_dd_r": 642.2,
+      "lose_streak": 14,
+      "per_day": 2.48
+     }
+    }
+   },
+   "live_reversion_only": {
+    "all": {
+     "n": 2505,
+     "wr": 31.7,
+     "exp": -0.358,
+     "pf": 0.61,
+     "total_r": -896.6,
+     "max_dd_r": 897.4,
+     "lose_streak": 18,
+     "per_day": 2.74
+    },
+    "dev": {
+     "n": 1335,
+     "wr": 31.8,
+     "exp": -0.306,
+     "pf": 0.64,
+     "total_r": -408.9,
+     "max_dd_r": 409.7,
+     "lose_streak": 18,
+     "per_day": 2.47
+    },
+    "holdout": {
+     "n": 1170,
+     "wr": 31.6,
+     "exp": -0.417,
+     "pf": 0.57,
+     "total_r": -487.7,
+     "max_dd_r": 493.0,
+     "lose_streak": 16,
+     "per_day": 3.15
+    },
+    "pass": false,
+    "by_session": {
+     "ASIA": {
+      "n": 406,
+      "wr": 38.2,
+      "exp": -0.341,
+      "pf": 0.6,
+      "total_r": -138.6,
+      "max_dd_r": 152.9,
+      "lose_streak": 13,
+      "per_day": 1.41
+     },
+     "NY": {
+      "n": 1406,
+      "wr": 29.2,
+      "exp": -0.333,
+      "pf": 0.64,
+      "total_r": -467.6,
+      "max_dd_r": 469.3,
+      "lose_streak": 16,
+      "per_day": 1.89
+     },
+     "PM": {
+      "n": 693,
+      "wr": 32.9,
+      "exp": -0.419,
+      "pf": 0.53,
+      "total_r": -290.4,
+      "max_dd_r": 293.8,
+      "lose_streak": 18,
+      "per_day": 1.48
+     }
+    },
+    "by_kind": {
+     "bos": {
+      "n": 2505,
+      "wr": 31.7,
+      "exp": -0.358,
+      "pf": 0.61,
+      "total_r": -896.6,
+      "max_dd_r": 897.4,
+      "lose_streak": 18,
+      "per_day": 2.74
+     }
+    }
+   },
+   "eval_pm_to_930": {
+    "all": {
+     "n": 4178,
+     "wr": 39.9,
+     "exp": -0.322,
+     "pf": 0.59,
+     "total_r": -1346.0,
+     "max_dd_r": 1344.8,
+     "lose_streak": 15,
+     "per_day": 4.33
+    },
+    "dev": {
+     "n": 2228,
+     "wr": 38.9,
+     "exp": -0.284,
+     "pf": 0.63,
+     "total_r": -632.1,
+     "max_dd_r": 630.9,
+     "lose_streak": 15,
+     "per_day": 3.87
+    },
+    "holdout": {
+     "n": 1950,
+     "wr": 41.1,
+     "exp": -0.366,
+     "pf": 0.56,
+     "total_r": -713.8,
+     "max_dd_r": 728.2,
+     "lose_streak": 10,
+     "per_day": 5.03
+    },
+    "pass": false,
+    "by_session": {
+     "ASIA": {
+      "n": 487,
+      "wr": 40.0,
+      "exp": -0.357,
+      "pf": 0.56,
+      "total_r": -173.7,
+      "max_dd_r": 174.7,
+      "lose_streak": 11,
+      "per_day": 1.63
+     },
+     "NY": {
+      "n": 1947,
+      "wr": 39.3,
+      "exp": -0.33,
+      "pf": 0.59,
+      "total_r": -643.2,
+      "max_dd_r": 642.1,
+      "lose_streak": 14,
+      "per_day": 2.6
+     },
+     "PM": {
+      "n": 1744,
+      "wr": 40.6,
+      "exp": -0.303,
+      "pf": 0.61,
+      "total_r": -529.1,
+      "max_dd_r": 527.9,
+      "lose_streak": 12,
+      "per_day": 2.21
+     }
+    },
+    "by_kind": {
+     "bos": {
+      "n": 1538,
+      "wr": 39.1,
+      "exp": -0.357,
+      "pf": 0.56,
+      "total_r": -549.4,
+      "max_dd_r": 550.1,
+      "lose_streak": 11,
+      "per_day": 2.15
+     },
+     "continuation": {
+      "n": 413,
+      "wr": 41.6,
+      "exp": -0.19,
+      "pf": 0.74,
+      "total_r": -78.6,
+      "max_dd_r": 82.1,
+      "lose_streak": 8,
+      "per_day": 1.19
+     },
+     "displacement": {
+      "n": 2227,
+      "wr": 40.2,
+      "exp": -0.322,
+      "pf": 0.59,
+      "total_r": -717.9,
+      "max_dd_r": 716.7,
+      "lose_streak": 14,
+      "per_day": 2.68
+     }
+    }
+   },
+   "eval_with_london": {
+    "all": {
+     "n": 4710,
+     "wr": 40.4,
+     "exp": -0.316,
+     "pf": 0.6,
+     "total_r": -1490.2,
+     "max_dd_r": 1489.0,
+     "lose_streak": 16,
+     "per_day": 4.76
+    },
+    "dev": {
+     "n": 2525,
+     "wr": 40.4,
+     "exp": -0.25,
+     "pf": 0.67,
+     "total_r": -630.2,
+     "max_dd_r": 629.0,
+     "lose_streak": 15,
+     "per_day": 4.14
+    },
+    "holdout": {
+     "n": 2185,
+     "wr": 40.3,
+     "exp": -0.394,
+     "pf": 0.53,
+     "total_r": -860.0,
+     "max_dd_r": 869.2,
+     "lose_streak": 16,
+     "per_day": 5.75
+    },
+    "pass": false,
+    "by_session": {
+     "ASIA": {
+      "n": 487,
+      "wr": 40.0,
+      "exp": -0.357,
+      "pf": 0.56,
+      "total_r": -173.7,
+      "max_dd_r": 174.7,
+      "lose_streak": 11,
+      "per_day": 1.63
+     },
+     "LONDON": {
+      "n": 1398,
+      "wr": 41.6,
+      "exp": -0.286,
+      "pf": 0.63,
+      "total_r": -400.0,
+      "max_dd_r": 402.9,
+      "lose_streak": 15,
+      "per_day": 2.07
+     },
+     "NY": {
+      "n": 1947,
+      "wr": 39.3,
+      "exp": -0.33,
+      "pf": 0.59,
+      "total_r": -643.2,
+      "max_dd_r": 642.1,
+      "lose_streak": 14,
+      "per_day": 2.6
+     },
+     "PM": {
+      "n": 878,
+      "wr": 40.9,
+      "exp": -0.311,
+      "pf": 0.61,
+      "total_r": -273.3,
+      "max_dd_r": 275.0,
+      "lose_streak": 14,
+      "per_day": 1.86
+     }
+    },
+    "by_kind": {
+     "bos": {
+      "n": 1507,
+      "wr": 40.1,
+      "exp": -0.343,
+      "pf": 0.58,
+      "total_r": -517.3,
+      "max_dd_r": 526.1,
+      "lose_streak": 10,
+      "per_day": 2.24
+     },
+     "continuation": {
+      "n": 548,
+      "wr": 41.1,
+      "exp": -0.206,
+      "pf": 0.72,
+      "total_r": -112.7,
+      "max_dd_r": 114.4,
+      "lose_streak": 9,
+      "per_day": 1.24
+     },
+     "displacement": {
+      "n": 2655,
+      "wr": 40.3,
+      "exp": -0.324,
+      "pf": 0.59,
+      "total_r": -860.2,
+      "max_dd_r": 859.0,
+      "lose_streak": 14,
+      "per_day": 3.04
+     }
+    }
+   },
+   "eval_NY_only": {
+    "all": {
+     "n": 1947,
+     "wr": 39.3,
+     "exp": -0.33,
+     "pf": 0.59,
+     "total_r": -643.2,
+     "max_dd_r": 642.1,
+     "lose_streak": 14,
+     "per_day": 2.6
+    },
+    "dev": {
+     "n": 1090,
+     "wr": 38.4,
+     "exp": -0.288,
+     "pf": 0.63,
+     "total_r": -314.4,
+     "max_dd_r": 315.0,
+     "lose_streak": 14,
+     "per_day": 2.42
+    },
+    "holdout": {
+     "n": 857,
+     "wr": 40.5,
+     "exp": -0.384,
+     "pf": 0.54,
+     "total_r": -328.8,
+     "max_dd_r": 334.9,
+     "lose_streak": 12,
+     "per_day": 2.88
+    },
+    "pass": false,
+    "by_session": {
+     "NY": {
+      "n": 1947,
+      "wr": 39.3,
+      "exp": -0.33,
+      "pf": 0.59,
+      "total_r": -643.2,
+      "max_dd_r": 642.1,
+      "lose_streak": 14,
+      "per_day": 2.6
+     }
+    },
+    "by_kind": {
+     "bos": {
+      "n": 640,
+      "wr": 37.8,
+      "exp": -0.387,
+      "pf": 0.54,
+      "total_r": -247.8,
+      "max_dd_r": 251.1,
+      "lose_streak": 11,
+      "per_day": 1.54
+     },
+     "continuation": {
+      "n": 159,
+      "wr": 38.4,
+      "exp": -0.235,
+      "pf": 0.68,
+      "total_r": -37.4,
+      "max_dd_r": 42.1,
+      "lose_streak": 11,
+      "per_day": 1.0
+     },
+     "displacement": {
+      "n": 1148,
+      "wr": 40.3,
+      "exp": -0.312,
+      "pf": 0.61,
+      "total_r": -358.0,
+      "max_dd_r": 357.7,
+      "lose_streak": 15,
+      "per_day": 1.84
+     }
+    }
+   },
+   "control_dead_time": {
+    "all": {
+     "n": 1037,
+     "wr": 39.9,
+     "exp": -0.342,
+     "pf": 0.58,
+     "total_r": -354.3,
+     "max_dd_r": 355.6,
+     "lose_streak": 16,
+     "per_day": 1.91
+    },
+    "dev": {
+     "n": 513,
+     "wr": 40.5,
+     "exp": -0.263,
+     "pf": 0.65,
+     "total_r": -134.8,
+     "max_dd_r": 137.8,
+     "lose_streak": 16,
+     "per_day": 1.72
+    },
+    "holdout": {
+     "n": 524,
+     "wr": 39.3,
+     "exp": -0.419,
+     "pf": 0.51,
+     "total_r": -219.5,
+     "max_dd_r": 221.6,
+     "lose_streak": 9,
+     "per_day": 2.13
+    },
+    "pass": false,
+    "by_session": {
+     "DEAD": {
+      "n": 1037,
+      "wr": 39.9,
+      "exp": -0.342,
+      "pf": 0.58,
+      "total_r": -354.3,
+      "max_dd_r": 355.6,
+      "lose_streak": 16,
+      "per_day": 1.91
+     }
+    },
+    "by_kind": {
+     "bos": {
+      "n": 314,
+      "wr": 42.4,
+      "exp": -0.292,
+      "pf": 0.63,
+      "total_r": -91.6,
+      "max_dd_r": 94.0,
+      "lose_streak": 12,
+      "per_day": 1.34
+     },
+     "continuation": {
+      "n": 124,
+      "wr": 36.3,
+      "exp": -0.362,
+      "pf": 0.56,
+      "total_r": -44.9,
+      "max_dd_r": 47.0,
+      "lose_streak": 11,
+      "per_day": 1.0
+     },
+     "displacement": {
+      "n": 599,
+      "wr": 39.4,
+      "exp": -0.364,
+      "pf": 0.56,
+      "total_r": -217.8,
+      "max_dd_r": 222.2,
+      "lose_streak": 10,
+      "per_day": 1.55
+     }
+    }
+   }
+  },
+  "GBPUSD": {
+   "eval_book": {
+    "all": {
+     "n": 3179,
+     "wr": 40.5,
+     "exp": -0.325,
+     "pf": 0.59,
+     "total_r": -1032.4,
+     "max_dd_r": 1032.8,
+     "lose_streak": 12,
+     "per_day": 3.56
+    },
+    "dev": {
+     "n": 1697,
+     "wr": 40.0,
+     "exp": -0.277,
+     "pf": 0.64,
+     "total_r": -469.3,
+     "max_dd_r": 469.7,
+     "lose_streak": 12,
+     "per_day": 3.15
+    },
+    "holdout": {
+     "n": 1482,
+     "wr": 41.0,
+     "exp": -0.38,
+     "pf": 0.54,
+     "total_r": -563.2,
+     "max_dd_r": 566.5,
+     "lose_streak": 12,
+     "per_day": 4.16
+    },
+    "pass": false,
+    "by_session": {
+     "ASIA": {
+      "n": 432,
+      "wr": 39.1,
+      "exp": -0.37,
+      "pf": 0.55,
+      "total_r": -159.8,
+      "max_dd_r": 163.3,
+      "lose_streak": 12,
+      "per_day": 1.47
+     },
+     "NY": {
+      "n": 1891,
+      "wr": 40.6,
+      "exp": -0.311,
+      "pf": 0.61,
+      "total_r": -588.6,
+      "max_dd_r": 589.0,
+      "lose_streak": 11,
+      "per_day": 2.56
+     },
+     "PM": {
+      "n": 856,
+      "wr": 40.9,
+      "exp": -0.332,
+      "pf": 0.59,
+      "total_r": -284.0,
+      "max_dd_r": 283.0,
+      "lose_streak": 11,
+      "per_day": 1.83
+     }
+    },
+    "by_kind": {
+     "bos": {
+      "n": 953,
+      "wr": 40.9,
+      "exp": -0.34,
+      "pf": 0.58,
+      "total_r": -323.9,
+      "max_dd_r": 326.0,
+      "lose_streak": 12,
+      "per_day": 1.85
+     },
+     "continuation": {
+      "n": 392,
+      "wr": 39.0,
+      "exp": -0.26,
+      "pf": 0.65,
+      "total_r": -101.8,
+      "max_dd_r": 102.2,
+      "lose_streak": 8,
+      "per_day": 1.12
+     },
+     "displacement": {
+      "n": 1834,
+      "wr": 40.5,
+      "exp": -0.331,
+      "pf": 0.59,
+      "total_r": -606.8,
+      "max_dd_r": 607.1,
+      "lose_streak": 14,
+      "per_day": 2.44
+     }
+    }
+   },
+   "live_book": {
+    "all": {
+     "n": 2727,
+     "wr": 33.3,
+     "exp": -0.322,
+     "pf": 0.64,
+     "total_r": -878.4,
+     "max_dd_r": 884.2,
+     "lose_streak": 15,
+     "per_day": 2.89
+    },
+    "dev": {
+     "n": 1536,
+     "wr": 34.0,
+     "exp": -0.27,
+     "pf": 0.68,
+     "total_r": -414.1,
+     "max_dd_r": 415.1,
+     "lose_streak": 15,
+     "per_day": 2.68
+    },
+    "holdout": {
+     "n": 1191,
+     "wr": 32.3,
+     "exp": -0.39,
+     "pf": 0.59,
+     "total_r": -464.3,
+     "max_dd_r": 470.1,
+     "lose_streak": 15,
+     "per_day": 3.23
+    },
+    "pass": false,
+    "by_session": {
+     "ASIA": {
+      "n": 469,
+      "wr": 36.5,
+      "exp": -0.382,
+      "pf": 0.55,
+      "total_r": -179.0,
+      "max_dd_r": 181.9,
+      "lose_streak": 12,
+      "per_day": 1.3
+     },
+     "NY": {
+      "n": 1447,
+      "wr": 30.8,
+      "exp": -0.293,
+      "pf": 0.68,
+      "total_r": -424.3,
+      "max_dd_r": 430.0,
+      "lose_streak": 14,
+      "per_day": 1.9
+     },
+     "PM": {
+      "n": 811,
+      "wr": 36.0,
+      "exp": -0.339,
+      "pf": 0.61,
+      "total_r": -275.1,
+      "max_dd_r": 274.7,
+      "lose_streak": 11,
+      "per_day": 1.48
+     }
+    },
+    "by_kind": {
+     "bos": {
+      "n": 2335,
+      "wr": 32.3,
+      "exp": -0.333,
+      "pf": 0.63,
+      "total_r": -776.6,
+      "max_dd_r": 782.4,
+      "lose_streak": 22,
+      "per_day": 2.65
+     },
+     "continuation": {
+      "n": 392,
+      "wr": 39.0,
+      "exp": -0.26,
+      "pf": 0.65,
+      "total_r": -101.8,
+      "max_dd_r": 102.2,
+      "lose_streak": 8,
+      "per_day": 1.12
+     }
+    }
+   },
+   "eval_news": {
+    "all": {
+     "n": 3272,
+     "wr": 40.7,
+     "exp": -0.319,
+     "pf": 0.6,
+     "total_r": -1042.6,
+     "max_dd_r": 1048.2,
+     "lose_streak": 13,
+     "per_day": 3.64
+    },
+    "dev": {
+     "n": 1778,
+     "wr": 40.6,
+     "exp": -0.265,
+     "pf": 0.65,
+     "total_r": -470.4,
+     "max_dd_r": 476.9,
+     "lose_streak": 13,
+     "per_day": 3.28
+    },
+    "holdout": {
+     "n": 1494,
+     "wr": 40.8,
+     "exp": -0.383,
+     "pf": 0.54,
+     "total_r": -572.1,
+     "max_dd_r": 574.7,
+     "lose_streak": 12,
+     "per_day": 4.2
+    },
+    "pass": false,
+    "by_session": {
+     "ASIA": {
+      "n": 432,
+      "wr": 39.1,
+      "exp": -0.37,
+      "pf": 0.55,
+      "total_r": -159.8,
+      "max_dd_r": 163.3,
+      "lose_streak": 12,
+      "per_day": 1.47
+     },
+     "NY": {
+      "n": 1984,
+      "wr": 40.9,
+      "exp": -0.302,
+      "pf": 0.62,
+      "total_r": -598.7,
+      "max_dd_r": 603.7,
+      "lose_streak": 11,
+      "per_day": 2.66
+     },
+     "PM": {
+      "n": 856,
+      "wr": 40.9,
+      "exp": -0.332,
+      "pf": 0.59,
+      "total_r": -284.0,
+      "max_dd_r": 283.0,
+      "lose_streak": 11,
+      "per_day": 1.83
+     }
+    },
+    "by_kind": {
+     "bos": {
+      "n": 1040,
+      "wr": 41.1,
+      "exp": -0.334,
+      "pf": 0.58,
+      "total_r": -347.9,
+      "max_dd_r": 355.6,
+      "lose_streak": 12,
+      "per_day": 1.95
+     },
+     "continuation": {
+      "n": 392,
+      "wr": 39.0,
+      "exp": -0.26,
+      "pf": 0.65,
+      "total_r": -101.8,
+      "max_dd_r": 102.2,
+      "lose_streak": 8,
+      "per_day": 1.12
+     },
+     "displacement": {
+      "n": 1840,
+      "wr": 40.8,
+      "exp": -0.322,
+      "pf": 0.6,
+      "total_r": -592.9,
+      "max_dd_r": 593.8,
+      "lose_streak": 14,
+      "per_day": 2.43
+     }
+    }
+   },
+   "eval_no_bias": {
+    "all": {
+     "n": 3903,
+     "wr": 39.6,
+     "exp": -0.324,
+     "pf": 0.59,
+     "total_r": -1266.0,
+     "max_dd_r": 1266.3,
+     "lose_streak": 13,
+     "per_day": 3.84
+    },
+    "dev": {
+     "n": 2167,
+     "wr": 39.1,
+     "exp": -0.28,
+     "pf": 0.63,
+     "total_r": -607.6,
+     "max_dd_r": 607.9,
+     "lose_streak": 13,
+     "per_day": 3.42
+    },
+    "holdout": {
+     "n": 1736,
+     "wr": 40.2,
+     "exp": -0.379,
+     "pf": 0.54,
+     "total_r": -658.5,
+     "max_dd_r": 661.7,
+     "lose_streak": 10,
+     "per_day": 4.53
+    },
+    "pass": false,
+    "by_session": {
+     "ASIA": {
+      "n": 722,
+      "wr": 36.3,
+      "exp": -0.39,
+      "pf": 0.53,
+      "total_r": -281.7,
+      "max_dd_r": 287.1,
+      "lose_streak": 14,
+      "per_day": 1.33
+     },
+     "NY": {
+      "n": 2080,
+      "wr": 40.3,
+      "exp": -0.302,
+      "pf": 0.62,
+      "total_r": -628.5,
+      "max_dd_r": 628.8,
+      "lose_streak": 15,
+      "per_day": 2.59
+     },
+     "PM": {
+      "n": 1101,
+      "wr": 40.4,
+      "exp": -0.323,
+      "pf": 0.59,
+      "total_r": -355.8,
+      "max_dd_r": 354.6,
+      "lose_streak": 10,
+      "per_day": 1.77
+     }
+    },
+    "by_kind": {
+     "bos": {
+      "n": 894,
+      "wr": 41.4,
+      "exp": -0.329,
+      "pf": 0.59,
+      "total_r": -294.3,
+      "max_dd_r": 296.4,
+      "lose_streak": 12,
+      "per_day": 1.83
+     },
+     "continuation": {
+      "n": 1274,
+      "wr": 37.0,
+      "exp": -0.312,
+      "pf": 0.6,
+      "total_r": -397.7,
+      "max_dd_r": 399.4,
+      "lose_streak": 12,
+      "per_day": 1.51
+     },
+     "displacement": {
+      "n": 1735,
+      "wr": 40.6,
+      "exp": -0.331,
+      "pf": 0.59,
+      "total_r": -574.0,
+      "max_dd_r": 574.3,
+      "lose_streak": 14,
+      "per_day": 2.39
+     }
+    }
+   },
+   "eval_reversion_only": {
+    "all": {
+     "n": 2863,
+     "wr": 40.8,
+     "exp": -0.328,
+     "pf": 0.59,
+     "total_r": -940.3,
+     "max_dd_r": 940.7,
+     "lose_streak": 12,
+     "per_day": 3.44
+    },
+    "dev": {
+     "n": 1485,
+     "wr": 40.1,
+     "exp": -0.286,
+     "pf": 0.63,
+     "total_r": -425.4,
+     "max_dd_r": 427.0,
+     "lose_streak": 11,
+     "per_day": 3.0
+    },
+    "holdout": {
+     "n": 1378,
+     "wr": 41.7,
+     "exp": -0.374,
+     "pf": 0.55,
+     "total_r": -514.9,
+     "max_dd_r": 519.6,
+     "lose_streak": 12,
+     "per_day": 4.09
+    },
+    "pass": false,
+    "by_session": {
+     "ASIA": {
+      "n": 324,
+      "wr": 42.6,
+      "exp": -0.33,
+      "pf": 0.59,
+      "total_r": -107.1,
+      "max_dd_r": 112.3,
+      "lose_streak": 8,
+      "per_day": 1.75
+     },
+     "NY": {
+      "n": 1787,
+      "wr": 40.7,
+      "exp": -0.315,
+      "pf": 0.6,
+      "total_r": -562.7,
+      "max_dd_r": 563.1,
+      "lose_streak": 11,
+      "per_day": 2.52
+     },
+     "PM": {
+      "n": 752,
+      "wr": 40.3,
+      "exp": -0.36,
+      "pf": 0.56,
+      "total_r": -270.6,
+      "max_dd_r": 270.7,
+      "lose_streak": 11,
+      "per_day": 1.85
+     }
+    },
+    "by_kind": {
+     "bos": {
+      "n": 980,
+      "wr": 41.2,
+      "exp": -0.331,
+      "pf": 0.59,
+      "total_r": -324.7,
+      "max_dd_r": 326.8,
+      "lose_streak": 12,
+      "per_day": 1.87
+     },
+     "displacement": {
+      "n": 1883,
+      "wr": 40.6,
+      "exp": -0.327,
+      "pf": 0.59,
+      "total_r": -615.6,
+      "max_dd_r": 615.9,
+      "lose_streak": 14,
+      "per_day": 2.46
+     }
+    }
+   },
+   "live_reversion_only": {
+    "all": {
+     "n": 2398,
+     "wr": 32.6,
+     "exp": -0.322,
+     "pf": 0.64,
+     "total_r": -772.4,
+     "max_dd_r": 778.2,
+     "lose_streak": 22,
+     "per_day": 2.68
+    },
+    "dev": {
+     "n": 1320,
+     "wr": 33.2,
+     "exp": -0.274,
+     "pf": 0.68,
+     "total_r": -361.6,
+     "max_dd_r": 362.8,
+     "lose_streak": 22,
+     "per_day": 2.44
+    },
+    "holdout": {
+     "n": 1078,
+     "wr": 31.9,
+     "exp": -0.381,
+     "pf": 0.6,
+     "total_r": -410.8,
+     "max_dd_r": 423.2,
+     "lose_streak": 16,
+     "per_day": 3.06
+    },
+    "pass": false,
+    "by_session": {
+     "ASIA": {
+      "n": 365,
+      "wr": 39.2,
+      "exp": -0.331,
+      "pf": 0.61,
+      "total_r": -120.8,
+      "max_dd_r": 127.3,
+      "lose_streak": 12,
+      "per_day": 1.4
+     },
+     "NY": {
+      "n": 1325,
+      "wr": 29.8,
+      "exp": -0.292,
+      "pf": 0.69,
+      "total_r": -386.4,
+      "max_dd_r": 392.2,
+      "lose_streak": 16,
+      "per_day": 1.82
+     },
+     "PM": {
+      "n": 708,
+      "wr": 34.5,
+      "exp": -0.375,
+      "pf": 0.58,
+      "total_r": -265.2,
+      "max_dd_r": 266.0,
+      "lose_streak": 11,
+      "per_day": 1.44
+     }
+    },
+    "by_kind": {
+     "bos": {
+      "n": 2398,
+      "wr": 32.6,
+      "exp": -0.322,
+      "pf": 0.64,
+      "total_r": -772.4,
+      "max_dd_r": 778.2,
+      "lose_streak": 22,
+      "per_day": 2.68
+     }
+    }
+   },
+   "eval_pm_to_930": {
+    "all": {
+     "n": 4101,
+     "wr": 40.3,
+     "exp": -0.324,
+     "pf": 0.59,
+     "total_r": -1330.0,
+     "max_dd_r": 1331.4,
+     "lose_streak": 13,
+     "per_day": 4.31
+    },
+    "dev": {
+     "n": 2219,
+     "wr": 40.1,
+     "exp": -0.272,
+     "pf": 0.64,
+     "total_r": -603.2,
+     "max_dd_r": 604.5,
+     "lose_streak": 12,
+     "per_day": 3.85
+    },
+    "holdout": {
+     "n": 1882,
+     "wr": 40.5,
+     "exp": -0.386,
+     "pf": 0.54,
+     "total_r": -726.8,
+     "max_dd_r": 729.6,
+     "lose_streak": 13,
+     "per_day": 5.01
+    },
+    "pass": false,
+    "by_session": {
+     "ASIA": {
+      "n": 432,
+      "wr": 39.1,
+      "exp": -0.37,
+      "pf": 0.55,
+      "total_r": -159.8,
+      "max_dd_r": 163.3,
+      "lose_streak": 12,
+      "per_day": 1.47
+     },
+     "NY": {
+      "n": 1891,
+      "wr": 40.6,
+      "exp": -0.311,
+      "pf": 0.61,
+      "total_r": -588.6,
+      "max_dd_r": 589.0,
+      "lose_streak": 11,
+      "per_day": 2.56
+     },
+     "PM": {
+      "n": 1778,
+      "wr": 40.3,
+      "exp": -0.327,
+      "pf": 0.59,
+      "total_r": -581.6,
+      "max_dd_r": 584.5,
+      "lose_streak": 12,
+      "per_day": 2.26
+     }
+    },
+    "by_kind": {
+     "bos": {
+      "n": 1462,
+      "wr": 39.3,
+      "exp": -0.369,
+      "pf": 0.55,
+      "total_r": -539.4,
+      "max_dd_r": 540.8,
+      "lose_streak": 13,
+      "per_day": 2.19
+     },
+     "continuation": {
+      "n": 392,
+      "wr": 39.0,
+      "exp": -0.26,
+      "pf": 0.65,
+      "total_r": -101.8,
+      "max_dd_r": 102.2,
+      "lose_streak": 8,
+      "per_day": 1.12
+     },
+     "displacement": {
+      "n": 2247,
+      "wr": 41.1,
+      "exp": -0.307,
+      "pf": 0.61,
+      "total_r": -688.8,
+      "max_dd_r": 692.0,
+      "lose_streak": 14,
+      "per_day": 2.72
+     }
+    }
+   },
+   "eval_with_london": {
+    "all": {
+     "n": 4654,
+     "wr": 40.5,
+     "exp": -0.321,
+     "pf": 0.6,
+     "total_r": -1492.6,
+     "max_dd_r": 1491.5,
+     "lose_streak": 15,
+     "per_day": 4.68
+    },
+    "dev": {
+     "n": 2509,
+     "wr": 39.7,
+     "exp": -0.283,
+     "pf": 0.63,
+     "total_r": -709.1,
+     "max_dd_r": 711.4,
+     "lose_streak": 15,
+     "per_day": 4.09
+    },
+    "holdout": {
+     "n": 2145,
+     "wr": 41.5,
+     "exp": -0.365,
+     "pf": 0.56,
+     "total_r": -783.6,
+     "max_dd_r": 785.1,
+     "lose_streak": 11,
+     "per_day": 5.64
+    },
+    "pass": false,
+    "by_session": {
+     "ASIA": {
+      "n": 432,
+      "wr": 39.1,
+      "exp": -0.37,
+      "pf": 0.55,
+      "total_r": -159.8,
+      "max_dd_r": 163.3,
+      "lose_streak": 12,
+      "per_day": 1.47
+     },
+     "LONDON": {
+      "n": 1475,
+      "wr": 40.7,
+      "exp": -0.312,
+      "pf": 0.61,
+      "total_r": -460.2,
+      "max_dd_r": 466.0,
+      "lose_streak": 12,
+      "per_day": 2.07
+     },
+     "NY": {
+      "n": 1891,
+      "wr": 40.6,
+      "exp": -0.311,
+      "pf": 0.61,
+      "total_r": -588.6,
+      "max_dd_r": 589.0,
+      "lose_streak": 11,
+      "per_day": 2.56
+     },
+     "PM": {
+      "n": 856,
+      "wr": 40.9,
+      "exp": -0.332,
+      "pf": 0.59,
+      "total_r": -284.0,
+      "max_dd_r": 283.0,
+      "lose_streak": 11,
+      "per_day": 1.83
+     }
+    },
+    "by_kind": {
+     "bos": {
+      "n": 1417,
+      "wr": 41.4,
+      "exp": -0.324,
+      "pf": 0.59,
+      "total_r": -459.5,
+      "max_dd_r": 461.6,
+      "lose_streak": 17,
+      "per_day": 2.23
+     },
+     "continuation": {
+      "n": 539,
+      "wr": 39.1,
+      "exp": -0.253,
+      "pf": 0.66,
+      "total_r": -136.4,
+      "max_dd_r": 139.5,
+      "lose_streak": 10,
+      "per_day": 1.23
+     },
+     "displacement": {
+      "n": 2698,
+      "wr": 40.4,
+      "exp": -0.332,
+      "pf": 0.59,
+      "total_r": -896.8,
+      "max_dd_r": 895.6,
+      "lose_streak": 15,
+      "per_day": 3.13
+     }
+    }
+   },
+   "eval_NY_only": {
+    "all": {
+     "n": 1891,
+     "wr": 40.6,
+     "exp": -0.311,
+     "pf": 0.61,
+     "total_r": -588.6,
+     "max_dd_r": 589.0,
+     "lose_streak": 11,
+     "per_day": 2.56
+    },
+    "dev": {
+     "n": 1029,
+     "wr": 40.3,
+     "exp": -0.254,
+     "pf": 0.67,
+     "total_r": -261.4,
+     "max_dd_r": 261.5,
+     "lose_streak": 11,
+     "per_day": 2.31
+    },
+    "holdout": {
+     "n": 862,
+     "wr": 40.8,
+     "exp": -0.38,
+     "pf": 0.54,
+     "total_r": -327.2,
+     "max_dd_r": 328.9,
+     "lose_streak": 11,
+     "per_day": 2.94
+    },
+    "pass": false,
+    "by_session": {
+     "NY": {
+      "n": 1891,
+      "wr": 40.6,
+      "exp": -0.311,
+      "pf": 0.61,
+      "total_r": -588.6,
+      "max_dd_r": 589.0,
+      "lose_streak": 11,
+      "per_day": 2.56
+     }
+    },
+    "by_kind": {
+     "bos": {
+      "n": 589,
+      "wr": 41.3,
+      "exp": -0.315,
+      "pf": 0.6,
+      "total_r": -185.5,
+      "max_dd_r": 186.2,
+      "lose_streak": 10,
+      "per_day": 1.49
+     },
+     "continuation": {
+      "n": 153,
+      "wr": 41.2,
+      "exp": -0.173,
+      "pf": 0.76,
+      "total_r": -26.5,
+      "max_dd_r": 29.5,
+      "lose_streak": 7,
+      "per_day": 1.0
+     },
+     "displacement": {
+      "n": 1149,
+      "wr": 40.1,
+      "exp": -0.328,
+      "pf": 0.59,
+      "total_r": -376.7,
+      "max_dd_r": 377.0,
+      "lose_streak": 11,
+      "per_day": 1.85
+     }
+    }
+   },
+   "control_dead_time": {
+    "all": {
+     "n": 998,
+     "wr": 40.4,
+     "exp": -0.348,
+     "pf": 0.57,
+     "total_r": -347.4,
+     "max_dd_r": 348.8,
+     "lose_streak": 12,
+     "per_day": 1.92
+    },
+    "dev": {
+     "n": 499,
+     "wr": 42.3,
+     "exp": -0.253,
+     "pf": 0.67,
+     "total_r": -126.0,
+     "max_dd_r": 132.8,
+     "lose_streak": 6,
+     "per_day": 1.78
+    },
+    "holdout": {
+     "n": 499,
+     "wr": 38.5,
+     "exp": -0.444,
+     "pf": 0.49,
+     "total_r": -221.3,
+     "max_dd_r": 225.1,
+     "lose_streak": 12,
+     "per_day": 2.08
+    },
+    "pass": false,
+    "by_session": {
+     "DEAD": {
+      "n": 998,
+      "wr": 40.4,
+      "exp": -0.348,
+      "pf": 0.57,
+      "total_r": -347.4,
+      "max_dd_r": 348.8,
+      "lose_streak": 12,
+      "per_day": 1.92
+     }
+    },
+    "by_kind": {
+     "bos": {
+      "n": 318,
+      "wr": 44.0,
+      "exp": -0.265,
+      "pf": 0.66,
+      "total_r": -84.1,
+      "max_dd_r": 95.0,
+      "lose_streak": 9,
+      "per_day": 1.32
+     },
+     "continuation": {
+      "n": 99,
+      "wr": 36.4,
+      "exp": -0.337,
+      "pf": 0.58,
+      "total_r": -33.4,
+      "max_dd_r": 34.7,
+      "lose_streak": 6,
+      "per_day": 1.0
+     },
+     "displacement": {
+      "n": 581,
+      "wr": 39.1,
+      "exp": -0.396,
+      "pf": 0.53,
+      "total_r": -229.9,
+      "max_dd_r": 230.9,
+      "lose_streak": 10,
+      "per_day": 1.56
+     }
+    }
+   }
+  },
+  "USDJPY": {
+   "eval_book": {
+    "all": {
+     "n": 3773,
+     "wr": 40.0,
+     "exp": -0.319,
+     "pf": 0.6,
+     "total_r": -1203.9,
+     "max_dd_r": 1203.4,
+     "lose_streak": 19,
+     "per_day": 4.05
+    },
+    "dev": {
+     "n": 1995,
+     "wr": 39.1,
+     "exp": -0.229,
+     "pf": 0.69,
+     "total_r": -457.5,
+     "max_dd_r": 460.4,
+     "lose_streak": 18,
+     "per_day": 3.52
+    },
+    "holdout": {
+     "n": 1778,
+     "wr": 40.9,
+     "exp": -0.42,
+     "pf": 0.51,
+     "total_r": -746.3,
+     "max_dd_r": 751.0,
+     "lose_streak": 19,
+     "per_day": 4.87
+    },
+    "pass": false,
+    "by_session": {
+     "ASIA": {
+      "n": 929,
+      "wr": 40.2,
+      "exp": -0.326,
+      "pf": 0.59,
+      "total_r": -302.6,
+      "max_dd_r": 306.1,
+      "lose_streak": 9,
+      "per_day": 1.96
+     },
+     "NY": {
+      "n": 1950,
+      "wr": 39.7,
+      "exp": -0.309,
+      "pf": 0.6,
+      "total_r": -603.3,
+      "max_dd_r": 605.8,
+      "lose_streak": 16,
+      "per_day": 2.73
+     },
+     "PM": {
+      "n": 894,
+      "wr": 40.5,
+      "exp": -0.333,
+      "pf": 0.59,
+      "total_r": -297.9,
+      "max_dd_r": 312.3,
+      "lose_streak": 8,
+      "per_day": 1.96
+     }
+    },
+    "by_kind": {
+     "bos": {
+      "n": 1304,
+      "wr": 41.0,
+      "exp": -0.328,
+      "pf": 0.59,
+      "total_r": -427.1,
+      "max_dd_r": 426.7,
+      "lose_streak": 16,
+      "per_day": 2.18
+     },
+     "continuation": {
+      "n": 460,
+      "wr": 37.8,
+      "exp": -0.246,
+      "pf": 0.67,
+      "total_r": -113.0,
+      "max_dd_r": 112.8,
+      "lose_streak": 12,
+      "per_day": 1.17
+     },
+     "displacement": {
+      "n": 2009,
+      "wr": 39.9,
+      "exp": -0.33,
+      "pf": 0.59,
+      "total_r": -663.8,
+      "max_dd_r": 666.6,
+      "lose_streak": 13,
+      "per_day": 2.66
+     }
+    }
+   },
+   "live_book": {
+    "all": {
+     "n": 3109,
+     "wr": 31.7,
+     "exp": -0.314,
+     "pf": 0.65,
+     "total_r": -977.5,
+     "max_dd_r": 976.3,
+     "lose_streak": 17,
+     "per_day": 3.25
+    },
+    "dev": {
+     "n": 1715,
+     "wr": 32.9,
+     "exp": -0.204,
+     "pf": 0.75,
+     "total_r": -350.3,
+     "max_dd_r": 356.5,
+     "lose_streak": 17,
+     "per_day": 2.95
+    },
+    "holdout": {
+     "n": 1394,
+     "wr": 30.1,
+     "exp": -0.45,
+     "pf": 0.56,
+     "total_r": -627.2,
+     "max_dd_r": 628.9,
+     "lose_streak": 13,
+     "per_day": 3.73
+    },
+    "pass": false,
+    "by_session": {
+     "ASIA": {
+      "n": 825,
+      "wr": 32.4,
+      "exp": -0.341,
+      "pf": 0.62,
+      "total_r": -281.3,
+      "max_dd_r": 281.7,
+      "lose_streak": 32,
+      "per_day": 1.65
+     },
+     "NY": {
+      "n": 1439,
+      "wr": 28.7,
+      "exp": -0.334,
+      "pf": 0.64,
+      "total_r": -481.3,
+      "max_dd_r": 484.5,
+      "lose_streak": 17,
+      "per_day": 1.93
+     },
+     "PM": {
+      "n": 845,
+      "wr": 36.0,
+      "exp": -0.254,
+      "pf": 0.7,
+      "total_r": -214.9,
+      "max_dd_r": 226.4,
+      "lose_streak": 17,
+      "per_day": 1.58
+     }
+    },
+    "by_kind": {
+     "bos": {
+      "n": 2649,
+      "wr": 30.6,
+      "exp": -0.326,
+      "pf": 0.65,
+      "total_r": -864.5,
+      "max_dd_r": 863.4,
+      "lose_streak": 17,
+      "per_day": 2.99
+     },
+     "continuation": {
+      "n": 460,
+      "wr": 37.8,
+      "exp": -0.246,
+      "pf": 0.67,
+      "total_r": -113.0,
+      "max_dd_r": 112.8,
+      "lose_streak": 12,
+      "per_day": 1.17
+     }
+    }
+   },
+   "eval_news": {
+    "all": {
+     "n": 3873,
+     "wr": 39.9,
+     "exp": -0.321,
+     "pf": 0.6,
+     "total_r": -1242.8,
+     "max_dd_r": 1242.4,
+     "lose_streak": 19,
+     "per_day": 4.12
+    },
+    "dev": {
+     "n": 2064,
+     "wr": 39.3,
+     "exp": -0.226,
+     "pf": 0.69,
+     "total_r": -466.1,
+     "max_dd_r": 468.9,
+     "lose_streak": 18,
+     "per_day": 3.6
+    },
+    "holdout": {
+     "n": 1809,
+     "wr": 40.5,
+     "exp": -0.429,
+     "pf": 0.5,
+     "total_r": -776.8,
+     "max_dd_r": 781.5,
+     "lose_streak": 19,
+     "per_day": 4.94
+    },
+    "pass": false,
+    "by_session": {
+     "ASIA": {
+      "n": 929,
+      "wr": 40.2,
+      "exp": -0.326,
+      "pf": 0.59,
+      "total_r": -302.6,
+      "max_dd_r": 306.1,
+      "lose_streak": 9,
+      "per_day": 1.96
+     },
+     "NY": {
+      "n": 2050,
+      "wr": 39.5,
+      "exp": -0.313,
+      "pf": 0.6,
+      "total_r": -642.3,
+      "max_dd_r": 646.3,
+      "lose_streak": 22,
+      "per_day": 2.81
+     },
+     "PM": {
+      "n": 894,
+      "wr": 40.5,
+      "exp": -0.333,
+      "pf": 0.59,
+      "total_r": -297.9,
+      "max_dd_r": 312.3,
+      "lose_streak": 8,
+      "per_day": 1.96
+     }
+    },
+    "by_kind": {
+     "bos": {
+      "n": 1374,
+      "wr": 41.3,
+      "exp": -0.314,
+      "pf": 0.61,
+      "total_r": -431.3,
+      "max_dd_r": 433.4,
+      "lose_streak": 15,
+      "per_day": 2.26
+     },
+     "continuation": {
+      "n": 460,
+      "wr": 37.8,
+      "exp": -0.246,
+      "pf": 0.67,
+      "total_r": -113.0,
+      "max_dd_r": 112.8,
+      "lose_streak": 12,
+      "per_day": 1.17
+     },
+     "displacement": {
+      "n": 2039,
+      "wr": 39.3,
+      "exp": -0.343,
+      "pf": 0.58,
+      "total_r": -698.6,
+      "max_dd_r": 704.6,
+      "lose_streak": 13,
+      "per_day": 2.67
+     }
+    }
+   },
+   "eval_no_bias": {
+    "all": {
+     "n": 4478,
+     "wr": 40.3,
+     "exp": -0.29,
+     "pf": 0.63,
+     "total_r": -1296.9,
+     "max_dd_r": 1299.0,
+     "lose_streak": 18,
+     "per_day": 4.29
+    },
+    "dev": {
+     "n": 2438,
+     "wr": 39.9,
+     "exp": -0.201,
+     "pf": 0.72,
+     "total_r": -491.2,
+     "max_dd_r": 496.6,
+     "lose_streak": 18,
+     "per_day": 3.79
+    },
+    "holdout": {
+     "n": 2040,
+     "wr": 40.8,
+     "exp": -0.395,
+     "pf": 0.53,
+     "total_r": -805.7,
+     "max_dd_r": 815.1,
+     "lose_streak": 17,
+     "per_day": 5.11
+    },
+    "pass": false,
+    "by_session": {
+     "ASIA": {
+      "n": 1241,
+      "wr": 41.1,
+      "exp": -0.264,
+      "pf": 0.66,
+      "total_r": -327.1,
+      "max_dd_r": 331.8,
+      "lose_streak": 12,
+      "per_day": 1.85
+     },
+     "NY": {
+      "n": 2152,
+      "wr": 40.0,
+      "exp": -0.289,
+      "pf": 0.63,
+      "total_r": -620.9,
+      "max_dd_r": 622.3,
+      "lose_streak": 14,
+      "per_day": 2.68
+     },
+     "PM": {
+      "n": 1085,
+      "wr": 40.0,
+      "exp": -0.322,
+      "pf": 0.6,
+      "total_r": -348.9,
+      "max_dd_r": 359.9,
+      "lose_streak": 9,
+      "per_day": 1.88
+     }
+    },
+    "by_kind": {
+     "bos": {
+      "n": 1247,
+      "wr": 41.1,
+      "exp": -0.323,
+      "pf": 0.6,
+      "total_r": -403.0,
+      "max_dd_r": 402.6,
+      "lose_streak": 15,
+      "per_day": 2.16
+     },
+     "continuation": {
+      "n": 1345,
+      "wr": 39.8,
+      "exp": -0.206,
+      "pf": 0.72,
+      "total_r": -277.1,
+      "max_dd_r": 281.1,
+      "lose_streak": 14,
+      "per_day": 1.54
+     },
+     "displacement": {
+      "n": 1886,
+      "wr": 40.1,
+      "exp": -0.327,
+      "pf": 0.59,
+      "total_r": -616.8,
+      "max_dd_r": 619.6,
+      "lose_streak": 16,
+      "per_day": 2.57
+     }
+    }
+   },
+   "eval_reversion_only": {
+    "all": {
+     "n": 3417,
+     "wr": 40.5,
+     "exp": -0.322,
+     "pf": 0.6,
+     "total_r": -1100.0,
+     "max_dd_r": 1099.5,
+     "lose_streak": 13,
+     "per_day": 4.0
+    },
+    "dev": {
+     "n": 1768,
+     "wr": 39.3,
+     "exp": -0.236,
+     "pf": 0.68,
+     "total_r": -417.8,
+     "max_dd_r": 424.7,
+     "lose_streak": 13,
+     "per_day": 3.49
+    },
+    "holdout": {
+     "n": 1649,
+     "wr": 41.8,
+     "exp": -0.414,
+     "pf": 0.52,
+     "total_r": -682.2,
+     "max_dd_r": 684.5,
+     "lose_streak": 13,
+     "per_day": 4.74
+    },
+    "pass": false,
+    "by_session": {
+     "ASIA": {
+      "n": 801,
+      "wr": 41.1,
+      "exp": -0.328,
+      "pf": 0.59,
+      "total_r": -262.7,
+      "max_dd_r": 265.3,
+      "lose_streak": 9,
+      "per_day": 2.1
+     },
+     "NY": {
+      "n": 1843,
+      "wr": 40.4,
+      "exp": -0.302,
+      "pf": 0.61,
+      "total_r": -557.2,
+      "max_dd_r": 559.7,
+      "lose_streak": 15,
+      "per_day": 2.74
+     },
+     "PM": {
+      "n": 773,
+      "wr": 40.4,
+      "exp": -0.362,
+      "pf": 0.56,
+      "total_r": -280.1,
+      "max_dd_r": 297.0,
+      "lose_streak": 10,
+      "per_day": 2.07
+     }
+    },
+    "by_kind": {
+     "bos": {
+      "n": 1343,
+      "wr": 41.0,
+      "exp": -0.326,
+      "pf": 0.59,
+      "total_r": -437.2,
+      "max_dd_r": 436.7,
+      "lose_streak": 17,
+      "per_day": 2.19
+     },
+     "displacement": {
+      "n": 2074,
+      "wr": 40.3,
+      "exp": -0.32,
+      "pf": 0.6,
+      "total_r": -662.8,
+      "max_dd_r": 665.6,
+      "lose_streak": 12,
+      "per_day": 2.68
+     }
+    }
+   },
+   "live_reversion_only": {
+    "all": {
+     "n": 2744,
+     "wr": 30.6,
+     "exp": -0.327,
+     "pf": 0.65,
+     "total_r": -896.7,
+     "max_dd_r": 895.5,
+     "lose_streak": 17,
+     "per_day": 3.04
+    },
+    "dev": {
+     "n": 1493,
+     "wr": 31.6,
+     "exp": -0.218,
+     "pf": 0.74,
+     "total_r": -325.3,
+     "max_dd_r": 335.6,
+     "lose_streak": 17,
+     "per_day": 2.78
+    },
+    "holdout": {
+     "n": 1251,
+     "wr": 29.4,
+     "exp": -0.457,
+     "pf": 0.56,
+     "total_r": -571.3,
+     "max_dd_r": 571.7,
+     "lose_streak": 17,
+     "per_day": 3.44
+    },
+    "pass": false,
+    "by_session": {
+     "ASIA": {
+      "n": 697,
+      "wr": 31.7,
+      "exp": -0.349,
+      "pf": 0.62,
+      "total_r": -243.6,
+      "max_dd_r": 243.2,
+      "lose_streak": 31,
+      "per_day": 1.68
+     },
+     "NY": {
+      "n": 1322,
+      "wr": 27.7,
+      "exp": -0.342,
+      "pf": 0.64,
+      "total_r": -452.5,
+      "max_dd_r": 455.8,
+      "lose_streak": 16,
+      "per_day": 1.87
+     },
+     "PM": {
+      "n": 725,
+      "wr": 34.9,
+      "exp": -0.277,
+      "pf": 0.69,
+      "total_r": -200.6,
+      "max_dd_r": 213.0,
+      "lose_streak": 18,
+      "per_day": 1.55
+     }
+    },
+    "by_kind": {
+     "bos": {
+      "n": 2744,
+      "wr": 30.6,
+      "exp": -0.327,
+      "pf": 0.65,
+      "total_r": -896.7,
+      "max_dd_r": 895.5,
+      "lose_streak": 17,
+      "per_day": 3.04
+     }
+    }
+   },
+   "eval_pm_to_930": {
+    "all": {
+     "n": 4683,
+     "wr": 40.8,
+     "exp": -0.297,
+     "pf": 0.62,
+     "total_r": -1388.9,
+     "max_dd_r": 1388.5,
+     "lose_streak": 22,
+     "per_day": 4.75
+    },
+    "dev": {
+     "n": 2480,
+     "wr": 39.5,
+     "exp": -0.22,
+     "pf": 0.7,
+     "total_r": -545.0,
+     "max_dd_r": 545.0,
+     "lose_streak": 22,
+     "per_day": 4.16
+    },
+    "holdout": {
+     "n": 2203,
+     "wr": 42.2,
+     "exp": -0.383,
+     "pf": 0.54,
+     "total_r": -843.9,
+     "max_dd_r": 847.3,
+     "lose_streak": 15,
+     "per_day": 5.65
+    },
+    "pass": false,
+    "by_session": {
+     "ASIA": {
+      "n": 929,
+      "wr": 40.2,
+      "exp": -0.326,
+      "pf": 0.59,
+      "total_r": -302.6,
+      "max_dd_r": 306.1,
+      "lose_streak": 9,
+      "per_day": 1.96
+     },
+     "NY": {
+      "n": 1950,
+      "wr": 39.7,
+      "exp": -0.309,
+      "pf": 0.6,
+      "total_r": -603.3,
+      "max_dd_r": 605.8,
+      "lose_streak": 16,
+      "per_day": 2.73
+     },
+     "PM": {
+      "n": 1804,
+      "wr": 42.2,
+      "exp": -0.268,
+      "pf": 0.65,
+      "total_r": -482.9,
+      "max_dd_r": 485.4,
+      "lose_streak": 12,
+      "per_day": 2.27
+     }
+    },
+    "by_kind": {
+     "bos": {
+      "n": 1819,
+      "wr": 41.9,
+      "exp": -0.293,
+      "pf": 0.63,
+      "total_r": -532.2,
+      "max_dd_r": 531.1,
+      "lose_streak": 12,
+      "per_day": 2.47
+     },
+     "continuation": {
+      "n": 460,
+      "wr": 37.8,
+      "exp": -0.246,
+      "pf": 0.67,
+      "total_r": -113.0,
+      "max_dd_r": 112.8,
+      "lose_streak": 12,
+      "per_day": 1.17
+     },
+     "displacement": {
+      "n": 2404,
+      "wr": 40.5,
+      "exp": -0.309,
+      "pf": 0.61,
+      "total_r": -743.7,
+      "max_dd_r": 745.3,
+      "lose_streak": 13,
+      "per_day": 2.88
+     }
+    }
+   },
+   "eval_with_london": {
+    "all": {
+     "n": 5297,
+     "wr": 39.8,
+     "exp": -0.32,
+     "pf": 0.6,
+     "total_r": -1696.1,
+     "max_dd_r": 1694.9,
+     "lose_streak": 25,
+     "per_day": 5.19
+    },
+    "dev": {
+     "n": 2837,
+     "wr": 39.0,
+     "exp": -0.233,
+     "pf": 0.68,
+     "total_r": -661.7,
+     "max_dd_r": 665.9,
+     "lose_streak": 18,
+     "per_day": 4.48
+    },
+    "holdout": {
+     "n": 2460,
+     "wr": 40.8,
+     "exp": -0.42,
+     "pf": 0.51,
+     "total_r": -1034.4,
+     "max_dd_r": 1036.2,
+     "lose_streak": 25,
+     "per_day": 6.36
+    },
+    "pass": false,
+    "by_session": {
+     "ASIA": {
+      "n": 929,
+      "wr": 40.2,
+      "exp": -0.326,
+      "pf": 0.59,
+      "total_r": -302.6,
+      "max_dd_r": 306.1,
+      "lose_streak": 9,
+      "per_day": 1.96
+     },
+     "LONDON": {
+      "n": 1524,
+      "wr": 39.4,
+      "exp": -0.323,
+      "pf": 0.59,
+      "total_r": -492.2,
+      "max_dd_r": 492.4,
+      "lose_streak": 16,
+      "per_day": 2.22
+     },
+     "NY": {
+      "n": 1950,
+      "wr": 39.7,
+      "exp": -0.309,
+      "pf": 0.6,
+      "total_r": -603.3,
+      "max_dd_r": 605.8,
+      "lose_streak": 16,
+      "per_day": 2.73
+     },
+     "PM": {
+      "n": 894,
+      "wr": 40.5,
+      "exp": -0.333,
+      "pf": 0.59,
+      "total_r": -297.9,
+      "max_dd_r": 312.3,
+      "lose_streak": 8,
+      "per_day": 1.96
+     }
+    },
+    "by_kind": {
+     "bos": {
+      "n": 1803,
+      "wr": 40.5,
+      "exp": -0.329,
+      "pf": 0.59,
+      "total_r": -592.9,
+      "max_dd_r": 591.7,
+      "lose_streak": 12,
+      "per_day": 2.52
+     },
+     "continuation": {
+      "n": 588,
+      "wr": 36.7,
+      "exp": -0.272,
+      "pf": 0.64,
+      "total_r": -160.0,
+      "max_dd_r": 162.2,
+      "lose_streak": 9,
+      "per_day": 1.26
+     },
+     "displacement": {
+      "n": 2906,
+      "wr": 40.0,
+      "exp": -0.325,
+      "pf": 0.59,
+      "total_r": -943.3,
+      "max_dd_r": 942.1,
+      "lose_streak": 18,
+      "per_day": 3.33
+     }
+    }
+   },
+   "eval_NY_only": {
+    "all": {
+     "n": 1950,
+     "wr": 39.7,
+     "exp": -0.309,
+     "pf": 0.6,
+     "total_r": -603.3,
+     "max_dd_r": 605.8,
+     "lose_streak": 16,
+     "per_day": 2.73
+    },
+    "dev": {
+     "n": 1085,
+     "wr": 38.2,
+     "exp": -0.248,
+     "pf": 0.67,
+     "total_r": -269.3,
+     "max_dd_r": 274.3,
+     "lose_streak": 16,
+     "per_day": 2.53
+    },
+    "holdout": {
+     "n": 865,
+     "wr": 41.6,
+     "exp": -0.386,
+     "pf": 0.53,
+     "total_r": -334.0,
+     "max_dd_r": 336.9,
+     "lose_streak": 10,
+     "per_day": 3.04
+    },
+    "pass": false,
+    "by_session": {
+     "NY": {
+      "n": 1950,
+      "wr": 39.7,
+      "exp": -0.309,
+      "pf": 0.6,
+      "total_r": -603.3,
+      "max_dd_r": 605.8,
+      "lose_streak": 16,
+      "per_day": 2.73
+     }
+    },
+    "by_kind": {
+     "bos": {
+      "n": 715,
+      "wr": 40.7,
+      "exp": -0.31,
+      "pf": 0.61,
+      "total_r": -221.3,
+      "max_dd_r": 221.7,
+      "lose_streak": 10,
+      "per_day": 1.7
+     },
+     "continuation": {
+      "n": 176,
+      "wr": 36.9,
+      "exp": -0.247,
+      "pf": 0.66,
+      "total_r": -43.4,
+      "max_dd_r": 48.3,
+      "lose_streak": 10,
+      "per_day": 1.0
+     },
+     "displacement": {
+      "n": 1059,
+      "wr": 39.5,
+      "exp": -0.32,
+      "pf": 0.6,
+      "total_r": -338.6,
+      "max_dd_r": 342.6,
+      "lose_streak": 11,
+      "per_day": 1.85
+     }
+    }
+   },
+   "control_dead_time": {
+    "all": {
+     "n": 1020,
+     "wr": 40.0,
+     "exp": -0.356,
+     "pf": 0.56,
+     "total_r": -362.9,
+     "max_dd_r": 365.8,
+     "lose_streak": 12,
+     "per_day": 1.99
+    },
+    "dev": {
+     "n": 478,
+     "wr": 40.4,
+     "exp": -0.212,
+     "pf": 0.71,
+     "total_r": -101.2,
+     "max_dd_r": 115.1,
+     "lose_streak": 12,
+     "per_day": 1.74
+    },
+    "holdout": {
+     "n": 542,
+     "wr": 39.7,
+     "exp": -0.483,
+     "pf": 0.46,
+     "total_r": -261.7,
+     "max_dd_r": 262.4,
+     "lose_streak": 11,
+     "per_day": 2.29
+    },
+    "pass": false,
+    "by_session": {
+     "DEAD": {
+      "n": 1020,
+      "wr": 40.0,
+      "exp": -0.356,
+      "pf": 0.56,
+      "total_r": -362.9,
+      "max_dd_r": 365.8,
+      "lose_streak": 12,
+      "per_day": 1.99
+     }
+    },
+    "by_kind": {
+     "bos": {
+      "n": 327,
+      "wr": 35.5,
+      "exp": -0.514,
+      "pf": 0.43,
+      "total_r": -168.1,
+      "max_dd_r": 168.5,
+      "lose_streak": 10,
+      "per_day": 1.44
+     },
+     "continuation": {
+      "n": 105,
+      "wr": 37.1,
+      "exp": -0.331,
+      "pf": 0.58,
+      "total_r": -34.8,
+      "max_dd_r": 33.7,
+      "lose_streak": 10,
+      "per_day": 1.0
+     },
+     "displacement": {
+      "n": 588,
+      "wr": 43.0,
+      "exp": -0.272,
+      "pf": 0.65,
+      "total_r": -160.0,
+      "max_dd_r": 162.9,
+      "lose_streak": 9,
+      "per_day": 1.58
+     }
+    }
+   }
+  },
+  "SPXUSD": {
+   "eval_book": {
+    "all": {
+     "n": 3548,
+     "wr": 38.2,
+     "exp": -0.146,
+     "pf": 0.79,
+     "total_r": -517.9,
+     "max_dd_r": 522.5,
+     "lose_streak": 17,
+     "per_day": 4.02
+    },
+    "dev": {
+     "n": 1926,
+     "wr": 36.8,
+     "exp": -0.178,
+     "pf": 0.74,
+     "total_r": -342.7,
+     "max_dd_r": 352.5,
+     "lose_streak": 17,
+     "per_day": 3.59
+    },
+    "holdout": {
+     "n": 1622,
+     "wr": 39.8,
+     "exp": -0.108,
+     "pf": 0.84,
+     "total_r": -175.2,
+     "max_dd_r": 189.6,
+     "lose_streak": 15,
+     "per_day": 4.7
+    },
+    "pass": false,
+    "by_session": {
+     "ASIA": {
+      "n": 290,
+      "wr": 35.2,
+      "exp": -0.223,
+      "pf": 0.69,
+      "total_r": -64.6,
+      "max_dd_r": 75.5,
+      "lose_streak": 10,
+      "per_day": 1.72
+     },
+     "NY": {
+      "n": 1847,
+      "wr": 38.5,
+      "exp": -0.135,
+      "pf": 0.8,
+      "total_r": -249.9,
+      "max_dd_r": 258.8,
+      "lose_streak": 15,
+      "per_day": 2.57
+     },
+     "PM": {
+      "n": 1411,
+      "wr": 38.3,
+      "exp": -0.144,
+      "pf": 0.79,
+      "total_r": -203.4,
+      "max_dd_r": 215.1,
+      "lose_streak": 14,
+      "per_day": 2.23
+     }
+    },
+    "by_kind": {
+     "bos": {
+      "n": 1131,
+      "wr": 40.9,
+      "exp": -0.08,
+      "pf": 0.88,
+      "total_r": -90.2,
+      "max_dd_r": 108.9,
+      "lose_streak": 15,
+      "per_day": 1.95
+     },
+     "continuation": {
+      "n": 403,
+      "wr": 37.7,
+      "exp": -0.136,
+      "pf": 0.8,
+      "total_r": -54.9,
+      "max_dd_r": 61.4,
+      "lose_streak": 10,
+      "per_day": 1.13
+     },
+     "displacement": {
+      "n": 2014,
+      "wr": 36.7,
+      "exp": -0.185,
+      "pf": 0.74,
+      "total_r": -372.8,
+      "max_dd_r": 374.6,
+      "lose_streak": 19,
+      "per_day": 2.66
+     }
+    }
+   },
+   "live_book": {
+    "all": {
+     "n": 2908,
+     "wr": 32.2,
+     "exp": -0.103,
+     "pf": 0.86,
+     "total_r": -299.5,
+     "max_dd_r": 309.7,
+     "lose_streak": 19,
+     "per_day": 3.19
+    },
+    "dev": {
+     "n": 1648,
+     "wr": 33.0,
+     "exp": -0.092,
+     "pf": 0.88,
+     "total_r": -150.9,
+     "max_dd_r": 171.7,
+     "lose_streak": 18,
+     "per_day": 2.95
+    },
+    "holdout": {
+     "n": 1260,
+     "wr": 31.2,
+     "exp": -0.118,
+     "pf": 0.85,
+     "total_r": -148.6,
+     "max_dd_r": 177.3,
+     "lose_streak": 19,
+     "per_day": 3.55
+    },
+    "pass": false,
+    "by_session": {
+     "ASIA": {
+      "n": 296,
+      "wr": 31.4,
+      "exp": -0.21,
+      "pf": 0.72,
+      "total_r": -62.1,
+      "max_dd_r": 67.4,
+      "lose_streak": 15,
+      "per_day": 1.43
+     },
+     "NY": {
+      "n": 1402,
+      "wr": 31.2,
+      "exp": -0.093,
+      "pf": 0.88,
+      "total_r": -130.1,
+      "max_dd_r": 143.2,
+      "lose_streak": 26,
+      "per_day": 1.92
+     },
+     "PM": {
+      "n": 1210,
+      "wr": 33.6,
+      "exp": -0.089,
+      "pf": 0.88,
+      "total_r": -107.3,
+      "max_dd_r": 127.7,
+      "lose_streak": 14,
+      "per_day": 1.77
+     }
+    },
+    "by_kind": {
+     "bos": {
+      "n": 2505,
+      "wr": 31.3,
+      "exp": -0.098,
+      "pf": 0.87,
+      "total_r": -244.6,
+      "max_dd_r": 252.2,
+      "lose_streak": 18,
+      "per_day": 2.87
+     },
+     "continuation": {
+      "n": 403,
+      "wr": 37.7,
+      "exp": -0.136,
+      "pf": 0.8,
+      "total_r": -54.9,
+      "max_dd_r": 61.4,
+      "lose_streak": 10,
+      "per_day": 1.13
+     }
+    }
+   },
+   "eval_news": {
+    "all": {
+     "n": 3638,
+     "wr": 38.3,
+     "exp": -0.141,
+     "pf": 0.79,
+     "total_r": -514.7,
+     "max_dd_r": 521.4,
+     "lose_streak": 17,
+     "per_day": 4.12
+    },
+    "dev": {
+     "n": 1990,
+     "wr": 37.0,
+     "exp": -0.171,
+     "pf": 0.75,
+     "total_r": -340.6,
+     "max_dd_r": 352.5,
+     "lose_streak": 17,
+     "per_day": 3.69
+    },
+    "holdout": {
+     "n": 1648,
+     "wr": 39.9,
+     "exp": -0.106,
+     "pf": 0.84,
+     "total_r": -174.0,
+     "max_dd_r": 188.5,
+     "lose_streak": 15,
+     "per_day": 4.78
+    },
+    "pass": false,
+    "by_session": {
+     "ASIA": {
+      "n": 290,
+      "wr": 35.2,
+      "exp": -0.223,
+      "pf": 0.69,
+      "total_r": -64.6,
+      "max_dd_r": 75.5,
+      "lose_streak": 10,
+      "per_day": 1.72
+     },
+     "NY": {
+      "n": 1937,
+      "wr": 38.9,
+      "exp": -0.127,
+      "pf": 0.81,
+      "total_r": -246.6,
+      "max_dd_r": 259.8,
+      "lose_streak": 15,
+      "per_day": 2.68
+     },
+     "PM": {
+      "n": 1411,
+      "wr": 38.3,
+      "exp": -0.144,
+      "pf": 0.79,
+      "total_r": -203.4,
+      "max_dd_r": 215.1,
+      "lose_streak": 14,
+      "per_day": 2.23
+     }
+    },
+    "by_kind": {
+     "bos": {
+      "n": 1170,
+      "wr": 40.9,
+      "exp": -0.08,
+      "pf": 0.88,
+      "total_r": -93.3,
+      "max_dd_r": 113.9,
+      "lose_streak": 15,
+      "per_day": 1.99
+     },
+     "continuation": {
+      "n": 403,
+      "wr": 37.7,
+      "exp": -0.136,
+      "pf": 0.8,
+      "total_r": -54.9,
+      "max_dd_r": 61.4,
+      "lose_streak": 10,
+      "per_day": 1.13
+     },
+     "displacement": {
+      "n": 2065,
+      "wr": 37.0,
+      "exp": -0.177,
+      "pf": 0.75,
+      "total_r": -366.4,
+      "max_dd_r": 370.7,
+      "lose_streak": 19,
+      "per_day": 2.72
+     }
+    }
+   },
+   "eval_no_bias": {
+    "all": {
+     "n": 4031,
+     "wr": 38.7,
+     "exp": -0.13,
+     "pf": 0.81,
+     "total_r": -525.0,
+     "max_dd_r": 540.6,
+     "lose_streak": 16,
+     "per_day": 4.2
+    },
+    "dev": {
+     "n": 2244,
+     "wr": 37.3,
+     "exp": -0.164,
+     "pf": 0.76,
+     "total_r": -366.9,
+     "max_dd_r": 379.9,
+     "lose_streak": 16,
+     "per_day": 3.75
+    },
+    "holdout": {
+     "n": 1787,
+     "wr": 40.5,
+     "exp": -0.088,
+     "pf": 0.87,
+     "total_r": -158.1,
+     "max_dd_r": 180.2,
+     "lose_streak": 15,
+     "per_day": 4.95
+    },
+    "pass": false,
+    "by_session": {
+     "ASIA": {
+      "n": 406,
+      "wr": 37.2,
+      "exp": -0.171,
+      "pf": 0.75,
+      "total_r": -69.2,
+      "max_dd_r": 89.4,
+      "lose_streak": 14,
+      "per_day": 1.58
+     },
+     "NY": {
+      "n": 2066,
+      "wr": 39.0,
+      "exp": -0.12,
+      "pf": 0.82,
+      "total_r": -248.3,
+      "max_dd_r": 256.9,
+      "lose_streak": 15,
+      "per_day": 2.55
+     },
+     "PM": {
+      "n": 1559,
+      "wr": 38.7,
+      "exp": -0.133,
+      "pf": 0.8,
+      "total_r": -207.5,
+      "max_dd_r": 217.4,
+      "lose_streak": 13,
+      "per_day": 2.25
+     }
+    },
+    "by_kind": {
+     "bos": {
+      "n": 1071,
+      "wr": 41.6,
+      "exp": -0.062,
+      "pf": 0.9,
+      "total_r": -66.3,
+      "max_dd_r": 91.5,
+      "lose_streak": 14,
+      "per_day": 1.91
+     },
+     "continuation": {
+      "n": 1051,
+      "wr": 38.8,
+      "exp": -0.111,
+      "pf": 0.83,
+      "total_r": -116.5,
+      "max_dd_r": 129.2,
+      "lose_streak": 11,
+      "per_day": 1.39
+     },
+     "displacement": {
+      "n": 1909,
+      "wr": 36.9,
+      "exp": -0.179,
+      "pf": 0.74,
+      "total_r": -342.2,
+      "max_dd_r": 344.0,
+      "lose_streak": 19,
+      "per_day": 2.62
+     }
+    }
+   },
+   "eval_reversion_only": {
+    "all": {
+     "n": 3252,
+     "wr": 38.4,
+     "exp": -0.143,
+     "pf": 0.79,
+     "total_r": -463.6,
+     "max_dd_r": 467.1,
+     "lose_streak": 15,
+     "per_day": 3.88
+    },
+    "dev": {
+     "n": 1738,
+     "wr": 37.2,
+     "exp": -0.169,
+     "pf": 0.76,
+     "total_r": -293.9,
+     "max_dd_r": 300.5,
+     "lose_streak": 15,
+     "per_day": 3.46
+    },
+    "holdout": {
+     "n": 1514,
+     "wr": 39.8,
+     "exp": -0.112,
+     "pf": 0.83,
+     "total_r": -169.7,
+     "max_dd_r": 182.5,
+     "lose_streak": 14,
+     "per_day": 4.51
+    },
+    "pass": false,
+    "by_session": {
+     "ASIA": {
+      "n": 233,
+      "wr": 36.9,
+      "exp": -0.184,
+      "pf": 0.74,
+      "total_r": -42.9,
+      "max_dd_r": 52.4,
+      "lose_streak": 12,
+      "per_day": 1.88
+     },
+     "NY": {
+      "n": 1742,
+      "wr": 38.9,
+      "exp": -0.129,
+      "pf": 0.81,
+      "total_r": -225.5,
+      "max_dd_r": 233.4,
+      "lose_streak": 13,
+      "per_day": 2.62
+     },
+     "PM": {
+      "n": 1277,
+      "wr": 38.0,
+      "exp": -0.153,
+      "pf": 0.78,
+      "total_r": -195.3,
+      "max_dd_r": 208.2,
+      "lose_streak": 13,
+      "per_day": 2.18
+     }
+    },
+    "by_kind": {
+     "bos": {
+      "n": 1173,
+      "wr": 41.3,
+      "exp": -0.069,
+      "pf": 0.89,
+      "total_r": -81.5,
+      "max_dd_r": 104.4,
+      "lose_streak": 16,
+      "per_day": 1.98
+     },
+     "displacement": {
+      "n": 2079,
+      "wr": 36.7,
+      "exp": -0.184,
+      "pf": 0.74,
+      "total_r": -382.1,
+      "max_dd_r": 383.9,
+      "lose_streak": 19,
+      "per_day": 2.7
+     }
+    }
+   },
+   "live_reversion_only": {
+    "all": {
+     "n": 2604,
+     "wr": 31.6,
+     "exp": -0.099,
+     "pf": 0.87,
+     "total_r": -257.9,
+     "max_dd_r": 266.2,
+     "lose_streak": 18,
+     "per_day": 2.95
+    },
+    "dev": {
+     "n": 1465,
+     "wr": 32.6,
+     "exp": -0.082,
+     "pf": 0.89,
+     "total_r": -120.5,
+     "max_dd_r": 140.1,
+     "lose_streak": 16,
+     "per_day": 2.76
+    },
+    "holdout": {
+     "n": 1139,
+     "wr": 30.3,
+     "exp": -0.121,
+     "pf": 0.84,
+     "total_r": -137.4,
+     "max_dd_r": 172.7,
+     "lose_streak": 18,
+     "per_day": 3.23
+    },
+    "pass": false,
+    "by_session": {
+     "ASIA": {
+      "n": 242,
+      "wr": 32.6,
+      "exp": -0.164,
+      "pf": 0.78,
+      "total_r": -39.6,
+      "max_dd_r": 44.5,
+      "lose_streak": 15,
+      "per_day": 1.45
+     },
+     "NY": {
+      "n": 1279,
+      "wr": 30.7,
+      "exp": -0.083,
+      "pf": 0.89,
+      "total_r": -106.2,
+      "max_dd_r": 123.5,
+      "lose_streak": 18,
+      "per_day": 1.87
+     },
+     "PM": {
+      "n": 1083,
+      "wr": 32.3,
+      "exp": -0.103,
+      "pf": 0.86,
+      "total_r": -112.1,
+      "max_dd_r": 132.7,
+      "lose_streak": 13,
+      "per_day": 1.68
+     }
+    },
+    "by_kind": {
+     "bos": {
+      "n": 2604,
+      "wr": 31.6,
+      "exp": -0.099,
+      "pf": 0.87,
+      "total_r": -257.9,
+      "max_dd_r": 266.2,
+      "lose_streak": 18,
+      "per_day": 2.95
+     }
+    }
+   },
+   "eval_pm_to_930": {
+    "all": {
+     "n": 4591,
+     "wr": 38.4,
+     "exp": -0.141,
+     "pf": 0.79,
+     "total_r": -647.8,
+     "max_dd_r": 656.3,
+     "lose_streak": 14,
+     "per_day": 4.9
+    },
+    "dev": {
+     "n": 2498,
+     "wr": 37.6,
+     "exp": -0.158,
+     "pf": 0.77,
+     "total_r": -393.7,
+     "max_dd_r": 398.3,
+     "lose_streak": 14,
+     "per_day": 4.39
+    },
+    "holdout": {
+     "n": 2093,
+     "wr": 39.3,
+     "exp": -0.121,
+     "pf": 0.82,
+     "total_r": -254.1,
+     "max_dd_r": 260.4,
+     "lose_streak": 13,
+     "per_day": 5.7
+    },
+    "pass": false,
+    "by_session": {
+     "ASIA": {
+      "n": 290,
+      "wr": 35.2,
+      "exp": -0.223,
+      "pf": 0.69,
+      "total_r": -64.6,
+      "max_dd_r": 75.5,
+      "lose_streak": 10,
+      "per_day": 1.72
+     },
+     "NY": {
+      "n": 1847,
+      "wr": 38.5,
+      "exp": -0.135,
+      "pf": 0.8,
+      "total_r": -249.9,
+      "max_dd_r": 258.8,
+      "lose_streak": 15,
+      "per_day": 2.57
+     },
+     "PM": {
+      "n": 2454,
+      "wr": 38.6,
+      "exp": -0.136,
+      "pf": 0.8,
+      "total_r": -333.3,
+      "max_dd_r": 348.5,
+      "lose_streak": 15,
+      "per_day": 2.97
+     }
+    },
+    "by_kind": {
+     "bos": {
+      "n": 1721,
+      "wr": 40.3,
+      "exp": -0.094,
+      "pf": 0.86,
+      "total_r": -161.4,
+      "max_dd_r": 174.6,
+      "lose_streak": 10,
+      "per_day": 2.38
+     },
+     "continuation": {
+      "n": 403,
+      "wr": 37.7,
+      "exp": -0.136,
+      "pf": 0.8,
+      "total_r": -54.9,
+      "max_dd_r": 61.4,
+      "lose_streak": 10,
+      "per_day": 1.13
+     },
+     "displacement": {
+      "n": 2467,
+      "wr": 37.1,
+      "exp": -0.175,
+      "pf": 0.75,
+      "total_r": -431.4,
+      "max_dd_r": 440.1,
+      "lose_streak": 18,
+      "per_day": 2.99
+     }
+    }
+   },
+   "eval_with_london": {
+    "all": {
+     "n": 4286,
+     "wr": 38.3,
+     "exp": -0.144,
+     "pf": 0.79,
+     "total_r": -615.6,
+     "max_dd_r": 619.7,
+     "lose_streak": 18,
+     "per_day": 4.68
+    },
+    "dev": {
+     "n": 2275,
+     "wr": 37.2,
+     "exp": -0.167,
+     "pf": 0.76,
+     "total_r": -380.1,
+     "max_dd_r": 388.6,
+     "lose_streak": 18,
+     "per_day": 4.05
+    },
+    "holdout": {
+     "n": 2011,
+     "wr": 39.5,
+     "exp": -0.117,
+     "pf": 0.83,
+     "total_r": -235.5,
+     "max_dd_r": 245.1,
+     "lose_streak": 15,
+     "per_day": 5.68
+    },
+    "pass": false,
+    "by_session": {
+     "ASIA": {
+      "n": 290,
+      "wr": 35.2,
+      "exp": -0.223,
+      "pf": 0.69,
+      "total_r": -64.6,
+      "max_dd_r": 75.5,
+      "lose_streak": 10,
+      "per_day": 1.72
+     },
+     "LONDON": {
+      "n": 738,
+      "wr": 38.8,
+      "exp": -0.132,
+      "pf": 0.8,
+      "total_r": -97.7,
+      "max_dd_r": 101.5,
+      "lose_streak": 11,
+      "per_day": 1.61
+     },
+     "NY": {
+      "n": 1847,
+      "wr": 38.5,
+      "exp": -0.135,
+      "pf": 0.8,
+      "total_r": -249.9,
+      "max_dd_r": 258.8,
+      "lose_streak": 15,
+      "per_day": 2.57
+     },
+     "PM": {
+      "n": 1411,
+      "wr": 38.3,
+      "exp": -0.144,
+      "pf": 0.79,
+      "total_r": -203.4,
+      "max_dd_r": 215.1,
+      "lose_streak": 14,
+      "per_day": 2.23
+     }
+    },
+    "by_kind": {
+     "bos": {
+      "n": 1320,
+      "wr": 40.2,
+      "exp": -0.1,
+      "pf": 0.85,
+      "total_r": -131.9,
+      "max_dd_r": 149.6,
+      "lose_streak": 23,
+      "per_day": 2.16
+     },
+     "continuation": {
+      "n": 538,
+      "wr": 37.4,
+      "exp": -0.148,
+      "pf": 0.78,
+      "total_r": -79.8,
+      "max_dd_r": 83.4,
+      "lose_streak": 9,
+      "per_day": 1.24
+     },
+     "displacement": {
+      "n": 2428,
+      "wr": 37.4,
+      "exp": -0.166,
+      "pf": 0.76,
+      "total_r": -403.9,
+      "max_dd_r": 411.1,
+      "lose_streak": 25,
+      "per_day": 3.05
+     }
+    }
+   },
+   "eval_NY_only": {
+    "all": {
+     "n": 1847,
+     "wr": 38.5,
+     "exp": -0.135,
+     "pf": 0.8,
+     "total_r": -249.9,
+     "max_dd_r": 258.8,
+     "lose_streak": 15,
+     "per_day": 2.57
+    },
+    "dev": {
+     "n": 989,
+     "wr": 38.0,
+     "exp": -0.145,
+     "pf": 0.79,
+     "total_r": -143.4,
+     "max_dd_r": 159.3,
+     "lose_streak": 15,
+     "per_day": 2.34
+    },
+    "holdout": {
+     "n": 858,
+     "wr": 39.2,
+     "exp": -0.124,
+     "pf": 0.82,
+     "total_r": -106.5,
+     "max_dd_r": 114.0,
+     "lose_streak": 12,
+     "per_day": 2.9
+    },
+    "pass": false,
+    "by_session": {
+     "NY": {
+      "n": 1847,
+      "wr": 38.5,
+      "exp": -0.135,
+      "pf": 0.8,
+      "total_r": -249.9,
+      "max_dd_r": 258.8,
+      "lose_streak": 15,
+      "per_day": 2.57
+     }
+    },
+    "by_kind": {
+     "bos": {
+      "n": 595,
+      "wr": 42.4,
+      "exp": -0.043,
+      "pf": 0.93,
+      "total_r": -25.7,
+      "max_dd_r": 39.3,
+      "lose_streak": 9,
+      "per_day": 1.53
+     },
+     "continuation": {
+      "n": 193,
+      "wr": 37.3,
+      "exp": -0.138,
+      "pf": 0.79,
+      "total_r": -26.6,
+      "max_dd_r": 36.8,
+      "lose_streak": 8,
+      "per_day": 1.0
+     },
+     "displacement": {
+      "n": 1059,
+      "wr": 36.6,
+      "exp": -0.187,
+      "pf": 0.73,
+      "total_r": -197.6,
+      "max_dd_r": 200.7,
+      "lose_streak": 12,
+      "per_day": 1.87
+     }
+    }
+   },
+   "control_dead_time": {
+    "all": {
+     "n": 1400,
+     "wr": 38.1,
+     "exp": -0.146,
+     "pf": 0.79,
+     "total_r": -204.7,
+     "max_dd_r": 207.5,
+     "lose_streak": 12,
+     "per_day": 2.22
+    },
+    "dev": {
+     "n": 744,
+     "wr": 38.0,
+     "exp": -0.145,
+     "pf": 0.79,
+     "total_r": -107.7,
+     "max_dd_r": 111.1,
+     "lose_streak": 12,
+     "per_day": 2.06
+    },
+    "holdout": {
+     "n": 656,
+     "wr": 38.3,
+     "exp": -0.148,
+     "pf": 0.78,
+     "total_r": -97.0,
+     "max_dd_r": 108.0,
+     "lose_streak": 12,
+     "per_day": 2.43
+    },
+    "pass": false,
+    "by_session": {
+     "DEAD": {
+      "n": 1400,
+      "wr": 38.1,
+      "exp": -0.146,
+      "pf": 0.79,
+      "total_r": -204.7,
+      "max_dd_r": 207.5,
+      "lose_streak": 12,
+      "per_day": 2.22
+     }
+    },
+    "by_kind": {
+     "bos": {
+      "n": 440,
+      "wr": 36.1,
+      "exp": -0.199,
+      "pf": 0.72,
+      "total_r": -87.5,
+      "max_dd_r": 86.7,
+      "lose_streak": 11,
+      "per_day": 1.39
+     },
+     "continuation": {
+      "n": 137,
+      "wr": 35.0,
+      "exp": -0.217,
+      "pf": 0.69,
+      "total_r": -29.7,
+      "max_dd_r": 33.1,
+      "lose_streak": 7,
+      "per_day": 1.0
+     },
+     "displacement": {
+      "n": 823,
+      "wr": 39.7,
+      "exp": -0.106,
+      "pf": 0.84,
+      "total_r": -87.5,
+      "max_dd_r": 94.7,
+      "lose_streak": 14,
+      "per_day": 1.71
+     }
+    }
+   }
+  }
+ },
+ "scale_median": {
+  "XAUUSD": 0.1510759771629332,
+  "EURUSD": 2.1845007878532115e-05,
+  "GBPUSD": 2.668749593178348e-05,
+  "USDJPY": 0.003189953325945748,
+  "SPXUSD": 0.19245037238419044
+ }
+}
