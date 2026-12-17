@@ -3,7 +3,7 @@ name: Scalp 60% search
 on:
   push:
     branches: [research/ts-strategy]
-    paths: [research/scalp60_study.py, .github/workflows/scalp60.yml]
+    paths: [.github/workflows/scalp60.yml]
   workflow_dispatch:
 permissions:
   contents: write

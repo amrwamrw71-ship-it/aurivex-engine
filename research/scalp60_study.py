@@ -38,8 +38,14 @@ SPLIT = hd.SPLIT
 # spread in price units, or ("pct", x) for a share of price
 COST = {"NSXUSD": 1.5, "SPXUSD": 0.6, "XAUUSD": 0.35, "EURUSD": 0.00012, "GBPUSD": 0.00016, "USDJPY": 0.016,
         "BTCUSDT": ("pct", 0.0004), "ETHUSDT": ("pct", 0.0005)}
-EXITS = [(0.5, 1.0), (0.75, 1.5), (1.0, 1.5), (1.0, 2.0), (0.5, 1.5), (1.5, 1.5)]
-HOLD = 24
+import os
+# SCALP_MODE=rr: owner's follow-up "make the target bigger than the stop" -> TP > SL exits, longer hold, no WR floor
+RR = os.environ.get("SCALP_MODE") == "rr"
+EXITS = ([(1.5, 1.0), (2.0, 1.0), (3.0, 1.0), (1.5, 0.75), (2.0, 0.75), (3.0, 1.5), (4.0, 2.0)] if RR else
+         [(0.5, 1.0), (0.75, 1.5), (1.0, 1.5), (1.0, 2.0), (0.5, 1.5), (1.5, 1.5)])
+HOLD = 72 if RR else 24
+MINWR = 0 if RR else 60
+TAG = "scalp_rr" if RR else "scalp60"
 COOLDOWN = 6
 
 
@@ -211,21 +217,21 @@ def main() -> None:
             print(f"  {sym} {fm}m done ({time.time() - t0:.0f}s)", flush=True)
     def dev_ok(x):
         a = x["dev"]
-        return a.get("n", 0) >= 200 and a["wr"] >= 60 and a["exp"] >= 0.05 and a["pf"] >= 1.15
+        return a.get("n", 0) >= 200 and a["wr"] >= MINWR and a["exp"] >= 0.05 and a["pf"] >= 1.15
     def hold_ok(x):
         b = x["hold"]
-        return b.get("n", 0) >= 80 and b["wr"] >= 60 and b["exp"] >= 0.03 and b["pf"] >= 1.1
+        return b.get("n", 0) >= 80 and b["wr"] >= MINWR and b["exp"] >= 0.03 and b["pf"] >= 1.1
     picked = [x for x in rows if dev_ok(x)]
     passed = [x for x in picked if hold_ok(x)]
-    hi_wr = sorted([x for x in rows if x["dev"].get("n", 0) >= 200 and x["dev"]["wr"] >= 60],
+    hi_wr = sorted([x for x in rows if x["dev"].get("n", 0) >= 200 and x["dev"]["wr"] >= MINWR],
                    key=lambda x: -x["dev"]["exp"])[:25]
     best = sorted([x for x in rows if x["dev"].get("n", 0) >= 200], key=lambda x: -x["dev"]["exp"])[:25]
     rep = {"generated": time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime()), "tested": len(rows),
            "picked_on_dev": picked, "passed_holdout": passed, "top_wr60_by_dev_exp": hi_wr, "top_by_dev_exp": best,
            "missing": hd.MISSING}
-    (OUT / "scalp60.json").write_text(json.dumps(rep, indent=1, default=str))
-    L = [f"# Scalp 60% search — {rep['generated']}", "", f"Configurations tested: {len(rows)}. Holdout from {SPLIT.date()}.",
-         f"Picked on DEV (WR>=60, exp>=+0.05R, PF>=1.15, n>=200): {len(picked)}. Confirmed on HOLDOUT: {len(passed)}.", ""]
+    (OUT / f"{TAG}.json").write_text(json.dumps(rep, indent=1, default=str))
+    L = [f"# Scalp search ({TAG}, min WR {MINWR}%) — {rep['generated']}", "", f"Configurations tested: {len(rows)}. Holdout from {SPLIT.date()}.",
+         f"Picked on DEV (WR>=MINWR, exp>=+0.05R, PF>=1.15, n>=200): {len(picked)}. Confirmed on HOLDOUT: {len(passed)}.", ""]
     def tbl(title, xs):
         L.extend([f"## {title}", "", "| sym | tf | strategy | hours | TP/SL ATR | dev n | dev WR | dev exp | dev PF | hold n | hold WR | hold exp | hold PF |",
                   "|---|---|---|---|---|---|---|---|---|---|---|---|---|"])
@@ -238,7 +244,7 @@ def main() -> None:
     tbl("Picked on dev", picked[:40])
     tbl("Win rate >= 60% on dev, best average", hi_wr)
     tbl("Best average on dev (any win rate)", best)
-    (OUT / "SCALP60_SUMMARY.md").write_text("\n".join(L))
+    (OUT / f"{TAG.upper()}_SUMMARY.md").write_text("\n".join(L))
     print("\n".join(L[:6]))
 
 
