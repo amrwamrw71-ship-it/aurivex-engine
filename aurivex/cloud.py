@@ -278,6 +278,12 @@ def run(cloud_dir: str) -> int:
     except Exception:
         log.warning("ORB paper failed", exc_info=True)
     try:
+        from . import edgelive   # strategies built from scratch 2026-12-17 (research/edge_study.py), markets in data/edge_pass.json
+        for ev in edgelive.run_once():
+            print("EDGE:", ev)
+    except Exception:
+        log.warning("edge strategies failed", exc_info=True)
+    try:
         from . import notify
         notify.wa_flush()   # WhatsApp messages refused earlier (rate limits) go out now
     except Exception:
