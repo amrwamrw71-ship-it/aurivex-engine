@@ -5,15 +5,15 @@
    "symbols": 55
   },
   "Energies": {
-   "open": 3,
+   "open": 0,
    "symbols": 3
   },
   "Forex": {
-   "open": 40,
+   "open": 5,
    "symbols": 41
   },
   "Indexes": {
-   "open": 7,
+   "open": 2,
    "symbols": 32
   },
   "Local": {
@@ -21,7 +21,7 @@
    "symbols": 11
   },
   "Metals": {
-   "open": 3,
+   "open": 0,
    "symbols": 3
   },
   "Stocks": {
@@ -33,19 +33,15 @@
    "symbols": 13
   }
  },
- "open_now": 110,
+ "open_now": 64,
  "open_symbols": [
   "AAVE",
   "ADA",
   "APT",
   "AR",
   "ATOM",
-  "AUDCAD",
-  "AUDCHF",
-  "AUDJPY",
-  "AUDNZD",
-  "AUDSGD",
   "AUDUSD",
+  "AUS200",
   "AVAX",
   "AXS",
   "BCH",
@@ -54,59 +50,32 @@
   "BOOM_200",
   "BTC",
   "BTCUSD",
-  "CADCHF",
-  "CADJPY",
   "CAKE",
-  "CHFJPY",
   "COMP",
   "CRASH_100",
   "CRASH_200",
   "DASH",
-  "DE30",
-  "DJ30",
   "DOGE",
   "ETC",
   "ETH",
   "ETHUSD",
-  "EU50",
-  "EURAUD",
-  "EURCAD",
-  "EURCHF",
-  "EURGBP",
-  "EURJPY",
-  "EURNZD",
-  "EURSGD",
   "EURUSD",
   "FET",
   "FIL",
-  "FR40",
   "FTT",
-  "GBPAUD",
-  "GBPCAD",
-  "GBPCHF",
-  "GBPJPY",
-  "GBPNZD",
   "GBPUSD",
+  "HK50",
   "ICP",
   "IMXM",
   "INJ",
   "LINK",
   "LTC",
-  "MXNJPY",
-  "NASDAQ-100",
   "NEAR",
   "NEO",
-  "NOKJPY",
-  "NZDCAD",
-  "NZDCHF",
-  "NZDJPY",
-  "NZDSGD",
-  "NZDUSD",
   "PAXG",
   "POL",
   "QNT",
   "RENDER",
-  "SGDJPY",
   "SOL",
   "STORM_200",
   "STORM_500",
@@ -116,18 +85,9 @@
   "TON",
   "TRUMP",
   "TRX",
-  "UK100",
   "UNIS",
-  "US500",
   "USDCAD",
   "USDCHF",
-  "USDCNH",
-  "USDHKD",
-  "USDJPY",
-  "USDMXN",
-  "USDNOK",
-  "USDSGD",
-  "USDZAR",
   "VOL_10",
   "VOL_100",
   "VOL_20",
@@ -135,15 +95,9 @@
   "VOL_80",
   "VOL_88",
   "WIF",
-  "XAGUSD",
-  "XAUAUD",
   "XAUT",
-  "XAUUSD",
-  "XBRUSD",
   "XLM",
-  "XNGUSD",
   "XRP",
-  "XTIUSD",
   "ZEC"
  ],
  "ours": {
@@ -165,15 +119,15 @@
   },
   "AUDCAD": {
    "broker": "AUDCAD",
-   "open": true
+   "open": false
   },
   "AUDJPY": {
    "broker": "AUDJPY",
-   "open": true
+   "open": false
   },
   "AUDNZD": {
    "broker": "AUDNZD",
-   "open": true
+   "open": false
   },
   "AUDUSD": {
    "broker": "AUDUSD",
@@ -197,11 +151,11 @@
   },
   "CADJPY": {
    "broker": "CADJPY",
-   "open": true
+   "open": false
   },
   "CHFJPY": {
    "broker": "CHFJPY",
-   "open": true
+   "open": false
   },
   "DOGEUSD": {
    "broker": "DOGE",
@@ -213,23 +167,23 @@
   },
   "EURAUD": {
    "broker": "EURAUD",
-   "open": true
+   "open": false
   },
   "EURCAD": {
    "broker": "EURCAD",
-   "open": true
+   "open": false
   },
   "EURCHF": {
    "broker": "EURCHF",
-   "open": true
+   "open": false
   },
   "EURGBP": {
    "broker": "EURGBP",
-   "open": true
+   "open": false
   },
   "EURJPY": {
    "broker": "EURJPY",
-   "open": true
+   "open": false
   },
   "EURUSD": {
    "broker": "EURUSD",
@@ -241,19 +195,19 @@
   },
   "GBPAUD": {
    "broker": "GBPAUD",
-   "open": true
+   "open": false
   },
   "GBPCAD": {
    "broker": "GBPCAD",
-   "open": true
+   "open": false
   },
   "GBPCHF": {
    "broker": "GBPCHF",
-   "open": true
+   "open": false
   },
   "GBPJPY": {
    "broker": "GBPJPY",
-   "open": true
+   "open": false
   },
   "GBPUSD": {
    "broker": "GBPUSD",
@@ -261,7 +215,7 @@
   },
   "GER40": {
    "broker": "DE30",
-   "open": true
+   "open": false
   },
   "GOOGL": {
    "broker": "GOOGL",
@@ -281,7 +235,7 @@
   },
   "NAS100": {
    "broker": "NASDAQ-100",
-   "open": true
+   "open": false
   },
   "NVDA": {
    "broker": "NVDA",
@@ -289,11 +243,11 @@
   },
   "NZDJPY": {
    "broker": "NZDJPY",
-   "open": true
+   "open": false
   },
   "NZDUSD": {
    "broker": "NZDUSD",
-   "open": true
+   "open": false
   },
   "PEPEUSD": {
    "broker": null,
@@ -317,15 +271,15 @@
   },
   "UK100": {
    "broker": "UK100",
-   "open": true
+   "open": false
   },
   "US30": {
    "broker": "DJ30",
-   "open": true
+   "open": false
   },
   "US500": {
    "broker": "US500",
-   "open": true
+   "open": false
   },
   "USDCAD": {
    "broker": "USDCAD",
@@ -337,7 +291,7 @@
   },
   "USDJPY": {
    "broker": "USDJPY",
-   "open": true
+   "open": false
   },
   "WIFUSD": {
    "broker": "WIF",
@@ -345,23 +299,23 @@
   },
   "WTI": {
    "broker": "XTIUSD",
-   "open": true
+   "open": false
   },
   "XAGUSD": {
    "broker": "XAGUSD",
-   "open": true
+   "open": false
   },
   "XAUUSD": {
    "broker": "XAUUSD",
-   "open": true
+   "open": false
   },
   "XBRUSD": {
    "broker": "XBRUSD",
-   "open": true
+   "open": false
   },
   "XNGUSD": {
    "broker": "XNGUSD",
-   "open": true
+   "open": false
   },
   "XRPUSD": {
    "broker": "XRP",
@@ -369,5 +323,5 @@
   }
  },
  "total": 357,
- "updated": 1797544206
+ "updated": 1797544806
 }
