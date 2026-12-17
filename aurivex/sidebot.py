@@ -89,6 +89,8 @@ def command(text: str) -> str | None:
     t = text.strip().replace("ـ", "")
     if not (t.startswith("سكالبر") or t.startswith("السكالبر")):
         return None
+    if CANCELLED:
+        return "⛔ السكالبر الجانبي أُلغي بطلبك (17 ديسمبر). لا يعمل ولا يفتح صفقات تجريبية."
     s = state()
     if "تشغيل" in t or "شغل" in t:
         s["on"] = True
@@ -101,8 +103,13 @@ def command(text: str) -> str | None:
     return summary(s)
 
 
+CANCELLED = True   # the owner cancelled the side scalper (2026-12-17, Claude thread "Add T.S and the time to robot")
+
+
 def run_once(features_fn) -> str | None:
     """Cloud round: one step on the latest closed 15m gold bar."""
+    if CANCELLED:
+        return None
     s = state()
     if not s["on"]:
         return None
