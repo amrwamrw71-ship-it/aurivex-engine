@@ -1,0 +1,1118 @@
+{
+ "generated": "2026-12-17 13:00 UTC",
+ "tested": 1176,
+ "picked_on_dev": [],
+ "passed_holdout": [],
+ "top_wr60_by_dev_exp": [
+  {
+   "sym": "NSXUSD",
+   "tf": "15m",
+   "strategy": "orb",
+   "hours": "all",
+   "tp": 3.0,
+   "sl": 1.5,
+   "dev": {
+    "n": 563,
+    "wr": 37.3,
+    "exp": 0.069,
+    "pf": 1.11,
+    "total_r": 38.9
+   },
+   "hold": {
+    "n": 359,
+    "wr": 30.6,
+    "exp": -0.129,
+    "pf": 0.82,
+    "total_r": -46.1
+   }
+  },
+  {
+   "sym": "NSXUSD",
+   "tf": "15m",
+   "strategy": "orb",
+   "hours": "liquid",
+   "tp": 3.0,
+   "sl": 1.5,
+   "dev": {
+    "n": 563,
+    "wr": 37.3,
+    "exp": 0.069,
+    "pf": 1.11,
+    "total_r": 38.9
+   },
+   "hold": {
+    "n": 359,
+    "wr": 30.6,
+    "exp": -0.129,
+    "pf": 0.82,
+    "total_r": -46.1
+   }
+  },
+  {
+   "sym": "NSXUSD",
+   "tf": "15m",
+   "strategy": "bb",
+   "hours": "liquid",
+   "tp": 3.0,
+   "sl": 1.5,
+   "dev": {
+    "n": 644,
+    "wr": 37.1,
+    "exp": 0.051,
+    "pf": 1.08,
+    "total_r": 32.6
+   },
+   "hold": {
+    "n": 307,
+    "wr": 33.2,
+    "exp": -0.037,
+    "pf": 0.95,
+    "total_r": -11.2
+   }
+  },
+  {
+   "sym": "NSXUSD",
+   "tf": "15m",
+   "strategy": "three",
+   "hours": "all",
+   "tp": 3.0,
+   "sl": 1.0,
+   "dev": {
+    "n": 2647,
+    "wr": 28.5,
+    "exp": 0.048,
+    "pf": 1.06,
+    "total_r": 127.4
+   },
+   "hold": {
+    "n": 1500,
+    "wr": 28.7,
+    "exp": 0.089,
+    "pf": 1.12,
+    "total_r": 133.7
+   }
+  },
+  {
+   "sym": "NSXUSD",
+   "tf": "15m",
+   "strategy": "ema_pb",
+   "hours": "all",
+   "tp": 4.0,
+   "sl": 2.0,
+   "dev": {
+    "n": 2340,
+    "wr": 37.7,
+    "exp": 0.047,
+    "pf": 1.07,
+    "total_r": 110.4
+   },
+   "hold": {
+    "n": 1277,
+    "wr": 35.6,
+    "exp": 0.018,
+    "pf": 1.03,
+    "total_r": 22.6
+   }
+  },
+  {
+   "sym": "NSXUSD",
+   "tf": "15m",
+   "strategy": "three",
+   "hours": "all",
+   "tp": 4.0,
+   "sl": 2.0,
+   "dev": {
+    "n": 2647,
+    "wr": 37.4,
+    "exp": 0.042,
+    "pf": 1.07,
+    "total_r": 112.0
+   },
+   "hold": {
+    "n": 1500,
+    "wr": 36.7,
+    "exp": 0.043,
+    "pf": 1.07,
+    "total_r": 64.3
+   }
+  },
+  {
+   "sym": "NSXUSD",
+   "tf": "15m",
+   "strategy": "three",
+   "hours": "all",
+   "tp": 3.0,
+   "sl": 1.5,
+   "dev": {
+    "n": 2647,
+    "wr": 36.7,
+    "exp": 0.04,
+    "pf": 1.06,
+    "total_r": 105.2
+   },
+   "hold": {
+    "n": 1500,
+    "wr": 36.3,
+    "exp": 0.047,
+    "pf": 1.07,
+    "total_r": 71.1
+   }
+  },
+  {
+   "sym": "XAUUSD",
+   "tf": "15m",
+   "strategy": "ema_pb",
+   "hours": "liquid",
+   "tp": 4.0,
+   "sl": 2.0,
+   "dev": {
+    "n": 1388,
+    "wr": 38.3,
+    "exp": 0.039,
+    "pf": 1.06,
+    "total_r": 54.4
+   },
+   "hold": {
+    "n": 855,
+    "wr": 36.8,
+    "exp": 0.058,
+    "pf": 1.09,
+    "total_r": 49.2
+   }
+  },
+  {
+   "sym": "NSXUSD",
+   "tf": "15m",
+   "strategy": "three",
+   "hours": "liquid",
+   "tp": 4.0,
+   "sl": 2.0,
+   "dev": {
+    "n": 1444,
+    "wr": 37.3,
+    "exp": 0.038,
+    "pf": 1.06,
+    "total_r": 55.1
+   },
+   "hold": {
+    "n": 839,
+    "wr": 38.6,
+    "exp": 0.093,
+    "pf": 1.15,
+    "total_r": 77.6
+   }
+  },
+  {
+   "sym": "NSXUSD",
+   "tf": "15m",
+   "strategy": "three",
+   "hours": "liquid",
+   "tp": 3.0,
+   "sl": 1.0,
+   "dev": {
+    "n": 1444,
+    "wr": 28.1,
+    "exp": 0.034,
+    "pf": 1.04,
+    "total_r": 48.7
+   },
+   "hold": {
+    "n": 839,
+    "wr": 29.1,
+    "exp": 0.1,
+    "pf": 1.14,
+    "total_r": 84.2
+   }
+  },
+  {
+   "sym": "NSXUSD",
+   "tf": "15m",
+   "strategy": "bb",
+   "hours": "all",
+   "tp": 3.0,
+   "sl": 1.5,
+   "dev": {
+    "n": 798,
+    "wr": 36.5,
+    "exp": 0.033,
+    "pf": 1.05,
+    "total_r": 26.1
+   },
+   "hold": {
+    "n": 456,
+    "wr": 34.4,
+    "exp": -0.011,
+    "pf": 0.98,
+    "total_r": -4.8
+   }
+  },
+  {
+   "sym": "NSXUSD",
+   "tf": "15m",
+   "strategy": "ema_pb",
+   "hours": "liquid",
+   "tp": 4.0,
+   "sl": 2.0,
+   "dev": {
+    "n": 1516,
+    "wr": 37.3,
+    "exp": 0.033,
+    "pf": 1.05,
+    "total_r": 49.5
+   },
+   "hold": {
+    "n": 807,
+    "wr": 36.4,
+    "exp": 0.036,
+    "pf": 1.06,
+    "total_r": 29.3
+   }
+  },
+  {
+   "sym": "SPXUSD",
+   "tf": "15m",
+   "strategy": "three",
+   "hours": "liquid",
+   "tp": 4.0,
+   "sl": 2.0,
+   "dev": {
+    "n": 1462,
+    "wr": 38.0,
+    "exp": 0.025,
+    "pf": 1.04,
+    "total_r": 36.9
+   },
+   "hold": {
+    "n": 832,
+    "wr": 35.1,
+    "exp": -0.046,
+    "pf": 0.93,
+    "total_r": -38.1
+   }
+  },
+  {
+   "sym": "NSXUSD",
+   "tf": "15m",
+   "strategy": "orb",
+   "hours": "all",
+   "tp": 1.5,
+   "sl": 1.0,
+   "dev": {
+    "n": 563,
+    "wr": 43.3,
+    "exp": 0.021,
+    "pf": 1.04,
+    "total_r": 12.0
+   },
+   "hold": {
+    "n": 359,
+    "wr": 37.3,
+    "exp": -0.11,
+    "pf": 0.83,
+    "total_r": -39.5
+   }
+  },
+  {
+   "sym": "NSXUSD",
+   "tf": "15m",
+   "strategy": "orb",
+   "hours": "liquid",
+   "tp": 1.5,
+   "sl": 1.0,
+   "dev": {
+    "n": 563,
+    "wr": 43.3,
+    "exp": 0.021,
+    "pf": 1.04,
+    "total_r": 12.0
+   },
+   "hold": {
+    "n": 359,
+    "wr": 37.3,
+    "exp": -0.11,
+    "pf": 0.83,
+    "total_r": -39.5
+   }
+  },
+  {
+   "sym": "SPXUSD",
+   "tf": "15m",
+   "strategy": "orb",
+   "hours": "all",
+   "tp": 3.0,
+   "sl": 1.0,
+   "dev": {
+    "n": 583,
+    "wr": 28.6,
+    "exp": 0.021,
+    "pf": 1.03,
+    "total_r": 12.3
+   },
+   "hold": {
+    "n": 365,
+    "wr": 22.2,
+    "exp": -0.218,
+    "pf": 0.74,
+    "total_r": -79.6
+   }
+  },
+  {
+   "sym": "SPXUSD",
+   "tf": "15m",
+   "strategy": "orb",
+   "hours": "liquid",
+   "tp": 3.0,
+   "sl": 1.0,
+   "dev": {
+    "n": 583,
+    "wr": 28.6,
+    "exp": 0.021,
+    "pf": 1.03,
+    "total_r": 12.3
+   },
+   "hold": {
+    "n": 365,
+    "wr": 22.2,
+    "exp": -0.218,
+    "pf": 0.74,
+    "total_r": -79.6
+   }
+  },
+  {
+   "sym": "NSXUSD",
+   "tf": "15m",
+   "strategy": "ema_pb",
+   "hours": "all",
+   "tp": 3.0,
+   "sl": 1.5,
+   "dev": {
+    "n": 2340,
+    "wr": 36.3,
+    "exp": 0.019,
+    "pf": 1.03,
+    "total_r": 45.1
+   },
+   "hold": {
+    "n": 1277,
+    "wr": 36.2,
+    "exp": 0.044,
+    "pf": 1.07,
+    "total_r": 56.1
+   }
+  },
+  {
+   "sym": "NSXUSD",
+   "tf": "15m",
+   "strategy": "orb",
+   "hours": "all",
+   "tp": 3.0,
+   "sl": 1.0,
+   "dev": {
+    "n": 563,
+    "wr": 27.2,
+    "exp": 0.019,
+    "pf": 1.03,
+    "total_r": 10.9
+   },
+   "hold": {
+    "n": 359,
+    "wr": 22.3,
+    "exp": -0.16,
+    "pf": 0.8,
+    "total_r": -57.3
+   }
+  },
+  {
+   "sym": "NSXUSD",
+   "tf": "15m",
+   "strategy": "orb",
+   "hours": "liquid",
+   "tp": 3.0,
+   "sl": 1.0,
+   "dev": {
+    "n": 563,
+    "wr": 27.2,
+    "exp": 0.019,
+    "pf": 1.03,
+    "total_r": 10.9
+   },
+   "hold": {
+    "n": 359,
+    "wr": 22.3,
+    "exp": -0.16,
+    "pf": 0.8,
+    "total_r": -57.3
+   }
+  },
+  {
+   "sym": "NSXUSD",
+   "tf": "15m",
+   "strategy": "rsi2",
+   "hours": "all",
+   "tp": 3.0,
+   "sl": 1.0,
+   "dev": {
+    "n": 2342,
+    "wr": 27.8,
+    "exp": 0.018,
+    "pf": 1.02,
+    "total_r": 42.3
+   },
+   "hold": {
+    "n": 1343,
+    "wr": 27.0,
+    "exp": 0.019,
+    "pf": 1.02,
+    "total_r": 25.5
+   }
+  },
+  {
+   "sym": "SPXUSD",
+   "tf": "15m",
+   "strategy": "three",
+   "hours": "all",
+   "tp": 4.0,
+   "sl": 2.0,
+   "dev": {
+    "n": 2613,
+    "wr": 37.6,
+    "exp": 0.017,
+    "pf": 1.03,
+    "total_r": 45.5
+   },
+   "hold": {
+    "n": 1452,
+    "wr": 34.4,
+    "exp": -0.059,
+    "pf": 0.91,
+    "total_r": -86.2
+   }
+  },
+  {
+   "sym": "BTCUSDT",
+   "tf": "15m",
+   "strategy": "rsi2",
+   "hours": "liquid",
+   "tp": 4.0,
+   "sl": 2.0,
+   "dev": {
+    "n": 1842,
+    "wr": 38.1,
+    "exp": 0.013,
+    "pf": 1.02,
+    "total_r": 23.4
+   },
+   "hold": {
+    "n": 1079,
+    "wr": 38.1,
+    "exp": -0.01,
+    "pf": 0.98,
+    "total_r": -11.1
+   }
+  },
+  {
+   "sym": "NSXUSD",
+   "tf": "15m",
+   "strategy": "orb",
+   "hours": "all",
+   "tp": 4.0,
+   "sl": 2.0,
+   "dev": {
+    "n": 563,
+    "wr": 36.1,
+    "exp": 0.01,
+    "pf": 1.02,
+    "total_r": 5.6
+   },
+   "hold": {
+    "n": 359,
+    "wr": 30.1,
+    "exp": -0.169,
+    "pf": 0.76,
+    "total_r": -60.8
+   }
+  },
+  {
+   "sym": "NSXUSD",
+   "tf": "15m",
+   "strategy": "orb",
+   "hours": "liquid",
+   "tp": 4.0,
+   "sl": 2.0,
+   "dev": {
+    "n": 563,
+    "wr": 36.1,
+    "exp": 0.01,
+    "pf": 1.02,
+    "total_r": 5.6
+   },
+   "hold": {
+    "n": 359,
+    "wr": 30.1,
+    "exp": -0.169,
+    "pf": 0.76,
+    "total_r": -60.8
+   }
+  }
+ ],
+ "top_by_dev_exp": [
+  {
+   "sym": "NSXUSD",
+   "tf": "15m",
+   "strategy": "orb",
+   "hours": "all",
+   "tp": 3.0,
+   "sl": 1.5,
+   "dev": {
+    "n": 563,
+    "wr": 37.3,
+    "exp": 0.069,
+    "pf": 1.11,
+    "total_r": 38.9
+   },
+   "hold": {
+    "n": 359,
+    "wr": 30.6,
+    "exp": -0.129,
+    "pf": 0.82,
+    "total_r": -46.1
+   }
+  },
+  {
+   "sym": "NSXUSD",
+   "tf": "15m",
+   "strategy": "orb",
+   "hours": "liquid",
+   "tp": 3.0,
+   "sl": 1.5,
+   "dev": {
+    "n": 563,
+    "wr": 37.3,
+    "exp": 0.069,
+    "pf": 1.11,
+    "total_r": 38.9
+   },
+   "hold": {
+    "n": 359,
+    "wr": 30.6,
+    "exp": -0.129,
+    "pf": 0.82,
+    "total_r": -46.1
+   }
+  },
+  {
+   "sym": "NSXUSD",
+   "tf": "15m",
+   "strategy": "bb",
+   "hours": "liquid",
+   "tp": 3.0,
+   "sl": 1.5,
+   "dev": {
+    "n": 644,
+    "wr": 37.1,
+    "exp": 0.051,
+    "pf": 1.08,
+    "total_r": 32.6
+   },
+   "hold": {
+    "n": 307,
+    "wr": 33.2,
+    "exp": -0.037,
+    "pf": 0.95,
+    "total_r": -11.2
+   }
+  },
+  {
+   "sym": "NSXUSD",
+   "tf": "15m",
+   "strategy": "three",
+   "hours": "all",
+   "tp": 3.0,
+   "sl": 1.0,
+   "dev": {
+    "n": 2647,
+    "wr": 28.5,
+    "exp": 0.048,
+    "pf": 1.06,
+    "total_r": 127.4
+   },
+   "hold": {
+    "n": 1500,
+    "wr": 28.7,
+    "exp": 0.089,
+    "pf": 1.12,
+    "total_r": 133.7
+   }
+  },
+  {
+   "sym": "NSXUSD",
+   "tf": "15m",
+   "strategy": "ema_pb",
+   "hours": "all",
+   "tp": 4.0,
+   "sl": 2.0,
+   "dev": {
+    "n": 2340,
+    "wr": 37.7,
+    "exp": 0.047,
+    "pf": 1.07,
+    "total_r": 110.4
+   },
+   "hold": {
+    "n": 1277,
+    "wr": 35.6,
+    "exp": 0.018,
+    "pf": 1.03,
+    "total_r": 22.6
+   }
+  },
+  {
+   "sym": "NSXUSD",
+   "tf": "15m",
+   "strategy": "three",
+   "hours": "all",
+   "tp": 4.0,
+   "sl": 2.0,
+   "dev": {
+    "n": 2647,
+    "wr": 37.4,
+    "exp": 0.042,
+    "pf": 1.07,
+    "total_r": 112.0
+   },
+   "hold": {
+    "n": 1500,
+    "wr": 36.7,
+    "exp": 0.043,
+    "pf": 1.07,
+    "total_r": 64.3
+   }
+  },
+  {
+   "sym": "NSXUSD",
+   "tf": "15m",
+   "strategy": "three",
+   "hours": "all",
+   "tp": 3.0,
+   "sl": 1.5,
+   "dev": {
+    "n": 2647,
+    "wr": 36.7,
+    "exp": 0.04,
+    "pf": 1.06,
+    "total_r": 105.2
+   },
+   "hold": {
+    "n": 1500,
+    "wr": 36.3,
+    "exp": 0.047,
+    "pf": 1.07,
+    "total_r": 71.1
+   }
+  },
+  {
+   "sym": "XAUUSD",
+   "tf": "15m",
+   "strategy": "ema_pb",
+   "hours": "liquid",
+   "tp": 4.0,
+   "sl": 2.0,
+   "dev": {
+    "n": 1388,
+    "wr": 38.3,
+    "exp": 0.039,
+    "pf": 1.06,
+    "total_r": 54.4
+   },
+   "hold": {
+    "n": 855,
+    "wr": 36.8,
+    "exp": 0.058,
+    "pf": 1.09,
+    "total_r": 49.2
+   }
+  },
+  {
+   "sym": "NSXUSD",
+   "tf": "15m",
+   "strategy": "three",
+   "hours": "liquid",
+   "tp": 4.0,
+   "sl": 2.0,
+   "dev": {
+    "n": 1444,
+    "wr": 37.3,
+    "exp": 0.038,
+    "pf": 1.06,
+    "total_r": 55.1
+   },
+   "hold": {
+    "n": 839,
+    "wr": 38.6,
+    "exp": 0.093,
+    "pf": 1.15,
+    "total_r": 77.6
+   }
+  },
+  {
+   "sym": "NSXUSD",
+   "tf": "15m",
+   "strategy": "three",
+   "hours": "liquid",
+   "tp": 3.0,
+   "sl": 1.0,
+   "dev": {
+    "n": 1444,
+    "wr": 28.1,
+    "exp": 0.034,
+    "pf": 1.04,
+    "total_r": 48.7
+   },
+   "hold": {
+    "n": 839,
+    "wr": 29.1,
+    "exp": 0.1,
+    "pf": 1.14,
+    "total_r": 84.2
+   }
+  },
+  {
+   "sym": "NSXUSD",
+   "tf": "15m",
+   "strategy": "bb",
+   "hours": "all",
+   "tp": 3.0,
+   "sl": 1.5,
+   "dev": {
+    "n": 798,
+    "wr": 36.5,
+    "exp": 0.033,
+    "pf": 1.05,
+    "total_r": 26.1
+   },
+   "hold": {
+    "n": 456,
+    "wr": 34.4,
+    "exp": -0.011,
+    "pf": 0.98,
+    "total_r": -4.8
+   }
+  },
+  {
+   "sym": "NSXUSD",
+   "tf": "15m",
+   "strategy": "ema_pb",
+   "hours": "liquid",
+   "tp": 4.0,
+   "sl": 2.0,
+   "dev": {
+    "n": 1516,
+    "wr": 37.3,
+    "exp": 0.033,
+    "pf": 1.05,
+    "total_r": 49.5
+   },
+   "hold": {
+    "n": 807,
+    "wr": 36.4,
+    "exp": 0.036,
+    "pf": 1.06,
+    "total_r": 29.3
+   }
+  },
+  {
+   "sym": "SPXUSD",
+   "tf": "15m",
+   "strategy": "three",
+   "hours": "liquid",
+   "tp": 4.0,
+   "sl": 2.0,
+   "dev": {
+    "n": 1462,
+    "wr": 38.0,
+    "exp": 0.025,
+    "pf": 1.04,
+    "total_r": 36.9
+   },
+   "hold": {
+    "n": 832,
+    "wr": 35.1,
+    "exp": -0.046,
+    "pf": 0.93,
+    "total_r": -38.1
+   }
+  },
+  {
+   "sym": "NSXUSD",
+   "tf": "15m",
+   "strategy": "orb",
+   "hours": "all",
+   "tp": 1.5,
+   "sl": 1.0,
+   "dev": {
+    "n": 563,
+    "wr": 43.3,
+    "exp": 0.021,
+    "pf": 1.04,
+    "total_r": 12.0
+   },
+   "hold": {
+    "n": 359,
+    "wr": 37.3,
+    "exp": -0.11,
+    "pf": 0.83,
+    "total_r": -39.5
+   }
+  },
+  {
+   "sym": "NSXUSD",
+   "tf": "15m",
+   "strategy": "orb",
+   "hours": "liquid",
+   "tp": 1.5,
+   "sl": 1.0,
+   "dev": {
+    "n": 563,
+    "wr": 43.3,
+    "exp": 0.021,
+    "pf": 1.04,
+    "total_r": 12.0
+   },
+   "hold": {
+    "n": 359,
+    "wr": 37.3,
+    "exp": -0.11,
+    "pf": 0.83,
+    "total_r": -39.5
+   }
+  },
+  {
+   "sym": "SPXUSD",
+   "tf": "15m",
+   "strategy": "orb",
+   "hours": "all",
+   "tp": 3.0,
+   "sl": 1.0,
+   "dev": {
+    "n": 583,
+    "wr": 28.6,
+    "exp": 0.021,
+    "pf": 1.03,
+    "total_r": 12.3
+   },
+   "hold": {
+    "n": 365,
+    "wr": 22.2,
+    "exp": -0.218,
+    "pf": 0.74,
+    "total_r": -79.6
+   }
+  },
+  {
+   "sym": "SPXUSD",
+   "tf": "15m",
+   "strategy": "orb",
+   "hours": "liquid",
+   "tp": 3.0,
+   "sl": 1.0,
+   "dev": {
+    "n": 583,
+    "wr": 28.6,
+    "exp": 0.021,
+    "pf": 1.03,
+    "total_r": 12.3
+   },
+   "hold": {
+    "n": 365,
+    "wr": 22.2,
+    "exp": -0.218,
+    "pf": 0.74,
+    "total_r": -79.6
+   }
+  },
+  {
+   "sym": "NSXUSD",
+   "tf": "15m",
+   "strategy": "ema_pb",
+   "hours": "all",
+   "tp": 3.0,
+   "sl": 1.5,
+   "dev": {
+    "n": 2340,
+    "wr": 36.3,
+    "exp": 0.019,
+    "pf": 1.03,
+    "total_r": 45.1
+   },
+   "hold": {
+    "n": 1277,
+    "wr": 36.2,
+    "exp": 0.044,
+    "pf": 1.07,
+    "total_r": 56.1
+   }
+  },
+  {
+   "sym": "NSXUSD",
+   "tf": "15m",
+   "strategy": "orb",
+   "hours": "all",
+   "tp": 3.0,
+   "sl": 1.0,
+   "dev": {
+    "n": 563,
+    "wr": 27.2,
+    "exp": 0.019,
+    "pf": 1.03,
+    "total_r": 10.9
+   },
+   "hold": {
+    "n": 359,
+    "wr": 22.3,
+    "exp": -0.16,
+    "pf": 0.8,
+    "total_r": -57.3
+   }
+  },
+  {
+   "sym": "NSXUSD",
+   "tf": "15m",
+   "strategy": "orb",
+   "hours": "liquid",
+   "tp": 3.0,
+   "sl": 1.0,
+   "dev": {
+    "n": 563,
+    "wr": 27.2,
+    "exp": 0.019,
+    "pf": 1.03,
+    "total_r": 10.9
+   },
+   "hold": {
+    "n": 359,
+    "wr": 22.3,
+    "exp": -0.16,
+    "pf": 0.8,
+    "total_r": -57.3
+   }
+  },
+  {
+   "sym": "NSXUSD",
+   "tf": "15m",
+   "strategy": "rsi2",
+   "hours": "all",
+   "tp": 3.0,
+   "sl": 1.0,
+   "dev": {
+    "n": 2342,
+    "wr": 27.8,
+    "exp": 0.018,
+    "pf": 1.02,
+    "total_r": 42.3
+   },
+   "hold": {
+    "n": 1343,
+    "wr": 27.0,
+    "exp": 0.019,
+    "pf": 1.02,
+    "total_r": 25.5
+   }
+  },
+  {
+   "sym": "SPXUSD",
+   "tf": "15m",
+   "strategy": "three",
+   "hours": "all",
+   "tp": 4.0,
+   "sl": 2.0,
+   "dev": {
+    "n": 2613,
+    "wr": 37.6,
+    "exp": 0.017,
+    "pf": 1.03,
+    "total_r": 45.5
+   },
+   "hold": {
+    "n": 1452,
+    "wr": 34.4,
+    "exp": -0.059,
+    "pf": 0.91,
+    "total_r": -86.2
+   }
+  },
+  {
+   "sym": "BTCUSDT",
+   "tf": "15m",
+   "strategy": "rsi2",
+   "hours": "liquid",
+   "tp": 4.0,
+   "sl": 2.0,
+   "dev": {
+    "n": 1842,
+    "wr": 38.1,
+    "exp": 0.013,
+    "pf": 1.02,
+    "total_r": 23.4
+   },
+   "hold": {
+    "n": 1079,
+    "wr": 38.1,
+    "exp": -0.01,
+    "pf": 0.98,
+    "total_r": -11.1
+   }
+  },
+  {
+   "sym": "NSXUSD",
+   "tf": "15m",
+   "strategy": "orb",
+   "hours": "all",
+   "tp": 4.0,
+   "sl": 2.0,
+   "dev": {
+    "n": 563,
+    "wr": 36.1,
+    "exp": 0.01,
+    "pf": 1.02,
+    "total_r": 5.6
+   },
+   "hold": {
+    "n": 359,
+    "wr": 30.1,
+    "exp": -0.169,
+    "pf": 0.76,
+    "total_r": -60.8
+   }
+  },
+  {
+   "sym": "NSXUSD",
+   "tf": "15m",
+   "strategy": "orb",
+   "hours": "liquid",
+   "tp": 4.0,
+   "sl": 2.0,
+   "dev": {
+    "n": 563,
+    "wr": 36.1,
+    "exp": 0.01,
+    "pf": 1.02,
+    "total_r": 5.6
+   },
+   "hold": {
+    "n": 359,
+    "wr": 30.1,
+    "exp": -0.169,
+    "pf": 0.76,
+    "total_r": -60.8
+   }
+  }
+ ],
+ "missing": [
+  "nsxusd/2026/12",
+  "spxusd/2026/12",
+  "xauusd/2026/12",
+  "eurusd/2026/12",
+  "gbpusd/2026/12",
+  "usdjpy/2026/12"
+ ]
+}
