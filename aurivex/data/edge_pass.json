@@ -1,0 +1,18 @@
+{
+ "source": "research/edge_study.py + research/edge_confirm.py (branch research/ts-strategy), 2026-12-17",
+ "method": "HistData 1h 2012-2026, dev < 2023, holdout 2023-2026, spread + swap, same-bar stop+target = loss, random-timing control",
+ "rules": {
+  "index_pullback": {
+   "backtest": "S&P 500: 90 صفقة فوز 77% متوسط +0.22R (2023-2026: فوز 83% +0.33R) · ناسداك: 102 صفقة فوز 69% +0.13R · داكس: 94 صفقة فوز 69% +0.10R · ينجح حتى مع ضعف السبريد",
+   "symbols": {
+    "US500": {"mode": "real", "grade": "A", "stats": {"n": 90, "win_rate": 0.767, "expectancy": 0.223, "profit_factor": 2.39, "max_dd": 3.5}},
+    "NAS100": {"mode": "real", "grade": "A", "stats": {"n": 102, "win_rate": 0.686, "expectancy": 0.125, "profit_factor": 1.57, "max_dd": 3.7}},
+    "GER40": {"mode": "paper", "grade": "B", "stats": {"n": 94, "win_rate": 0.691, "expectancy": 0.099, "profit_factor": 1.45, "max_dd": 2.7}}
+   }
+  }
+ },
+ "rejected": {
+  "trend_nr7": "passed on gold and USDJPY, but failed on 12 of 14 fresh markets in the confirmation round: treated as luck, not added",
+  "donchian, session hours, turn of month": "did not pass the gate"
+ }
+}
