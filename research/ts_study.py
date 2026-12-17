@@ -248,15 +248,15 @@ def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     only = sys.argv[1].split(",") if len(sys.argv) > 1 and sys.argv[1] else list(SYMBOLS)
     base = ts.Params()
+    strict = replace(base, strict=True)
     variants = {
-        "book_NY": base,                                                   # the book, New York time
-        "book_NY_rr2": replace(base, min_rr=2.0),                          # + project rule: target >= 2R
-        "book_NY_htf": replace(base, htf_filter=True),                     # + video: 4h direction
-        "book_NY_abn": replace(base, abnormal_filter=True),                # + 2nd book: skip abnormal market
-        "book_NY_htf_abn": replace(base, htf_filter=True, abnormal_filter=True),
-        "book_Riyadh": replace(base, tz="Asia/Riyadh"),                    # same clock times, Mecca/Aden time
-        "book_UTC": replace(base, tz="UTC"),
-        "control_NY_other_times": replace(base, blocks=[(4, 0), (12, 0), (14, 0)]),   # NOT golden times
+        "book_NY": base,                                                   # first version (for comparison)
+        "strict_NY": strict,                                               # owner's review: every condition, strictly
+        "strict_NY_rr2": replace(strict, min_rr=2.0),
+        "strict_NY_htf": replace(strict, htf_filter=True),                 # + video: 4h direction
+        "strict_NY_stop05": replace(strict, max_stop_atr=0.5),             # smaller stops only
+        "strict_NY_tol05": replace(strict, break_tol_atr=0.5),
+        "strict_control_other_times": replace(strict, blocks=[(4, 0), (12, 0), (14, 0)]),
     }
     data = {}
     report = {"missing_days": 0, "generated": time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime()), "period": f"{START} -> {END}",
@@ -280,10 +280,10 @@ def main() -> None:
             rep[name] = split(tr)
             rep[name]["by_time"] = {g: stats([x for x in tr if x["golden"] == g]) for g in sorted({x["golden"] for x in tr})}
             rep[name]["by_zone"] = {z: stats([x for x in tr if x["zone"] == z]) for z in sorted({x["zone"] for x in tr})}
-            if name == "book_NY":
+            if name == "strict_NY":
                 (OUT / f"ts_trades_{sym}.json").write_text(json.dumps(tr[-400:], default=str))
             print(f"  {sym} {name}: {rep[name]['all']} hold {rep[name]['holdout']} ({time.time() - t:.0f}s)", flush=True)
-        if sym in ("EURUSD", "GBPUSD"):
+        if sym in ("EURUSD", "GBPUSD") and False:
             oth = "GBPUSD" if sym == "EURUSD" else "EURUSD"
             if oth in data and len(data[oth]) > 10000:
                 om30 = ts.resample(data[oth], "30min")
