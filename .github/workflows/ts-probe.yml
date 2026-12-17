@@ -1,0 +1,13 @@
+name: ts probe
+on:
+  push:
+    branches: [research/ts-probe]
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          for d in 2024/00/02 2024/05/12 2025/10/15; do
+            /usr/bin/time -f "%e s" curl -s -o /tmp/x -w "%{http_code} %{size_download}\n" --max-time 30 https://datafeed.dukascopy.com/datafeed/XAUUSD/$d/BID_candles_min_1.bi5
+          done
