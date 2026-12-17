@@ -272,6 +272,12 @@ def run(cloud_dir: str) -> int:
     except Exception:
         log.warning("TS strategy failed", exc_info=True)
     try:
+        from . import orbpaper   # Nasdaq 9:30 opening-range breakout, paper only (owner's ask 2026-12-17)
+        for ev in orbpaper.run_once():
+            print("ORB:", ev)
+    except Exception:
+        log.warning("ORB paper failed", exc_info=True)
+    try:
         from . import notify
         notify.wa_flush()   # WhatsApp messages refused earlier (rate limits) go out now
     except Exception:
