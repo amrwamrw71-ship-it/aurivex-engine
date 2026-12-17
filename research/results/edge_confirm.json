@@ -1,0 +1,1331 @@
+{
+ "generated": "2026-12-17 14:03 UTC",
+ "rules": {
+  "index_pullback": {
+   "th": 5,
+   "sk": 2.0
+  },
+  "trend_nr7": {
+   "rr": 3.0,
+   "trend": true
+  }
+ },
+ "res": {
+  "index_pullback|SPXUSD": {
+   "group": "original",
+   "from": "2012-01-03",
+   "all": {
+    "n": 90,
+    "wr": 76.7,
+    "exp": 0.223,
+    "pf": 2.39,
+    "total_r": 20.1,
+    "max_dd_r": 3.5,
+    "per_year": 6.5,
+    "avg_win": 0.5,
+    "avg_loss": -0.69
+   },
+   "dev": {
+    "n": 61,
+    "wr": 73.8,
+    "exp": 0.172,
+    "pf": 1.88,
+    "total_r": 10.5,
+    "max_dd_r": 3.5,
+    "per_year": 6.2,
+    "avg_win": 0.5,
+    "avg_loss": -0.74
+   },
+   "holdout": {
+    "n": 29,
+    "wr": 82.8,
+    "exp": 0.331,
+    "pf": 4.82,
+    "total_r": 9.6,
+    "max_dd_r": 1.0,
+    "per_year": 7.9,
+    "avg_win": 0.5,
+    "avg_loss": -0.5
+   },
+   "random_p": 0.0,
+   "cost_x2": {
+    "n": 90,
+    "wr": 76.7,
+    "exp": 0.216,
+    "pf": 2.33,
+    "total_r": 19.4,
+    "max_dd_r": 3.6,
+    "per_year": 6.5,
+    "avg_win": 0.49,
+    "avg_loss": -0.69
+   },
+   "late_1h": {
+    "n": 90,
+    "wr": 77.8,
+    "exp": 0.226,
+    "pf": 2.47,
+    "total_r": 20.4,
+    "max_dd_r": 3.5,
+    "per_year": 6.5,
+    "avg_win": 0.49,
+    "avg_loss": -0.69
+   }
+  },
+  "index_pullback|NSXUSD": {
+   "group": "original",
+   "from": "2012-01-03",
+   "all": {
+    "n": 102,
+    "wr": 68.6,
+    "exp": 0.125,
+    "pf": 1.57,
+    "total_r": 12.8,
+    "max_dd_r": 3.7,
+    "per_year": 7.3,
+    "avg_win": 0.51,
+    "avg_loss": -0.71
+   },
+   "dev": {
+    "n": 73,
+    "wr": 68.5,
+    "exp": 0.119,
+    "pf": 1.46,
+    "total_r": 8.7,
+    "max_dd_r": 3.7,
+    "per_year": 7.3,
+    "avg_win": 0.55,
+    "avg_loss": -0.82
+   },
+   "holdout": {
+    "n": 29,
+    "wr": 69.0,
+    "exp": 0.143,
+    "pf": 2.1,
+    "total_r": 4.1,
+    "max_dd_r": 2.0,
+    "per_year": 7.7,
+    "avg_win": 0.4,
+    "avg_loss": -0.42
+   },
+   "random_p": 0.0,
+   "cost_x2": {
+    "n": 102,
+    "wr": 68.6,
+    "exp": 0.119,
+    "pf": 1.53,
+    "total_r": 12.1,
+    "max_dd_r": 3.8,
+    "per_year": 7.3,
+    "avg_win": 0.5,
+    "avg_loss": -0.71
+   },
+   "late_1h": {
+    "n": 101,
+    "wr": 66.3,
+    "exp": 0.132,
+    "pf": 1.62,
+    "total_r": 13.3,
+    "max_dd_r": 3.0,
+    "per_year": 7.2,
+    "avg_win": 0.52,
+    "avg_loss": -0.63
+   }
+  },
+  "index_pullback|GRXEUR": {
+   "group": "original",
+   "from": "2012-01-02",
+   "all": {
+    "n": 94,
+    "wr": 69.1,
+    "exp": 0.099,
+    "pf": 1.45,
+    "total_r": 9.3,
+    "max_dd_r": 2.7,
+    "per_year": 6.7,
+    "avg_win": 0.46,
+    "avg_loss": -0.7
+   },
+   "dev": {
+    "n": 71,
+    "wr": 70.4,
+    "exp": 0.102,
+    "pf": 1.49,
+    "total_r": 7.2,
+    "max_dd_r": 2.7,
+    "per_year": 7.0,
+    "avg_win": 0.44,
+    "avg_loss": -0.7
+   },
+   "holdout": {
+    "n": 23,
+    "wr": 65.2,
+    "exp": 0.09,
+    "pf": 1.36,
+    "total_r": 2.1,
+    "max_dd_r": 2.5,
+    "per_year": 6.5,
+    "avg_win": 0.52,
+    "avg_loss": -0.73
+   },
+   "random_p": 0.0,
+   "cost_x2": {
+    "n": 94,
+    "wr": 69.1,
+    "exp": 0.09,
+    "pf": 1.41,
+    "total_r": 8.5,
+    "max_dd_r": 2.8,
+    "per_year": 6.7,
+    "avg_win": 0.45,
+    "avg_loss": -0.71
+   },
+   "late_1h": {
+    "n": 95,
+    "wr": 70.5,
+    "exp": 0.095,
+    "pf": 1.47,
+    "total_r": 9.0,
+    "max_dd_r": 2.7,
+    "per_year": 6.8,
+    "avg_win": 0.42,
+    "avg_loss": -0.69
+   }
+  },
+  "index_pullback|JPXJPY": {
+   "group": "fresh",
+   "from": "2012-01-03",
+   "all": {
+    "n": 84,
+    "wr": 70.2,
+    "exp": 0.125,
+    "pf": 1.53,
+    "total_r": 10.5,
+    "max_dd_r": 3.8,
+    "per_year": 6.0,
+    "avg_win": 0.51,
+    "avg_loss": -0.79
+   },
+   "dev": {
+    "n": 66,
+    "wr": 69.7,
+    "exp": 0.131,
+    "pf": 1.54,
+    "total_r": 8.6,
+    "max_dd_r": 3.8,
+    "per_year": 6.5,
+    "avg_win": 0.53,
+    "avg_loss": -0.8
+   },
+   "holdout": {
+    "n": 18,
+    "wr": 72.2,
+    "exp": 0.102,
+    "pf": 1.5,
+    "total_r": 1.8,
+    "max_dd_r": 1.2,
+    "per_year": 4.8,
+    "avg_win": 0.43,
+    "avg_loss": -0.74
+   },
+   "random_p": 0.006666666666666667,
+   "cost_x2": {
+    "n": 84,
+    "wr": 70.2,
+    "exp": 0.112,
+    "pf": 1.47,
+    "total_r": 9.4,
+    "max_dd_r": 3.8,
+    "per_year": 6.0,
+    "avg_win": 0.5,
+    "avg_loss": -0.8
+   },
+   "late_1h": {
+    "n": 85,
+    "wr": 70.6,
+    "exp": 0.101,
+    "pf": 1.42,
+    "total_r": 8.6,
+    "max_dd_r": 4.7,
+    "per_year": 6.1,
+    "avg_win": 0.49,
+    "avg_loss": -0.83
+   }
+  },
+  "index_pullback|UKXGBP": {
+   "group": "fresh",
+   "from": "2012-01-03",
+   "all": {
+    "n": 84,
+    "wr": 70.2,
+    "exp": 0.037,
+    "pf": 1.15,
+    "total_r": 3.1,
+    "max_dd_r": 4.3,
+    "per_year": 6.3,
+    "avg_win": 0.41,
+    "avg_loss": -0.84
+   },
+   "dev": {
+    "n": 62,
+    "wr": 69.4,
+    "exp": 0.079,
+    "pf": 1.33,
+    "total_r": 4.9,
+    "max_dd_r": 2.3,
+    "per_year": 6.5,
+    "avg_win": 0.46,
+    "avg_loss": -0.77
+   },
+   "holdout": {
+    "n": 22,
+    "wr": 72.7,
+    "exp": -0.083,
+    "pf": 0.72,
+    "total_r": -1.8,
+    "max_dd_r": 4.3,
+    "per_year": 6.2,
+    "avg_win": 0.29,
+    "avg_loss": -1.07
+   },
+   "random_p": 0.18,
+   "cost_x2": {
+    "n": 84,
+    "wr": 70.2,
+    "exp": 0.028,
+    "pf": 1.11,
+    "total_r": 2.3,
+    "max_dd_r": 4.4,
+    "per_year": 6.3,
+    "avg_win": 0.4,
+    "avg_loss": -0.85
+   },
+   "late_1h": {
+    "n": 83,
+    "wr": 69.9,
+    "exp": 0.023,
+    "pf": 1.09,
+    "total_r": 1.9,
+    "max_dd_r": 4.4,
+    "per_year": 6.3,
+    "avg_win": 0.39,
+    "avg_loss": -0.84
+   }
+  },
+  "index_pullback|FRXEUR": {
+   "group": "fresh",
+   "from": "2012-01-02",
+   "all": {
+    "n": 93,
+    "wr": 61.3,
+    "exp": -0.058,
+    "pf": 0.83,
+    "total_r": -5.4,
+    "max_dd_r": 12.5,
+    "per_year": 7.2,
+    "avg_win": 0.45,
+    "avg_loss": -0.86
+   },
+   "dev": {
+    "n": 69,
+    "wr": 65.2,
+    "exp": 0.008,
+    "pf": 1.03,
+    "total_r": 0.6,
+    "max_dd_r": 7.8,
+    "per_year": 7.6,
+    "avg_win": 0.45,
+    "avg_loss": -0.82
+   },
+   "holdout": {
+    "n": 24,
+    "wr": 50.0,
+    "exp": -0.248,
+    "pf": 0.48,
+    "total_r": -5.9,
+    "max_dd_r": 7.8,
+    "per_year": 6.7,
+    "avg_win": 0.46,
+    "avg_loss": -0.95
+   },
+   "random_p": 0.8266666666666667,
+   "cost_x2": {
+    "n": 93,
+    "wr": 60.2,
+    "exp": -0.067,
+    "pf": 0.8,
+    "total_r": -6.3,
+    "max_dd_r": 13.1,
+    "per_year": 7.2,
+    "avg_win": 0.45,
+    "avg_loss": -0.85
+   },
+   "late_1h": {
+    "n": 93,
+    "wr": 63.4,
+    "exp": -0.024,
+    "pf": 0.92,
+    "total_r": -2.2,
+    "max_dd_r": 9.0,
+    "per_year": 7.2,
+    "avg_win": 0.43,
+    "avg_loss": -0.81
+   }
+  },
+  "index_pullback|ETXEUR": {
+   "group": "fresh",
+   "from": "2012-01-02",
+   "all": {
+    "n": 33,
+    "wr": 66.7,
+    "exp": 0.073,
+    "pf": 1.4,
+    "total_r": 2.4,
+    "max_dd_r": 2.5,
+    "per_year": 6.1,
+    "avg_win": 0.38,
+    "avg_loss": -0.54
+   },
+   "dev": {
+    "n": 33,
+    "wr": 66.7,
+    "exp": 0.073,
+    "pf": 1.4,
+    "total_r": 2.4,
+    "max_dd_r": 2.5,
+    "per_year": 6.1,
+    "avg_win": 0.38,
+    "avg_loss": -0.54
+   },
+   "holdout": {
+    "n": 0
+   },
+   "random_p": 0.17,
+   "cost_x2": {
+    "n": 33,
+    "wr": 63.6,
+    "exp": 0.052,
+    "pf": 1.28,
+    "total_r": 1.7,
+    "max_dd_r": 2.7,
+    "per_year": 6.1,
+    "avg_win": 0.38,
+    "avg_loss": -0.52
+   },
+   "late_1h": {
+    "n": 33,
+    "wr": 66.7,
+    "exp": 0.059,
+    "pf": 1.33,
+    "total_r": 2.0,
+    "max_dd_r": 2.6,
+    "per_year": 6.1,
+    "avg_win": 0.36,
+    "avg_loss": -0.54
+   }
+  },
+  "index_pullback|AUXAUD": {
+   "group": "fresh",
+   "from": "2012-01-02",
+   "all": {
+    "n": 92,
+    "wr": 59.8,
+    "exp": -0.066,
+    "pf": 0.79,
+    "total_r": -6.0,
+    "max_dd_r": 9.3,
+    "per_year": 6.7,
+    "avg_win": 0.41,
+    "avg_loss": -0.77
+   },
+   "dev": {
+    "n": 69,
+    "wr": 65.2,
+    "exp": 0.016,
+    "pf": 1.07,
+    "total_r": 1.1,
+    "max_dd_r": 9.3,
+    "per_year": 6.8,
+    "avg_win": 0.4,
+    "avg_loss": -0.7
+   },
+   "holdout": {
+    "n": 23,
+    "wr": 43.5,
+    "exp": -0.312,
+    "pf": 0.39,
+    "total_r": -7.2,
+    "max_dd_r": 7.4,
+    "per_year": 6.4,
+    "avg_win": 0.45,
+    "avg_loss": -0.9
+   },
+   "random_p": 0.8933333333333333,
+   "cost_x2": {
+    "n": 92,
+    "wr": 59.8,
+    "exp": -0.079,
+    "pf": 0.75,
+    "total_r": -7.3,
+    "max_dd_r": 9.7,
+    "per_year": 6.7,
+    "avg_win": 0.39,
+    "avg_loss": -0.78
+   },
+   "late_1h": {
+    "n": 91,
+    "wr": 59.3,
+    "exp": -0.055,
+    "pf": 0.82,
+    "total_r": -5.0,
+    "max_dd_r": 10.1,
+    "per_year": 6.6,
+    "avg_win": 0.42,
+    "avg_loss": -0.75
+   }
+  },
+  "index_pullback|HKXHKD": {
+   "group": "fresh",
+   "from": "2012-01-03",
+   "all": {
+    "n": 82,
+    "wr": 62.2,
+    "exp": -0.02,
+    "pf": 0.92,
+    "total_r": -1.6,
+    "max_dd_r": 8.4,
+    "per_year": 6.0,
+    "avg_win": 0.38,
+    "avg_loss": -0.67
+   },
+   "dev": {
+    "n": 60,
+    "wr": 63.3,
+    "exp": -0.012,
+    "pf": 0.96,
+    "total_r": -0.7,
+    "max_dd_r": 8.4,
+    "per_year": 6.1,
+    "avg_win": 0.41,
+    "avg_loss": -0.73
+   },
+   "holdout": {
+    "n": 22,
+    "wr": 59.1,
+    "exp": -0.042,
+    "pf": 0.8,
+    "total_r": -0.9,
+    "max_dd_r": 2.9,
+    "per_year": 5.9,
+    "avg_win": 0.29,
+    "avg_loss": -0.52
+   },
+   "random_p": 0.5833333333333334,
+   "cost_x2": {
+    "n": 82,
+    "wr": 62.2,
+    "exp": -0.032,
+    "pf": 0.88,
+    "total_r": -2.6,
+    "max_dd_r": 8.8,
+    "per_year": 6.0,
+    "avg_win": 0.36,
+    "avg_loss": -0.68
+   },
+   "late_1h": {
+    "n": 82,
+    "wr": 59.8,
+    "exp": -0.063,
+    "pf": 0.76,
+    "total_r": -5.2,
+    "max_dd_r": 10.3,
+    "per_year": 6.0,
+    "avg_win": 0.33,
+    "avg_loss": -0.65
+   }
+  },
+  "trend_nr7|XAUUSD": {
+   "group": "original",
+   "from": "2012-01-02",
+   "all": {
+    "n": 238,
+    "wr": 37.0,
+    "exp": 0.177,
+    "pf": 1.28,
+    "total_r": 42.1,
+    "max_dd_r": 22.0,
+    "per_year": 16.4,
+    "avg_win": 2.21,
+    "avg_loss": -1.02
+   },
+   "dev": {
+    "n": 177,
+    "wr": 34.5,
+    "exp": 0.121,
+    "pf": 1.18,
+    "total_r": 21.5,
+    "max_dd_r": 22.0,
+    "per_year": 16.6,
+    "avg_win": 2.31,
+    "avg_loss": -1.03
+   },
+   "holdout": {
+    "n": 61,
+    "wr": 44.3,
+    "exp": 0.337,
+    "pf": 1.62,
+    "total_r": 20.6,
+    "max_dd_r": 5.7,
+    "per_year": 16.5,
+    "avg_win": 2.0,
+    "avg_loss": -0.98
+   },
+   "random_p": 0.023333333333333334,
+   "cost_x2": {
+    "n": 238,
+    "wr": 37.0,
+    "exp": 0.147,
+    "pf": 1.22,
+    "total_r": 35.0,
+    "max_dd_r": 24.5,
+    "per_year": 16.4,
+    "avg_win": 2.19,
+    "avg_loss": -1.05
+   }
+  },
+  "trend_nr7|USDJPY": {
+   "group": "original",
+   "from": "2012-01-02",
+   "all": {
+    "n": 242,
+    "wr": 36.8,
+    "exp": 0.128,
+    "pf": 1.2,
+    "total_r": 31.0,
+    "max_dd_r": 19.6,
+    "per_year": 16.6,
+    "avg_win": 2.1,
+    "avg_loss": -1.02
+   },
+   "dev": {
+    "n": 184,
+    "wr": 34.8,
+    "exp": 0.06,
+    "pf": 1.09,
+    "total_r": 11.1,
+    "max_dd_r": 19.6,
+    "per_year": 17.3,
+    "avg_win": 2.09,
+    "avg_loss": -1.02
+   },
+   "holdout": {
+    "n": 58,
+    "wr": 43.1,
+    "exp": 0.343,
+    "pf": 1.59,
+    "total_r": 19.9,
+    "max_dd_r": 7.5,
+    "per_year": 15.1,
+    "avg_win": 2.14,
+    "avg_loss": -1.02
+   },
+   "random_p": 0.043333333333333335,
+   "cost_x2": {
+    "n": 242,
+    "wr": 36.8,
+    "exp": 0.094,
+    "pf": 1.14,
+    "total_r": 22.7,
+    "max_dd_r": 23.1,
+    "per_year": 16.6,
+    "avg_win": 2.07,
+    "avg_loss": -1.05
+   }
+  },
+  "trend_nr7|EURJPY": {
+   "group": "fresh",
+   "from": "2012-01-02",
+   "all": {
+    "n": 230,
+    "wr": 37.8,
+    "exp": 0.216,
+    "pf": 1.35,
+    "total_r": 49.7,
+    "max_dd_r": 11.2,
+    "per_year": 15.9,
+    "avg_win": 2.22,
+    "avg_loss": -1.0
+   },
+   "dev": {
+    "n": 169,
+    "wr": 39.6,
+    "exp": 0.263,
+    "pf": 1.43,
+    "total_r": 44.4,
+    "max_dd_r": 11.2,
+    "per_year": 16.1,
+    "avg_win": 2.2,
+    "avg_loss": -1.01
+   },
+   "holdout": {
+    "n": 61,
+    "wr": 32.8,
+    "exp": 0.087,
+    "pf": 1.13,
+    "total_r": 5.3,
+    "max_dd_r": 11.0,
+    "per_year": 15.8,
+    "avg_win": 2.25,
+    "avg_loss": -0.97
+   },
+   "random_p": 0.01,
+   "cost_x2": {
+    "n": 230,
+    "wr": 37.8,
+    "exp": 0.184,
+    "pf": 1.29,
+    "total_r": 42.3,
+    "max_dd_r": 12.9,
+    "per_year": 15.9,
+    "avg_win": 2.18,
+    "avg_loss": -1.03
+   }
+  },
+  "trend_nr7|AUDJPY": {
+   "group": "fresh",
+   "from": "2012-10-01",
+   "all": {
+    "n": 237,
+    "wr": 30.8,
+    "exp": -0.092,
+    "pf": 0.87,
+    "total_r": -21.8,
+    "max_dd_r": 33.6,
+    "per_year": 17.3,
+    "avg_win": 2.02,
+    "avg_loss": -1.03
+   },
+   "dev": {
+    "n": 173,
+    "wr": 33.5,
+    "exp": -0.001,
+    "pf": 1.0,
+    "total_r": -0.2,
+    "max_dd_r": 33.6,
+    "per_year": 17.8,
+    "avg_win": 2.04,
+    "avg_loss": -1.03
+   },
+   "holdout": {
+    "n": 64,
+    "wr": 23.4,
+    "exp": -0.338,
+    "pf": 0.57,
+    "total_r": -21.6,
+    "max_dd_r": 25.4,
+    "per_year": 17.2,
+    "avg_win": 1.93,
+    "avg_loss": -1.03
+   },
+   "random_p": 0.6566666666666666,
+   "cost_x2": {
+    "n": 237,
+    "wr": 30.4,
+    "exp": -0.132,
+    "pf": 0.82,
+    "total_r": -31.2,
+    "max_dd_r": 36.8,
+    "per_year": 17.3,
+    "avg_win": 2.0,
+    "avg_loss": -1.06
+   }
+  },
+  "trend_nr7|CADJPY": {
+   "group": "fresh",
+   "from": "2012-01-02",
+   "all": {
+    "n": 242,
+    "wr": 25.6,
+    "exp": -0.285,
+    "pf": 0.63,
+    "total_r": -68.9,
+    "max_dd_r": 68.7,
+    "per_year": 16.7,
+    "avg_win": 1.93,
+    "avg_loss": -1.05
+   },
+   "dev": {
+    "n": 180,
+    "wr": 25.0,
+    "exp": -0.261,
+    "pf": 0.67,
+    "total_r": -46.9,
+    "max_dd_r": 53.8,
+    "per_year": 16.9,
+    "avg_win": 2.08,
+    "avg_loss": -1.04
+   },
+   "holdout": {
+    "n": 62,
+    "wr": 27.4,
+    "exp": -0.354,
+    "pf": 0.54,
+    "total_r": -22.0,
+    "max_dd_r": 20.9,
+    "per_year": 16.8,
+    "avg_win": 1.53,
+    "avg_loss": -1.07
+   },
+   "random_p": 1.0,
+   "cost_x2": {
+    "n": 242,
+    "wr": 25.6,
+    "exp": -0.336,
+    "pf": 0.59,
+    "total_r": -81.3,
+    "max_dd_r": 80.9,
+    "per_year": 16.7,
+    "avg_win": 1.87,
+    "avg_loss": -1.1
+   }
+  },
+  "trend_nr7|CHFJPY": {
+   "group": "fresh",
+   "from": "2012-01-02",
+   "all": {
+    "n": 217,
+    "wr": 32.7,
+    "exp": -0.044,
+    "pf": 0.94,
+    "total_r": -9.5,
+    "max_dd_r": 28.0,
+    "per_year": 15.0,
+    "avg_win": 2.0,
+    "avg_loss": -1.04
+   },
+   "dev": {
+    "n": 160,
+    "wr": 33.8,
+    "exp": -0.015,
+    "pf": 0.98,
+    "total_r": -2.4,
+    "max_dd_r": 28.0,
+    "per_year": 15.0,
+    "avg_win": 1.99,
+    "avg_loss": -1.03
+   },
+   "holdout": {
+    "n": 57,
+    "wr": 29.8,
+    "exp": -0.123,
+    "pf": 0.83,
+    "total_r": -7.0,
+    "max_dd_r": 15.0,
+    "per_year": 15.2,
+    "avg_win": 2.03,
+    "avg_loss": -1.04
+   },
+   "random_p": 0.4066666666666667,
+   "cost_x2": {
+    "n": 217,
+    "wr": 32.3,
+    "exp": -0.096,
+    "pf": 0.87,
+    "total_r": -20.8,
+    "max_dd_r": 33.5,
+    "per_year": 15.0,
+    "avg_win": 1.98,
+    "avg_loss": -1.08
+   }
+  },
+  "trend_nr7|NZDUSD": {
+   "group": "fresh",
+   "from": "2012-01-02",
+   "all": {
+    "n": 250,
+    "wr": 31.2,
+    "exp": -0.15,
+    "pf": 0.79,
+    "total_r": -37.5,
+    "max_dd_r": 39.2,
+    "per_year": 17.2,
+    "avg_win": 1.82,
+    "avg_loss": -1.04
+   },
+   "dev": {
+    "n": 184,
+    "wr": 33.2,
+    "exp": -0.086,
+    "pf": 0.87,
+    "total_r": -15.8,
+    "max_dd_r": 25.2,
+    "per_year": 17.2,
+    "avg_win": 1.82,
+    "avg_loss": -1.03
+   },
+   "holdout": {
+    "n": 66,
+    "wr": 25.8,
+    "exp": -0.328,
+    "pf": 0.59,
+    "total_r": -21.6,
+    "max_dd_r": 21.4,
+    "per_year": 17.4,
+    "avg_win": 1.81,
+    "avg_loss": -1.07
+   },
+   "random_p": 0.8066666666666666,
+   "cost_x2": {
+    "n": 250,
+    "wr": 30.8,
+    "exp": -0.195,
+    "pf": 0.74,
+    "total_r": -48.9,
+    "max_dd_r": 50.4,
+    "per_year": 17.2,
+    "avg_win": 1.79,
+    "avg_loss": -1.08
+   }
+  },
+  "trend_nr7|USDCAD": {
+   "group": "fresh",
+   "from": "2012-01-02",
+   "all": {
+    "n": 225,
+    "wr": 36.4,
+    "exp": 0.047,
+    "pf": 1.07,
+    "total_r": 10.6,
+    "max_dd_r": 20.4,
+    "per_year": 15.4,
+    "avg_win": 1.97,
+    "avg_loss": -1.05
+   },
+   "dev": {
+    "n": 165,
+    "wr": 37.0,
+    "exp": 0.075,
+    "pf": 1.11,
+    "total_r": 12.3,
+    "max_dd_r": 20.4,
+    "per_year": 15.6,
+    "avg_win": 2.01,
+    "avg_loss": -1.06
+   },
+   "holdout": {
+    "n": 60,
+    "wr": 35.0,
+    "exp": -0.028,
+    "pf": 0.96,
+    "total_r": -1.7,
+    "max_dd_r": 10.8,
+    "per_year": 15.8,
+    "avg_win": 1.86,
+    "avg_loss": -1.04
+   },
+   "random_p": 0.07333333333333333,
+   "cost_x2": {
+    "n": 225,
+    "wr": 36.4,
+    "exp": 0.003,
+    "pf": 1.0,
+    "total_r": 0.6,
+    "max_dd_r": 21.9,
+    "per_year": 15.4,
+    "avg_win": 1.93,
+    "avg_loss": -1.1
+   }
+  },
+  "trend_nr7|USDCHF": {
+   "group": "fresh",
+   "from": "2012-01-02",
+   "all": {
+    "n": 215,
+    "wr": 31.2,
+    "exp": -0.194,
+    "pf": 0.73,
+    "total_r": -41.8,
+    "max_dd_r": 46.1,
+    "per_year": 14.7,
+    "avg_win": 1.67,
+    "avg_loss": -1.04
+   },
+   "dev": {
+    "n": 155,
+    "wr": 31.0,
+    "exp": -0.216,
+    "pf": 0.7,
+    "total_r": -33.5,
+    "max_dd_r": 37.1,
+    "per_year": 14.5,
+    "avg_win": 1.64,
+    "avg_loss": -1.05
+   },
+   "holdout": {
+    "n": 60,
+    "wr": 31.7,
+    "exp": -0.139,
+    "pf": 0.8,
+    "total_r": -8.3,
+    "max_dd_r": 11.5,
+    "per_year": 16.0,
+    "avg_win": 1.75,
+    "avg_loss": -1.01
+   },
+   "random_p": 0.8966666666666666,
+   "cost_x2": {
+    "n": 215,
+    "wr": 30.2,
+    "exp": -0.247,
+    "pf": 0.67,
+    "total_r": -53.2,
+    "max_dd_r": 54.6,
+    "per_year": 14.7,
+    "avg_win": 1.67,
+    "avg_loss": -1.08
+   }
+  },
+  "trend_nr7|EURGBP": {
+   "group": "fresh",
+   "from": "2012-01-02",
+   "all": {
+    "n": 242,
+    "wr": 28.5,
+    "exp": -0.176,
+    "pf": 0.76,
+    "total_r": -42.6,
+    "max_dd_r": 57.1,
+    "per_year": 16.6,
+    "avg_win": 2.0,
+    "avg_loss": -1.04
+   },
+   "dev": {
+    "n": 175,
+    "wr": 29.1,
+    "exp": -0.126,
+    "pf": 0.82,
+    "total_r": -22.1,
+    "max_dd_r": 37.4,
+    "per_year": 16.3,
+    "avg_win": 2.04,
+    "avg_loss": -1.02
+   },
+   "holdout": {
+    "n": 67,
+    "wr": 26.9,
+    "exp": -0.306,
+    "pf": 0.62,
+    "total_r": -20.5,
+    "max_dd_r": 23.5,
+    "per_year": 17.5,
+    "avg_win": 1.87,
+    "avg_loss": -1.1
+   },
+   "random_p": 0.6533333333333333,
+   "cost_x2": {
+    "n": 242,
+    "wr": 28.1,
+    "exp": -0.228,
+    "pf": 0.71,
+    "total_r": -55.1,
+    "max_dd_r": 68.2,
+    "per_year": 16.6,
+    "avg_win": 1.97,
+    "avg_loss": -1.09
+   }
+  },
+  "trend_nr7|EURUSD": {
+   "group": "fresh",
+   "from": "2012-01-02",
+   "all": {
+    "n": 243,
+    "wr": 30.0,
+    "exp": -0.07,
+    "pf": 0.9,
+    "total_r": -17.0,
+    "max_dd_r": 25.0,
+    "per_year": 16.6,
+    "avg_win": 2.13,
+    "avg_loss": -1.01
+   },
+   "dev": {
+    "n": 178,
+    "wr": 29.2,
+    "exp": -0.076,
+    "pf": 0.89,
+    "total_r": -13.5,
+    "max_dd_r": 22.4,
+    "per_year": 16.6,
+    "avg_win": 2.2,
+    "avg_loss": -1.02
+   },
+   "holdout": {
+    "n": 65,
+    "wr": 32.3,
+    "exp": -0.053,
+    "pf": 0.92,
+    "total_r": -3.5,
+    "max_dd_r": 16.2,
+    "per_year": 16.9,
+    "avg_win": 1.94,
+    "avg_loss": -1.0
+   },
+   "random_p": 0.45,
+   "cost_x2": {
+    "n": 243,
+    "wr": 29.6,
+    "exp": -0.097,
+    "pf": 0.87,
+    "total_r": -23.6,
+    "max_dd_r": 30.4,
+    "per_year": 16.6,
+    "avg_win": 2.13,
+    "avg_loss": -1.04
+   }
+  },
+  "trend_nr7|GBPUSD": {
+   "group": "fresh",
+   "from": "2012-01-02",
+   "all": {
+    "n": 224,
+    "wr": 29.5,
+    "exp": -0.126,
+    "pf": 0.82,
+    "total_r": -28.1,
+    "max_dd_r": 42.8,
+    "per_year": 15.4,
+    "avg_win": 2.0,
+    "avg_loss": -1.01
+   },
+   "dev": {
+    "n": 161,
+    "wr": 34.2,
+    "exp": 0.026,
+    "pf": 1.04,
+    "total_r": 4.1,
+    "max_dd_r": 21.9,
+    "per_year": 15.0,
+    "avg_win": 2.0,
+    "avg_loss": -1.0
+   },
+   "holdout": {
+    "n": 63,
+    "wr": 17.5,
+    "exp": -0.512,
+    "pf": 0.4,
+    "total_r": -32.3,
+    "max_dd_r": 32.0,
+    "per_year": 16.5,
+    "avg_win": 1.98,
+    "avg_loss": -1.04
+   },
+   "random_p": 0.6666666666666666,
+   "cost_x2": {
+    "n": 224,
+    "wr": 29.5,
+    "exp": -0.153,
+    "pf": 0.79,
+    "total_r": -34.2,
+    "max_dd_r": 46.0,
+    "per_year": 15.4,
+    "avg_win": 1.97,
+    "avg_loss": -1.04
+   }
+  },
+  "trend_nr7|AUDUSD": {
+   "group": "fresh",
+   "from": "2012-01-02",
+   "all": {
+    "n": 239,
+    "wr": 31.8,
+    "exp": -0.079,
+    "pf": 0.89,
+    "total_r": -18.9,
+    "max_dd_r": 25.8,
+    "per_year": 16.4,
+    "avg_win": 1.92,
+    "avg_loss": -1.01
+   },
+   "dev": {
+    "n": 177,
+    "wr": 33.3,
+    "exp": -0.018,
+    "pf": 0.97,
+    "total_r": -3.2,
+    "max_dd_r": 16.7,
+    "per_year": 16.5,
+    "avg_win": 1.96,
+    "avg_loss": -1.01
+   },
+   "holdout": {
+    "n": 62,
+    "wr": 27.4,
+    "exp": -0.254,
+    "pf": 0.66,
+    "total_r": -15.8,
+    "max_dd_r": 21.8,
+    "per_year": 16.3,
+    "avg_win": 1.8,
+    "avg_loss": -1.03
+   },
+   "random_p": 0.4533333333333333,
+   "cost_x2": {
+    "n": 239,
+    "wr": 31.8,
+    "exp": -0.115,
+    "pf": 0.84,
+    "total_r": -27.4,
+    "max_dd_r": 31.3,
+    "per_year": 16.4,
+    "avg_win": 1.89,
+    "avg_loss": -1.05
+   }
+  },
+  "trend_nr7|GBPJPY": {
+   "group": "fresh",
+   "from": "2012-01-02",
+   "all": {
+    "n": 254,
+    "wr": 31.9,
+    "exp": -0.087,
+    "pf": 0.87,
+    "total_r": -22.2,
+    "max_dd_r": 30.0,
+    "per_year": 17.5,
+    "avg_win": 1.91,
+    "avg_loss": -1.02
+   },
+   "dev": {
+    "n": 190,
+    "wr": 32.1,
+    "exp": -0.094,
+    "pf": 0.86,
+    "total_r": -18.0,
+    "max_dd_r": 30.0,
+    "per_year": 17.8,
+    "avg_win": 1.86,
+    "avg_loss": -1.02
+   },
+   "holdout": {
+    "n": 64,
+    "wr": 31.2,
+    "exp": -0.066,
+    "pf": 0.91,
+    "total_r": -4.2,
+    "max_dd_r": 14.4,
+    "per_year": 17.1,
+    "avg_win": 2.05,
+    "avg_loss": -1.03
+   },
+   "random_p": 0.6933333333333334,
+   "cost_x2": {
+    "n": 254,
+    "wr": 31.5,
+    "exp": -0.123,
+    "pf": 0.83,
+    "total_r": -31.3,
+    "max_dd_r": 36.6,
+    "per_year": 17.5,
+    "avg_win": 1.9,
+    "avg_loss": -1.05
+   }
+  },
+  "trend_nr7|XAGUSD": {
+   "group": "fresh",
+   "from": "2012-01-02",
+   "all": {
+    "n": 240,
+    "wr": 26.7,
+    "exp": -0.177,
+    "pf": 0.78,
+    "total_r": -42.6,
+    "max_dd_r": 54.3,
+    "per_year": 16.6,
+    "avg_win": 2.34,
+    "avg_loss": -1.09
+   },
+   "dev": {
+    "n": 173,
+    "wr": 26.6,
+    "exp": -0.192,
+    "pf": 0.76,
+    "total_r": -33.3,
+    "max_dd_r": 42.1,
+    "per_year": 16.2,
+    "avg_win": 2.32,
+    "avg_loss": -1.1
+   },
+   "holdout": {
+    "n": 67,
+    "wr": 26.9,
+    "exp": -0.139,
+    "pf": 0.82,
+    "total_r": -9.3,
+    "max_dd_r": 11.0,
+    "per_year": 17.8,
+    "avg_win": 2.39,
+    "avg_loss": -1.07
+   },
+   "random_p": 0.6633333333333333,
+   "cost_x2": {
+    "n": 240,
+    "wr": 26.7,
+    "exp": -0.308,
+    "pf": 0.66,
+    "total_r": -73.9,
+    "max_dd_r": 84.2,
+    "per_year": 16.6,
+    "avg_win": 2.2,
+    "avg_loss": -1.22
+   }
+  },
+  "trend_nr7|WTIUSD": {
+   "group": "fresh",
+   "from": "2012-01-03",
+   "all": {
+    "n": 203,
+    "wr": 33.0,
+    "exp": -0.014,
+    "pf": 0.98,
+    "total_r": -2.7,
+    "max_dd_r": 28.4,
+    "per_year": 13.9,
+    "avg_win": 2.06,
+    "avg_loss": -1.03
+   },
+   "dev": {
+    "n": 187,
+    "wr": 32.6,
+    "exp": -0.032,
+    "pf": 0.95,
+    "total_r": -6.0,
+    "max_dd_r": 24.1,
+    "per_year": 17.5,
+    "avg_win": 2.03,
+    "avg_loss": -1.03
+   },
+   "holdout": {
+    "n": 16,
+    "wr": 37.5,
+    "exp": 0.201,
+    "pf": 1.3,
+    "total_r": 3.2,
+    "max_dd_r": 3.3,
+    "per_year": 4.3,
+    "avg_win": 2.31,
+    "avg_loss": -1.06
+   },
+   "random_p": 0.42333333333333334,
+   "cost_x2": {
+    "n": 203,
+    "wr": 33.0,
+    "exp": -0.058,
+    "pf": 0.92,
+    "total_r": -11.8,
+    "max_dd_r": 33.7,
+    "per_year": 13.9,
+    "avg_win": 2.01,
+    "avg_loss": -1.08
+   }
+  }
+ }
+}
