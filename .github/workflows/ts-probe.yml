@@ -5,9 +5,12 @@ on:
 jobs:
   p:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 6
     steps:
       - run: |
-          for d in 2024/00/02 2024/05/12 2025/10/15; do
-            /usr/bin/time -f "%e s" curl -s -o /tmp/x -w "%{http_code} %{size_download}\n" --max-time 30 https://datafeed.dukascopy.com/datafeed/XAUUSD/$d/BID_candles_min_1.bi5
-          done
+          ok=0; bad=0
+          for i in $(seq 1 40); do
+            d=$(date -d "2024-03-01 +$i day" +%Y/%m/%d | awk -F/ '{printf "%s/%02d/%s", $1, $2-1, $3}')
+            c=$(curl -s -o /dev/null -w "%{http_code}" --max-time 20 https://datafeed.dukascopy.com/datafeed/EURUSD/$d/BID_candles_min_1.bi5)
+            echo "$d $c"; [ "$c" = 200 ] && ok=$((ok+1)) || bad=$((bad+1)); sleep 1
+          done; echo "OK=$ok BAD=$bad"
