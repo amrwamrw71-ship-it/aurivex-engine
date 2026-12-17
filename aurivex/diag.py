@@ -49,6 +49,14 @@ def main(hours: float = 48) -> int:
     print("== accounts")
     for r in db.q("SELECT id, broker, mode, market, status, auto_on, signals_on FROM broker_accounts"):
         print("  ", dict(r), "classes:", sorted(accounts.MARKET_CLASSES.get(r["market"], [])))
+        x = db.q1("SELECT info, verified_at FROM broker_accounts WHERE id=?", (r["id"],)) or {}
+        try:
+            inf = json.loads(x.get("info") or "{}")
+        except Exception:
+            inf = {}
+        lv = x.get("verified_at")
+        print("     sizing base:", inf.get("sizing_base", "balance"), "· bonus credit present:", bool(inf.get("credit")),
+              "· verified:", time.strftime("%m-%d %H:%M", time.gmtime(lv)) if lv else "?")
     print("== exec log since", hours, "h")
     for r in db.q("SELECT ts, account_id, kind, ok, message FROM exec_log WHERE ts>=? AND kind!='verify' ORDER BY id", (since,)):
         print("  ", time.strftime("%m-%d %H:%M", time.gmtime(r["ts"])), r["account_id"], r["kind"], r["ok"], (r["message"] or "")[:90])
