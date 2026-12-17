@@ -1,0 +1,42 @@
+name: Scalp 60% search
+# Search for a 60%+ win-rate scalp that is profitable after spread. Research only.
+on:
+  push:
+    branches: [research/ts-strategy]
+    paths: [research/scalp60_study.py, .github/workflows/scalp60.yml]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  study:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q numpy pandas
+      - uses: actions/cache/restore@v4
+        with:
+          path: research/cache
+          key: hd-${{ github.run_id }}
+          restore-keys: hd-
+      - name: Backtest
+        env:
+          PYTHONPATH: ${{ github.workspace }}
+        run: python research/scalp60_study.py
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: research/cache
+          key: hd-${{ github.run_id }}
+      - name: Save results
+        if: always()
+        run: |
+          git config user.name "aurivex-research"
+          git config user.email "aurivex-research@users.noreply.github.com"
+          git add research/results/scalp60.json research/results/SCALP60_SUMMARY.md || true
+          git commit -m "Scalp 60 search results" || exit 0
+          git pull -q --rebase -X theirs origin research/ts-strategy || true
+          git push origin HEAD:research/ts-strategy
