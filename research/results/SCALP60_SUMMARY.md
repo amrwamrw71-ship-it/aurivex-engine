@@ -1,7 +1,7 @@
-# Scalp 60% search — 2026-12-17 12:47 UTC
+# Scalp search (scalp60, min WR 60%) — 2026-12-17 13:00 UTC
 
 Configurations tested: 1008. Holdout from 2025-07-01.
-Picked on DEV (WR>=60, exp>=+0.05R, PF>=1.15, n>=200): 0. Confirmed on HOLDOUT: 0.
+Picked on DEV (WR>=MINWR, exp>=+0.05R, PF>=1.15, n>=200): 0. Confirmed on HOLDOUT: 0.
 
 ## Passed (dev + holdout)
 
