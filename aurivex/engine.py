@@ -166,6 +166,7 @@ def _mtf_trends(symbol: str, tf: str) -> dict[str, int]:
             r = features(symbol, t, max_age=900).iloc[-1]
             out[t] = int(1 if r["close"] > r["ema50"] > r["ema200"] else -1 if r["close"] < r["ema50"] < r["ema200"] else 0)
         except Exception:
+            log.debug("trend unavailable %s %s", symbol, t, exc_info=True)
             continue
     return out
 
@@ -349,7 +350,7 @@ def publish(symbol, tf, strategy, cand, ev, bar_time, profile: str = "big_rr") -
         sig["levels"] = extras.day_levels(symbol)
         sig["obstacle"] = extras.obstacle(sig, sig["levels"])
     except Exception:
-        pass
+        log.info("day levels unavailable for %s", symbol, exc_info=True)
     h = ledger.append("signal", sid, {k: sig[k] for k in (
         "id", "symbol", "timeframe", "strategy", "direction", "entry", "stop", "target", "rr", "bar_time", "grade", "score")})
     with db.tx() as c:
