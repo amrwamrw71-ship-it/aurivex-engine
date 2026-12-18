@@ -78,11 +78,12 @@ BROKERS = {
                       "note": "يحتاج تسجيل تطبيق في cTrader Open API (مجاني) وموافقة OAuth. يعمل من السحابة بعد ذلك."},
     "mt5_cloud": {"name": "MetaTrader 5: أي وسيط أو حساب ممول (Headway، FTMO، FundedNext...)", "markets": ["all", "forex", "metal", "crypto", "prop"],
                   "classes": {"forex", "metal", "index", "commodity", "crypto", "meme", "stock"}, "modes": ["live", "demo"],
-                  "status": "beta", "needs": ["login", "password", "server"], "optional": ["suffix", "metaapi_token"],
+                  "status": "beta", "needs": ["login", "password", "server"], "optional": ["installer", "suffix", "metaapi_token"],
                   "note": "يعمل من السحابة مجاناً بلا كمبيوتر: لكل حساب منصة MT5 خاصة به على خادم GitHub مع جسر Aurivex. "
                           "اكتب رقم الدخول وكلمة المرور الرئيسية (ليست كلمة المستثمر) واسم السيرفر كما في رسالة الوسيط أو شركة التمويل. "
                           "خلال 5 إلى 15 دقيقة يصلك «متصل ✅» ويبدأ التداول عليه إن فعّلت التنفيذ التلقائي. "
-                          "للحساب الممول اختر السوق «حساب Prop Firm» لتعمل قواعد الحماية الصارمة."},
+                          "للحساب الممول اختر السوق «حساب Prop Firm» لتعمل قواعد الحماية الصارمة. "
+                          "جاهز مباشرة: Headway، Exness، IC Markets، XM، Tradeview، FundedNext. لغيرها الصق «رابط تحميل MT5 لويندوز» من موقع الشركة."},
     "mt5": {"name": "MetaTrader 5 على الكمبيوتر (FxPro / Vantage ديمو)", "hidden": True, "markets": ["forex", "metal", "prop"], "modes": ["demo"], "status": "planned",
             "needs": ["login", "password", "server"],
             "note": "مكتبة MT5 الرسمية تعمل على ويندوز فقط ومع برنامج MT5 مفتوح، أي من الكمبيوتر وليس من السحابة."},
@@ -198,8 +199,9 @@ def _keys(b: dict, secret: dict) -> dict:
     """The needed keys, plus the optional ones the person actually filled (e.g. MT5 symbol suffix)."""
     out = {k: _clip(k, secret.get(k, "")) for k in b["needs"]}
     for k in b.get("optional", []):
-        if str(secret.get(k, "") or "").strip():
-            out[k] = _clip(k, secret[k])
+        v = _clip(k, secret.get(k, "") or "")
+        if v and (k != "installer" or (v.startswith("https://") and " " not in v)):
+            out[k] = v
     return out
 
 

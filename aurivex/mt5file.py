@@ -92,6 +92,14 @@ class FileBridge:
             return {}
         return {"account": _kv(lines[0]), "positions": [_kv(ln) for ln in lines[1:] if ln.startswith("pos=")], "age": age}
 
+    def note(self) -> str:
+        """Why mt5fleet could not start this account's terminal ('nobroker' / 'installfail'), or ''."""
+        try:
+            with open(self._p("aurivex_fleet_note.txt"), encoding="latin-1") as fh:
+                return fh.read().strip()
+        except OSError:
+            return ""
+
     def started(self) -> float:
         """When mt5fleet last started this account's terminal (0 = unknown / not by the fleet)."""
         try:
@@ -188,6 +196,13 @@ class FileBridgeConnector:
     def verify(self) -> dict:
         st = self._status()
         if not st:
+            why = self.b.note()
+            if why == "nobroker":
+                return {"error": "السحابة لا تعرف منصة MT5 لهذا الوسيط بعد. افتح «تحديث بيانات الربط» والصق «رابط تحميل MT5 لويندوز» "
+                                 "من موقع شركتك (الوسيط أو شركة التمويل)، فتُثبَّت منصتها في السحابة ويتصل الحساب وحده.", "info": self.info}
+            if why == "installfail":
+                return {"error": "تعذّر تثبيت منصة MT5 من رابط شركتك. تأكد أنه رابط تحميل مباشر لملف ‎.exe‎ لويندوز، ثم حدّث بيانات الربط.",
+                        "info": self.info}
             started = self.b.started()
             if started and time.time() - started > self.LOGIN_WAIT:
                 # this account's terminal has run for a while and never logged in: wrong number/password/server

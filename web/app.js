@@ -1260,9 +1260,10 @@
     v.querySelectorAll("[data-relink]").forEach((el) => el.onclick = () => {
       const a = d.accounts.find((x) => x.id === +el.dataset.relink), x = b.brokers[a.broker] || { needs: [] };
       modal(`<div style="padding:22px 20px"><h2 style="margin-inline-end:44px">تحديث بيانات الربط</h2><form id="rlF" class="form-grid">
-        ${x.needs.map((k) => `<label>${KEY_AR[k] || k}<input name="${k}" autocomplete="off" required dir="ltr"></label>`).join("")}
+        ${x.needs.map((k) => `<label>${KEY_AR[k] || k}<input name="${k}" autocomplete="off" required dir="ltr" ${k === "password" ? 'type="password"' : ""}></label>`).join("")}
+        ${(x.optional || []).includes("installer") ? '<label>رابط تحميل MT5 لويندوز من موقع شركتك (اختياري)<input name="installer" autocomplete="off" dir="ltr" inputmode="url" placeholder="https://...5setup.exe"></label>' : ""}
         <button class="btn primary" type="submit">حفظ وتحقق</button></form></div>`);
-      $("#rlF").onsubmit = async (e) => { e.preventDefault(); const secret = Object.fromEntries(new FormData(e.target).entries());
+      $("#rlF").onsubmit = async (e) => { e.preventDefault(); const secret = Object.fromEntries([...new FormData(e.target).entries()].filter(([, val]) => String(val).trim()));
         try { await api(`/api/accounts/${a.id}/link`, { method: "POST", body: { secret } }); closeModal(); toast("أُرسلت مشفّرة، يتحقق الآن", 6000); route(); } catch (err) { toast(err.message, 6000); } };
     });
     if ($("#robotBtn")) $("#robotBtn").onclick = async () => {
@@ -1308,6 +1309,7 @@
       $("#aMd").innerHTML = (x.modes || []).map((m) => `<option value="${m}">${MD[m] || m}</option>`).join("");
       $("#aMode").style.display = (x.modes || []).length > 1 ? "" : "none";
       $("#aKeys").innerHTML = x.needs.map((k) => `<label>${KEY_AR[k] || k}<input name="k_${k}" autocomplete="off" required dir="ltr" ${k === "password" ? 'type="password"' : ""} ${k === "login" ? 'inputmode="numeric"' : ""}></label>`).join("") +
+        ((x.optional || []).includes("installer") ? `<label>رابط تحميل MT5 لويندوز من موقع شركتك (فقط إذا لم تكن Headway أو Exness أو IC Markets أو XM أو Tradeview أو FundedNext)<input name="k_installer" autocomplete="off" dir="ltr" inputmode="url" placeholder="https://...5setup.exe"></label>` : "") +
         ((x.optional || []).includes("suffix") ? `<details class="small"><summary>خيارات متقدمة (اختياري)</summary><label>لاحقة الرموز عند هذا الوسيط إن وُجدت (مثل .r أو m)<input name="k_suffix" autocomplete="off" dir="ltr" placeholder="اتركها فارغة: Aurivex يعرف الأسماء وحده"></label></details>` : "") +
         (x.needs.length ? '<div class="small muted">🔒 تُشفَّر المفاتيح فوراً ولا تظهر مرة أخرى. لا تعطِ أي مفتاح صلاحية سحب أبداً.</div>' : "");
       $("#aNote").textContent = x.note;

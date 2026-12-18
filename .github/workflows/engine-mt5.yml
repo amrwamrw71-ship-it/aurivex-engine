@@ -21,10 +21,9 @@ on:
         description: "Read-only test: log in, check the bridge, no scanning, no orders, nothing saved"
         type: boolean
         default: false
-      test_generic:
-        description: "Test run only: log the accounts in through the official MetaQuotes MT5 (the any-broker terminal)"
-        type: boolean
-        default: false
+      test_family:
+        description: "Test run only: install this broker's MT5 build for the accounts (e.g. tradeview) to test the installer"
+        default: ""
 permissions:
   contents: write
   actions: write
@@ -89,12 +88,12 @@ jobs:
           python -m aurivex.mt5fleet scan work/aurivex-cloud.db "$AURIVEX_MT5_BRIDGE" state --force || true
         env:
           FLEET_TEST_ACCOUNTS: ${{ inputs.test_only && secrets.FLEET_TEST_ACCOUNTS || '' }}
-          FLEET_FORCE_GENERIC: ${{ inputs.test_only && inputs.test_generic && '1' || '0' }}
+          FLEET_FORCE_FAMILY: ${{ inputs.test_only && inputs.test_family || '' }}
       - name: Read-only check through the app's own account code (test run only)
         if: ${{ inputs.test_only }}
         env:
           AURIVEX_DB: work/aurivex-cloud.db
-          FLEET_FORCE_GENERIC: ${{ inputs.test_generic && '1' || '0' }}
+          FLEET_FORCE_FAMILY: ${{ inputs.test_family }}
         run: |
           sleep 120
           python -m aurivex.mt5fleet sync work/aurivex-cloud.db "$AURIVEX_MT5_BRIDGE"
@@ -113,6 +112,7 @@ jobs:
                     f"gold_spec={'OK' if c.b.call('SPEC', c._sym({'symbol': 'XAUUSD'})).get('ok') == '1' else 'no'}")
           EOF
           ls state/broker*.json
+          ls /c/MT5T 2>/dev/null && find "$(cygpath -u "$AURIVEX_MT5_BRIDGE")/aurivex" -name "aurivex_status.txt" | sed -E 's/[0-9]{5,}/#####/g'
           for f in /c/MT5A/*/logs/*.log; do   # terminal journal: connection lines only, numbers and addresses masked
             echo "== journal $(basename "$(dirname "$(dirname "$f")")")"
             iconv -f UTF-16LE -t UTF-8 "$f" 2>/dev/null | grep -iE "authoriz|connect|server|scan|access point|login|account" | tail -15 \

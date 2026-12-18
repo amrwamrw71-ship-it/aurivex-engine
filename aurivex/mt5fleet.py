@@ -9,9 +9,11 @@ every account in its own folder Common\\Files\\aurivex\\<login>\\, so the engine
     python -m aurivex.mt5fleet sync <db> <bridge_root>            start / restart / stop terminals
     python -m aurivex.mt5fleet scan <db> <bridge_root> <state>    broker symbol catalog per account (public, no account data)
 
-Terminals: Headway servers use Headway's own build (C:\\MT5, installed by the workflow); every other server uses the
-official MetaQuotes build (C:\\MT5G, installed here the first time it is needed) which finds any broker's server by
-name. Nothing private is printed: accounts appear only by their public tag (mt5file.who).
+Terminals: MT5 cannot find an unknown server by its name (tested 2026-12-18: the official MetaQuotes build never
+connected to Headway-Real), so each broker needs its OWN installer, which carries its server list. Headway uses
+C:\\MT5 (installed by the workflow); brokers in KNOWN below (installer links checked on the runner) and any broker
+whose download link the person pasted when adding the account ("installer") are installed here the first time they
+are needed. Nothing private is printed: accounts appear only by their public tag (mt5file.who).
 """
 from __future__ import annotations
 
@@ -26,17 +28,51 @@ import time
 from .mt5file import STARTED, STATUS, FileBridge, who
 
 HOME = os.environ.get("AURIVEX_MT5_HOME", "C:\\")
-TEMPLATES = {"headway": os.path.join(HOME, "MT5"), "generic": os.path.join(HOME, "MT5G")}
+TEMPLATES = {"headway": os.path.join(HOME, "MT5")}   # others: <HOME>\\MT5T\\<family>
+CDN = "https://download.mql5.com/cdn/web/"
+# server name prefix -> the broker's own MT5 installer (each link answered on the GitHub runner, 2026-12-18)
+KNOWN = {
+    "exness": CDN + "exness.technologies.ltd/mt5/exness5setup.exe",
+    "icmarkets": CDN + "raw.trading.ltd/mt5/icmarkets5setup.exe",
+    "xm": CDN + "xm.global.limited/mt5/xmglobal5setup.exe",
+    "tradeview": CDN + "tradeview.ltd/mt5/tradeview5setup.exe",
+    "fundednext": CDN + "fundednext.ltd/mt5/fundednext5setup.exe",
+    "metaquotes": CDN + "metaquotes.software.corp/mt5/mt5setup.exe",
+}
 FLEET_DIR = os.path.join(HOME, "MT5A")
 STALE = 90             # status older than this = the terminal/EA is not working
 GRACE = 240            # never restart a terminal younger than this (login + first sync take time)
 SCAN_EVERY = 540
 
 
-def family(server: str) -> str:
-    if os.environ.get("FLEET_FORCE_GENERIC") == "1":     # test runs: prove the any-broker terminal finds the server by name
-        return "generic"
-    return "headway" if str(server or "").strip().lower().startswith("headway") else "generic"
+def family(server: str, installer: str = "") -> str:
+    """Which terminal build this account needs: 'headway', a KNOWN broker, 'url-<hash>' for a pasted download link,
+    or 'unknown' (no installer known: the person is asked for the link)."""
+    srv = "".join(ch for ch in str(server or "").lower() if ch.isalnum())
+    forced = os.environ.get("FLEET_FORCE_FAMILY", "")
+    if forced in KNOWN:                                   # test runs only: install this broker's build
+        return forced
+    if srv.startswith("headway"):
+        return "headway"
+    link = str(installer or "").strip()
+    if link.startswith("https://"):
+        return "url-" + hashlib.sha256(link.encode()).hexdigest()[:8]
+    for k in KNOWN:
+        if srv.startswith(k):
+            return k
+    return "unknown"
+
+
+def template(fam: str) -> str:
+    return TEMPLATES.get(fam) or os.path.join(HOME, "MT5T", fam)
+
+
+def installer_url(fam: str, a: dict) -> str | None:
+    if fam in KNOWN:
+        return KNOWN[fam]
+    if fam.startswith("url-"):
+        return str(a.get("installer") or "").strip()
+    return None
 
 
 def accounts(db_path: str) -> list[dict]:
@@ -52,7 +88,8 @@ def accounts(db_path: str) -> list[dict]:
         login = "".join(ch for ch in str(s.get("login") or "") if ch.isdigit())
         if login and s.get("password") and s.get("server"):
             out.append({"id": r["id"], "login": login, "password": str(s["password"]), "server": str(s["server"]).strip(),
-                        "who": who(login), "family": family(s["server"])})
+                        "who": who(login), "family": family(s["server"], s.get("installer", "")),
+                        "installer": str(s.get("installer") or "").strip()})
     seen, uniq = set(), []
     for a in out:              # the same login twice (re-added) = one terminal
         if a["login"] not in seen:
@@ -95,16 +132,28 @@ class Windows:
         subprocess.Popen([exe, "/portable", f"/config:{ini}"], cwd=os.path.dirname(exe), creationflags=flags,
                          stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, close_fds=True)
 
-    def install_generic(self) -> bool:
+    def install(self, dest: str, url: str) -> bool:
         script = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "deploy", "mt5-bridge", "install-generic.ps1")
         try:
-            subprocess.run(["pwsh", "-NoProfile", "-File", script, TEMPLATES["generic"]], timeout=900)
+            subprocess.run(["pwsh", "-NoProfile", "-File", script, "-Dest", dest, "-Url", url], timeout=900,
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         except Exception:
             return False
-        return os.path.exists(os.path.join(TEMPLATES["generic"], "MQL5", "Experts", "AurivexBridge.ex5"))
+        return os.path.exists(os.path.join(dest, "MQL5", "Experts", "AurivexBridge.ex5"))
 
     def copy_template(self, src: str, dst: str) -> None:
         shutil.copytree(src, dst, ignore=shutil.ignore_patterns("logs", "*.log"), dirs_exist_ok=True)
+
+
+def _note(root: str, a: dict, why: str) -> None:
+    """Tell the connector (verify) why this account has no terminal, so the person gets a clear message."""
+    folder = os.path.join(root, "aurivex", a["login"])
+    try:
+        os.makedirs(folder, exist_ok=True)
+        with open(os.path.join(folder, "aurivex_fleet_note.txt"), "w", encoding="latin-1") as fh:
+            fh.write(why)
+    except OSError:
+        pass
 
 
 def _exe(a: dict) -> str:
@@ -134,15 +183,17 @@ def sync(db_path: str, root: str, os_=None, now=time.time, temp: str | None = No
     for a in accs:
         h = a["who"]
         keep.add(h)
-        tpl = TEMPLATES[a["family"]]
+        fam = a["family"]
+        tpl = template(fam)
         if not os.path.exists(os.path.join(tpl, "MQL5", "Experts", "AurivexBridge.ex5")):
-            tried = memo.get("_generic_tried")
-            ok = False
-            if a["family"] == "generic" and (tried is None or now() - float(tried) > 3600):
-                memo["_generic_tried"] = now()
-                ok = os_.install_generic()
+            url, tried, ok = installer_url(fam, a), memo.get("_tried_" + fam), False
+            if url and (tried is None or now() - float(tried) > 3600):
+                memo["_tried_" + fam] = now()
+                ok = os_.install(tpl, url)
             if not ok:
-                lines.append(f"account {h} ({a['family']}): no ready MT5 terminal on this runner")
+                lines.append(f"account {h} ({fam}): no MT5 terminal for this broker on the runner"
+                             + ("" if url else " (no installer link known)"))
+                _note(root, a, "nobroker" if not url else "installfail")
                 continue
         exe = _exe(a)
         if not os.path.exists(exe):
@@ -168,11 +219,15 @@ def sync(db_path: str, root: str, os_=None, now=time.time, temp: str | None = No
             os_.start(exe, ini)
             folder = os.path.join(root, "aurivex", a["login"])
             os.makedirs(folder, exist_ok=True)
+            try:
+                os.remove(os.path.join(folder, "aurivex_fleet_note.txt"))
+            except OSError:
+                pass
             with open(os.path.join(folder, STARTED), "w", encoding="latin-1") as fh:
                 fh.write(str(int(now())))
             m = {"digest": digest, "started": now()}
         memo[h] = m
-        lines.append(f"account {h} ({a['family']}): {why or ('ok' if age <= STALE else 'starting')}")
+        lines.append(f"account {h} ({fam}): {why or ('ok' if age <= STALE else 'starting')}")
     for h in list(memo):           # accounts that were unlinked or deleted: stop their terminal
         if h not in keep and not h.startswith("_"):
             pid = procs.get(os.path.normcase(os.path.join(FLEET_DIR, h, "terminal64.exe")))
