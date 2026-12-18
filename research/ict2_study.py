@@ -310,9 +310,13 @@ def run(m: M, setups: list[dict], model: str, p: dict) -> list[dict]:
             tgt = px + d * float(p["target"][:-1]) * risk
         if per_day.get(m.day[fill], 0) >= 3:
             continue
-        rr, xb = sim2(m.o, m.h, m.l, m.c, fill, d, px, stop, tgt, {"none": 0, "be": 1, "partial": 2}[p["mgmt"]], MAXB)
+        # fill bar: the high/low may have come BEFORE the fill, so only the stop counts on that minute (no look-ahead)
+        if (d > 0 and m.l[fill] <= stop) or (d < 0 and m.h[fill] >= stop) or fill + 1 >= n:
+            rr, xb = -1.0, fill
+        else:
+            rr, xb = sim2(m.o, m.h, m.l, m.c, fill + 1, d, px, stop, tgt, {"none": 0, "be": 1, "partial": 2}[p["mgmt"]], MAXB)
         r = rr - m.cost(px) / risk
-        tr.append({"bar": int(fill), "d": int(d), "r": float(r), "time": str(m.idx[fill]), "risk_atr": float(risk / m.atr[fill])})
+        tr.append({"bar": int(fill), "d": int(d), "r": float(r), "g": float(rr), "time": str(m.idx[fill]), "risk_atr": float(risk / m.atr[fill])})
         free = int(xb)
         per_day[m.day[fill]] = per_day.get(m.day[fill], 0) + 1
     return tr
@@ -379,11 +383,17 @@ def main():
         for p in gsb:
             tr = run(m, ssb, "sb", p)
             rows.append({"model": "silver_bullet", "p": p, **split(tr), "_tr": tr})
+        for r in rows:
+            r["gross"] = round(float(np.mean([x["g"] for x in r["_tr"]])), 3) if r["_tr"] else None
+        small = [r for r in rows if r["dev"].get("n", 0) >= 60]
+        mr_small = [{"model": r["model"], "p": r["p"], "dev": r["dev"], "holdout": r["holdout"], "gross": r["gross"]}
+                    for r in sorted(small, key=lambda r: -r["dev"]["exp"])[:12]]
         okd = [r for r in rows if r["dev"].get("n", 0) >= 150]
         pos = [r for r in okd if r["dev"]["exp"] > 0]
         best = max(okd, key=lambda r: r["dev"]["exp"]) if okd else None
         mr = {"setups": {"2022": len(s22), "silver_bullet": len(ssb)}, "configs": len(rows), "dev_positive": f"{len(pos)}/{len(okd)}",
-              "top": [{"model": r["model"], "p": r["p"], "dev": r["dev"], "holdout": r["holdout"]} for r in sorted(okd, key=lambda r: -r["dev"]["exp"])[:10]],
+              "top_n60": mr_small, "gross_median": float(np.median([r["gross"] for r in rows if r["gross"] is not None])),
+              "top": [{"model": r["model"], "p": r["p"], "dev": r["dev"], "holdout": r["holdout"], "gross": r["gross"]} for r in sorted(okd, key=lambda r: -r["dev"]["exp"])[:10]],
               "by_model": {mod: {"median_dev_exp": float(np.median([r["dev"]["exp"] for r in okd if r["model"] == mod] or [np.nan])),
                                  "median_hold_exp": float(np.median([r["holdout"].get("exp", np.nan) for r in okd if r["model"] == mod] or [np.nan])),
                                  "median_wr": float(np.median([r["all"]["wr"] for r in okd if r["model"] == mod] or [np.nan]))}
@@ -411,6 +421,11 @@ def main():
               f"medians: {json.dumps(mr['by_model'])}", "", "| model | params | dev n | dev WR | dev exp | hold n | hold WR | hold exp |", "|---|---|---|---|---|---|---|---|"]
         for r in mr["top"]:
             L.append(f"| {r['model']} | {r['p']} | {r['dev']['n']} | {r['dev']['wr']} | {r['dev']['exp']} | {r['holdout'].get('n', 0)} | {r['holdout'].get('wr')} | {r['holdout'].get('exp')} |")
+        L += ["", f"gross (before spread) median R/trade over all configs: {mr['gross_median']}", "",
+              "Smaller samples (dev n >= 60, NOT enough to pass, shown to see SMT / single-killzone variants):",
+              "| model | params | dev n | dev WR | dev exp | hold n | hold exp | gross |", "|---|---|---|---|---|---|---|---|"]
+        for r in mr["top_n60"]:
+            L.append(f"| {r['model']} | {r['p']} | {r['dev']['n']} | {r['dev']['wr']} | {r['dev']['exp']} | {r['holdout'].get('n', 0)} | {r['holdout'].get('exp')} | {r['gross']} |")
         L += ["", f"best: {json.dumps(mr.get('best'), default=str)}", ""]
     L.append(f"PASSED: {[p['market'] for p in rep['passed']]}")
     (OUT / "ICT2_SUMMARY.md").write_text("\n".join(L))
