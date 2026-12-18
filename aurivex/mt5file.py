@@ -7,6 +7,7 @@ Active only where AURIVEX_MT5_BRIDGE points at that Common\\Files folder."""
 from __future__ import annotations
 
 import os
+import logging
 import time
 import uuid
 
@@ -14,6 +15,8 @@ from . import clock
 
 STATUS, CMD, OUT = "aurivex_status.txt", "aurivex_cmd.txt", "aurivex_out.txt"
 OK_RETCODES = {10008, 10009, 10010}   # PLACED, DONE, DONE_PARTIAL
+
+log = logging.getLogger("aurivex.mt5file")
 
 
 def bridge_dir() -> str:
@@ -208,24 +211,6 @@ class FileBridgeConnector:
             lots = vmin
         return {"lots": lots, "price": price, "spread": ask - bid, "step": step, "vmin": vmin, "risk": round(lots * loss_per_lot, 2)}
 
-    def _shift_to_broker(self, sym: str, sig: dict) -> dict:
-        """TS-strategy signals are drawn on the data feed (gold = futures GC=F, a few dollars above spot).
-        Their stop/target are exact chart levels, so move entry/stop/target by the feed-vs-broker gap.
-        Only signals that ask for it (shift_to_broker) are touched; every other signal is unchanged."""
-        spec = self.b.call("SPEC", sym)
-        bid, ask = _f(spec.get("bid")), _f(spec.get("ask"))
-        ref = _f((sig.get("ts") or {}).get("price_now")) or float(sig.get("entry") or 0)
-        if bid <= 0 or ask <= 0 or ref <= 0:
-            return dict(sig)
-        gap = (bid + ask) / 2 - ref
-        if abs(gap) / ref > 0.03:
-            return {"error": f"فرق السعر بين البيانات والوسيط كبير ({gap:+g}). لم يُرسل الأمر."}
-        out = dict(sig)
-        for k in ("entry", "stop", "target", "tp1", "tp2", "invalidation"):
-            if out.get(k) is not None:
-                out[k] = float(out[k]) + gap
-        return out
-
     def place(self, sig: dict, size: dict, cid: str) -> dict:
         if self.live and not self.a.get("real_ok"):
             return {"error": "التداول الحقيقي مطفأ. هذا الحساب للقراءة فقط."}
@@ -243,10 +228,6 @@ class FileBridgeConnector:
             if not bm[sig["symbol"]].get("open"):
                 return {"error": "سوق هذا الرمز مغلق الآن عند الوسيط. لم يُرسل الأمر."}
         sym = self._sym(sig)
-        if sig.get("shift_to_broker"):
-            sig = self._shift_to_broker(sym, sig)
-            if "error" in sig:
-                return sig
         plan = self.size_for(sym, sig, size)
         if "error" in plan:
             return plan
@@ -294,6 +275,7 @@ class FileBridgeConnector:
             if moved >= 2 and behind(entry):
                 r = self.b.call("MODIFY", mp["pos"], f"{entry:.5f}", f"{tp:.5f}")
                 if r.get("ok") != "1":
+                    log.warning("break-even move refused for %s: %s", p["symbol"], r.get("_err") or r.get("retcode"))
                     continue
                 sl = entry
                 vol = _f(mp.get("volume"))
@@ -305,8 +287,11 @@ class FileBridgeConnector:
                 notes.append(f"{p['symbol']}: وصل TP1، {part}نقلت الوقف إلى الدخول (الباقي بلا خسارة).")
             n = int(moved)          # dynamic trailing: at 3R lock 2R, at 4R lock 3R, ... (stops only move forward)
             if n >= 3 and behind(entry + d * (n - 1) * r1):
-                if self.b.call("MODIFY", mp["pos"], f"{entry + d * (n - 1) * r1:.5f}", f"{tp:.5f}").get("ok") == "1":
+                r = self.b.call("MODIFY", mp["pos"], f"{entry + d * (n - 1) * r1:.5f}", f"{tp:.5f}")
+                if r.get("ok") == "1":
                     notes.append(f"{p['symbol']}: وصل {n}R، نقلت الوقف ليحفظ ربح {n - 1}R.")
+                else:
+                    log.warning("trail move refused for %s: %s", p["symbol"], r.get("_err") or r.get("retcode"))
         return notes
 
     def close(self, p: dict) -> dict:
