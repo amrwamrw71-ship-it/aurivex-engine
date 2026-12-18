@@ -113,6 +113,11 @@ jobs:
                     f"gold_spec={'OK' if c.b.call('SPEC', c._sym({'symbol': 'XAUUSD'})).get('ok') == '1' else 'no'}")
           EOF
           ls state/broker*.json
+          for f in /c/MT5A/*/logs/*.log; do   # terminal journal: connection lines only, numbers and addresses masked
+            echo "== journal $(basename "$(dirname "$(dirname "$f")")")"
+            iconv -f UTF-16LE -t UTF-8 "$f" 2>/dev/null | grep -iE "authoriz|connect|server|scan|access point|login|account" | tail -15 \
+              | sed -E 's/[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+(:[0-9]+)?/<ip>/g; s/[0-9]{5,}/#####/g'
+          done
           python - <<'EOF'
           import urllib.request
           for u in ("https://api.binance.com/api/v3/ping", "https://data-api.binance.vision/api/v3/ping", "https://api.bybit.com/v5/market/time"):
