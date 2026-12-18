@@ -141,7 +141,7 @@ jobs:
           done
           # only one engine chain: if another older engine run (not the one handing over to us) is still running, stand down
           others=$(gh api "repos/${{ github.repository }}/actions/workflows/engine-mt5.yml/runs?status=in_progress&per_page=20" \
-                   --jq "[.workflow_runs[] | select(.id < ${{ github.run_id }} and (.id|tostring) != \"$prev\")] | length" 2>/dev/null || echo 0)
+                   --jq "[.workflow_runs[] | select(.id < ${{ github.run_id }} and .head_branch == \"main\" and (.id|tostring) != \"$prev\")] | length" 2>/dev/null || echo 0)
           if [ "$others" != "0" ]; then echo "another engine run is already live; standing down"; echo "skip=1" >> "$GITHUB_OUTPUT"; fi
           echo "starting"
       - name: Engine every 5 minutes (MT5 orders through the bridge)
