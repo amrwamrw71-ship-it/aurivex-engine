@@ -238,6 +238,13 @@ def run(cloud_dir: str) -> int:
         log.warning("calendar refresh failed", exc_info=True)
     prefs = settings.get()
     wanted = settings.enabled_symbols(prefs) if prefs["scanner_on"] else set()
+    try:   # owner 2026-12-18: "the robot must enter every signal it sends" -> no new signals the broker can't trade now
+        from . import brokerscan
+        offer = brokerscan.offered_open()
+        if offer:
+            wanted -= {k for k, v in offer.items() if not v.get("broker") or not v.get("open")}
+    except Exception:
+        log.warning("broker filter failed", exc_info=True)
     active = {r["symbol"] for r in db.q("SELECT DISTINCT symbol FROM signals WHERE status='ACTIVE'")}
     jobs = []
     for inst in config.INSTRUMENTS:
