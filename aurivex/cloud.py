@@ -291,6 +291,12 @@ def run(cloud_dir: str) -> int:
     except Exception:
         log.warning("edge strategies failed", exc_info=True)
     try:
+        from . import goldlondon   # gold London-open breakout 5m, paper only (owner's ask 2026-12-18; did not pass the backtest)
+        for ev in goldlondon.run_once():
+            print("GOLD-LDN:", ev)
+    except Exception:
+        log.warning("gold london paper failed", exc_info=True)
+    try:
         from . import notify
         notify.wa_flush()   # WhatsApp messages refused earlier (rate limits) go out now
     except Exception:
