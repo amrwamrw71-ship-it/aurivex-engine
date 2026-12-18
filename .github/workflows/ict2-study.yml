@@ -20,8 +20,8 @@ jobs:
       - uses: actions/cache/restore@v4
         with:
           path: research/cache_m1
-          key: m1-${{ github.run_id }}
-          restore-keys: m1-
+          key: m1s-${{ github.run_id }}
+          restore-keys: m1s-
       - name: Backtest
         env:
           PYTHONPATH: ${{ github.workspace }}
@@ -30,7 +30,7 @@ jobs:
         if: always()
         with:
           path: research/cache_m1
-          key: m1-${{ github.run_id }}
+          key: m1s-${{ github.run_id }}
       - name: Save results
         if: always()
         run: |

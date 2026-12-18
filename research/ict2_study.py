@@ -41,7 +41,7 @@ OUT = ROOT / "research" / "results"
 CACHE = ROOT / "research" / "cache_m1"
 SPLIT = pd.Timestamp("2023-01-01", tz="UTC")
 START_YEAR = 2019
-TODAY = pd.Timestamp.utcnow().normalize()
+TODAY = pd.Timestamp.now("UTC").normalize()
 SPREAD = {"XAUUSD": lambda p: max(0.30, 1e-4 * p), "XAGUSD": lambda p: 0.03, "EURUSD": lambda p: 0.00012,
           "GBPUSD": lambda p: 0.00016, "NSXUSD": lambda p: 1.5, "SPXUSD": lambda p: 0.5}
 TWIN = {"XAUUSD": "XAGUSD", "EURUSD": "GBPUSD", "GBPUSD": "EURUSD", "NSXUSD": "SPXUSD"}
@@ -73,7 +73,7 @@ def load_m1(sym: str) -> pd.DataFrame:
             out = pd.concat(ys)
             if final:
                 CACHE.mkdir(parents=True, exist_ok=True)
-                np.savez_compressed(p, t=(out.index.asi8 // 10**9).astype(np.int64), v=out.to_numpy(np.float32))
+                np.savez_compressed(p, t=out.index.as_unit("s").asi8.astype(np.int64), v=out.to_numpy(np.float32))
             parts.append(out)
         print(f"   {sym} {y}: ok", flush=True)
     df = pd.concat(parts).sort_index()
@@ -121,7 +121,7 @@ class M:
     def __init__(self, sym: str, m1: pd.DataFrame):
         self.sym = sym
         self.idx = m1.index
-        self.t = (m1.index.asi8 // 10**9)
+        self.t = m1.index.as_unit("s").asi8
         self.o, self.h, self.l, self.c = (m1[k].to_numpy(np.float64) for k in ("open", "high", "low", "close"))
         ny = self.idx.tz_convert("America/New_York")
         self.nymin = (ny.hour * 60 + ny.minute).to_numpy()
