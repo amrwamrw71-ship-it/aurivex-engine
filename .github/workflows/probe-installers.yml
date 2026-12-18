@@ -1,5 +1,8 @@
 name: Probe broker MT5 installers (test)
-on: workflow_dispatch
+on:
+  push:
+    branches: [fleet]
+    paths: [".github/workflows/probe-installers.yml"]
 jobs:
   probe:
     runs-on: ubuntu-latest
