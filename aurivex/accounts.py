@@ -693,6 +693,39 @@ def sync_all() -> int:
     return n
 
 
+def _adopt_unknown(a: dict, conn) -> int:
+    """An order whose reply was lost may still have reached the broker: if it shows up there later, track it
+    (so TP1/trailing management and results work) instead of leaving it unmanaged. Never sends anything."""
+    n = 0
+    rows = db.q("SELECT * FROM exec_log WHERE account_id=? AND kind='order' AND ok=0 AND message LIKE ? AND ts>?",
+                (a["id"], "%غير معروفة%", clock.now() - 86400))
+    for r in rows:
+        cid = r["client_id"]
+        if not cid or db.q1("SELECT id FROM account_positions WHERE client_id=?", (cid,)):
+            continue
+        try:
+            found = conn._find(cid)
+        except Exception:
+            log.warning("adopt lookup failed for %s", cid, exc_info=True)
+            continue
+        s = found and db.q1("SELECT * FROM signals WHERE id=?", (r["signal_id"],))
+        if not s:
+            continue
+        det = json.loads(r["detail"] or "{}")
+        entry = float(found.get("open") or s["entry"])
+        lots = float(found.get("volume") or det.get("lots") or 0)
+        rp = min(float(a["risk"]["risk_pct"]), LIVE_MAX_RISK_PCT) if a.get("mode") == "live" else float(a["risk"]["risk_pct"])
+        with db.tx() as c:
+            c.execute("INSERT INTO account_positions(account_id,signal_id,client_id,symbol,direction,entry,stop,target,qty,lots,"
+                      "risk_amount,status,opened_at,broker_ref) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                      (a["id"], r["signal_id"], cid, s["symbol"], s["direction"], entry, s["stop"], s["target"],
+                       det.get("units") or lots, lots, (a.get("balance") or 0) * rp / 100, "OPEN", r["ts"], found.get("pos")))
+            c.execute("UPDATE exec_log SET ok=1, message=? WHERE id=?", ("✅ تأكد التنفيذ عند الوسيط (بعد انقطاع الرد)", r["id"]))
+        notify_safe("✅ تأكد تنفيذ الأمر", f"«{a['name']}» {s['symbol']}: وُجدت الصفقة عند الوسيط، والروبوت يديرها الآن.")
+        n += 1
+    return n
+
+
 def _sync_one(a: dict) -> int:
     n = 0
     if a.get("status") == "linking" or clock.now() - (a.get("verified_at") or 0) > 3600:
@@ -706,10 +739,16 @@ def _sync_one(a: dict) -> int:
                 notify_safe("⚠️ تعذّر ربط الحساب", f"{a['name']}: {a.get('error')}")
         except Exception:
             log.warning("verify failed for %s", a["id"], exc_info=True)
+    conn = None
+    if a.get("broker") != "paper" and db.q1("SELECT id FROM exec_log WHERE account_id=? AND kind='order' AND ok=0 AND ts>?",
+                                             (a["id"], clock.now() - 86400)):
+        conn = connector(a)
+        if hasattr(conn, "_find"):
+            _adopt_unknown(a, conn)
     opens = positions(a["id"])
     if not opens:
         return 0
-    conn = connector(a)
+    conn = conn or connector(a)
     if hasattr(conn, "manage"):
         for note in conn.manage(opens):
             _log(a["id"], "manage", None, True, note)
