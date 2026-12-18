@@ -291,6 +291,12 @@ def run(cloud_dir: str) -> int:
     except Exception:
         log.warning("edge strategies failed", exc_info=True)
     try:
+        from . import cryptotrend   # crypto long-only trend (research/edge3_study.py + edge3_confirm.py 2026-12-18), paper
+        for ev in cryptotrend.run_once():
+            print("CRYPTO-TREND:", ev)
+    except Exception:
+        log.warning("crypto trend failed", exc_info=True)
+    try:
         from . import goldlondon   # gold London-open breakout 5m, paper only (owner's ask 2026-12-18; did not pass the backtest)
         for ev in goldlondon.run_once():
             print("GOLD-LDN:", ev)
