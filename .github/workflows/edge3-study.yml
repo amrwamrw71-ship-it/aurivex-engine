@@ -1,4 +1,4 @@
-name: Round 3: documented edges (daily)
+name: Round 3 documented edges (daily)
 # Search for a strategy that stays profitable after spread and swap (1h/daily holding). Research only.
 on:
   push:
