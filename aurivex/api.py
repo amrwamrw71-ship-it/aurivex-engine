@@ -1067,6 +1067,7 @@ class AccIn(BaseModel):
     mode: str | None = None
     balance: float | None = Field(None, gt=0, lt=1e9)
     secret: dict | None = None
+    auto_on: bool = False      # start trading on it by itself once it is connected
 
 
 class AccPatch(BaseModel):
@@ -1130,11 +1131,16 @@ def accounts_post(body: AccIn, u=Depends(current_user)):
     from . import accounts
     if not accounts.executes_here():
         return _to_cloud({"action": "acct_create", "user_id": u["id"], "name": body.name, "market": body.market,
-                          "broker": body.broker, "mode": body.mode, "balance": body.balance, "secret": body.secret or None},
+                          "broker": body.broker, "mode": body.mode, "balance": body.balance, "secret": body.secret or None,
+                          "auto_on": body.auto_on},
                          "أُرسل للسحابة: يظهر الحساب خلال 5 دقائق تقريباً")
     r = accounts.create(u["id"], body.name, body.market, body.broker, body.mode, body.balance, body.secret or None)
+    if not r.get("error") and body.auto_on:
+        accounts.want_auto(r["id"])
     if not r.get("error") and body.secret:
         r = accounts.verify(r["id"])
+    elif not r.get("error") and body.auto_on:
+        r = accounts.update(r["id"], u["id"], auto_on=True) or r
     return _acc_or_400(r)
 
 

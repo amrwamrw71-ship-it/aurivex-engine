@@ -1175,7 +1175,7 @@
   const ST_AR = { linking: ["⏳ قيد الربط", "warn"], pending: ["⏳ قيد الإضافة", "warn"], ready: ["متصل ✅", "up"], new: ["يتحقق…", "warn"], error: ["خطأ ⛔", "down"], planned: ["قريباً", "warn"], unlinked: ["غير مربوط", "warn"] };
   const MODE_AR = { paper: "تجريبي داخلي", testnet: "شبكة اختبار", demo: "ديمو", live: "حقيقي" };
   const LOGK_AR = { account: "إضافة", settings: "إعدادات", verify: "تحقق", order: "أمر", skip: "تخطّي", close: "إغلاق", link: "ربط", unlink: "فك ربط", real: "حقيقي", error: "خطأ", delete: "حذف" };
-  const KEY_AR = { metaapi_token: "MetaApi Token", server: "السيرفر (مثل FxPro-MT5 Demo)", api_key: "API Key", api_secret: "Secret Key", client_id: "Client ID", client_secret: "Client Secret", account_id: "رقم الحساب", login: "رقم الدخول", password: "كلمة المرور", server: "السيرفر" };
+  const KEY_AR = { metaapi_token: "MetaApi Token", api_key: "API Key", api_secret: "Secret Key", client_id: "Client ID", client_secret: "Client Secret", account_id: "رقم الحساب", login: "رقم الدخول (Login)", password: "كلمة المرور الرئيسية (ليست كلمة المستثمر)", server: "اسم السيرفر كما في رسالة الوسيط (مثل Headway-Real أو FTMO-Server)" };
   function alertsCard(kinds, al, ntfyOn, topic) {
     return `<section class="panel mt"><h2>${ic("bell")} الإشعارات</h2>
         <div class="grid g2">${Object.entries(kinds || {}).map(([k, t]) => sw("al-" + k, (al || {})[k] !== false, esc(t))).join("")}</div>
@@ -1203,7 +1203,7 @@
           <div>اليوم<br><b class="num ${a.day_pnl >= 0 ? "up" : "down"}">$${fx(a.day_pnl)}</b></div><div>مفتوحة<br><b class="num">${a.open_positions}</b></div></div>
         ${a.error && a.status === "error" ? `<div class="notice warn small mt">${esc(a.error)}</div>` : ""}
         ${a.status === "pending" ? '<div class="notice small mt">⏳ أُرسل للسحابة، يظهر الاتصال خلال دقائق. اسحب للتحديث.</div>' : ""}
-        ${a.status === "linking" ? '<div class="notice small mt">⏳ MetaApi يجهّز حسابك. أول ربط قد يأخذ حتى 10 دقائق، والتطبيق يعيد المحاولة وحده ويرسل لك «متصل ✅».</div>' : ""}
+        ${a.status === "linking" ? '<div class="notice small mt">⏳ السحابة تشغّل منصة MT5 خاصة بهذا الحساب. أول ربط يأخذ 5 إلى 15 دقيقة، والتطبيق يعيد المحاولة وحده ويرسل لك «متصل ✅»، ثم يبدأ التداول عليه إن طلبت ذلك.</div>' : ""}
         ${sw("sig-" + a.id, a.signals_on, "الحساب مفعّل", "إيقافه يوقف الإشارات والتنفيذ عليه")}
         ${sw("auto-" + a.id, a.auto_on, a.mode === "live" ? "🔴 تنفيذ حقيقي تلقائي" : "تنفيذ تلقائي (تجريبي)", a.mode === "live" ? "يحتاج تفعيل «التداول الحقيقي» أعلاه" : "يفتح الصفقات بنفسه حسب إعداداتك")}
         ${a.status === "pending" ? "" : `<div class="row gap mt"><a class="btn sm" href="#/accounts/${a.id}">التفاصيل</a><button class="btn sm" data-verify="${a.id}">تحقق</button>
@@ -1260,9 +1260,10 @@
     v.querySelectorAll("[data-relink]").forEach((el) => el.onclick = () => {
       const a = d.accounts.find((x) => x.id === +el.dataset.relink), x = b.brokers[a.broker] || { needs: [] };
       modal(`<div style="padding:22px 20px"><h2 style="margin-inline-end:44px">تحديث بيانات الربط</h2><form id="rlF" class="form-grid">
-        ${x.needs.map((k) => `<label>${KEY_AR[k] || k}<input name="${k}" autocomplete="off" required dir="ltr"></label>`).join("")}
+        ${x.needs.map((k) => `<label>${KEY_AR[k] || k}<input name="${k}" autocomplete="off" required dir="ltr" ${k === "password" ? 'type="password"' : ""}></label>`).join("")}
+        ${(x.optional || []).includes("installer") ? '<label>رابط تحميل MT5 لويندوز من موقع شركتك (اختياري)<input name="installer" autocomplete="off" dir="ltr" inputmode="url" placeholder="https://...5setup.exe"></label>' : ""}
         <button class="btn primary" type="submit">حفظ وتحقق</button></form></div>`);
-      $("#rlF").onsubmit = async (e) => { e.preventDefault(); const secret = Object.fromEntries(new FormData(e.target).entries());
+      $("#rlF").onsubmit = async (e) => { e.preventDefault(); const secret = Object.fromEntries([...new FormData(e.target).entries()].filter(([, val]) => String(val).trim()));
         try { await api(`/api/accounts/${a.id}/link`, { method: "POST", body: { secret } }); closeModal(); toast("أُرسلت مشفّرة، يتحقق الآن", 6000); route(); } catch (err) { toast(err.message, 6000); } };
     });
     if ($("#robotBtn")) $("#robotBtn").onclick = async () => {
@@ -1291,8 +1292,10 @@
       <label id="aMode" style="display:none">نوع الحساب<select name="mode" id="aMd"></select></label>
       <label id="aBal">الرصيد التجريبي $<input name="balance" type="number" min="100" step="100" value="10000" dir="ltr" inputmode="decimal"></label>
       <div id="aKeys" style="grid-column:1/-1"></div>
+      <label id="aAuto" style="grid-column:1/-1;display:flex;gap:8px;align-items:center"><input type="checkbox" name="auto_on" checked style="width:auto">
+        <span>🤖 ابدأ التداول عليه تلقائياً بمجرد اتصاله بالسحابة<br><span class="small muted">بنفس إعدادات المخاطرة لحسابك الحالي. الحساب الحقيقي يحتاج أن يكون «التداول الحقيقي» مفعّلاً لك.</span></span></label>
       <div id="aNote" class="small muted" style="grid-column:1/-1"></div>
-      <button class="btn primary" type="submit">إضافة وتحقق</button></form></div>`);
+      <button class="btn primary" type="submit">إضافة وربط بالسحابة</button></form></div>`);
     const fill = () => {
       const m = $("#aMk").value;
       $("#aBr").innerHTML = Object.entries(b.brokers).filter(([, x]) => x.markets.includes(m) && x.status !== "blocked" && !x.hidden)
@@ -1302,20 +1305,23 @@
     const keys = () => {
       const x = b.brokers[$("#aBr").value] || { needs: [], note: "" };
       $("#aBal").style.display = $("#aBr").value === "paper" ? "" : "none";
-      const MD = { paper: "تجريبي داخلي", testnet: "شبكة اختبار (أموال وهمية)", demo: "ديمو (تجريبي عند الوسيط)", live: "حقيقي 🔴" };
+      const MD = { paper: "تجريبي داخلي", testnet: "شبكة اختبار (أموال وهمية)", demo: "ديمو أو تحدي شركة تمويل (أموال غير حقيقية)", live: "حقيقي 🔴" };
       $("#aMd").innerHTML = (x.modes || []).map((m) => `<option value="${m}">${MD[m] || m}</option>`).join("");
       $("#aMode").style.display = (x.modes || []).length > 1 ? "" : "none";
-      $("#aKeys").innerHTML = x.needs.map((k) => `<label>${KEY_AR[k] || k}<input name="k_${k}" autocomplete="off" required></label>`).join("") +
+      $("#aKeys").innerHTML = x.needs.map((k) => `<label>${KEY_AR[k] || k}<input name="k_${k}" autocomplete="off" required dir="ltr" ${k === "password" ? 'type="password"' : ""} ${k === "login" ? 'inputmode="numeric"' : ""}></label>`).join("") +
+        ((x.optional || []).includes("installer") ? `<label>رابط تحميل MT5 لويندوز من موقع شركتك (فقط إذا لم تكن Headway أو Exness أو IC Markets أو XM أو Tradeview أو FundedNext)<input name="k_installer" autocomplete="off" dir="ltr" inputmode="url" placeholder="https://...5setup.exe"></label>` : "") +
+        ((x.optional || []).includes("suffix") ? `<details class="small"><summary>خيارات متقدمة (اختياري)</summary><label>لاحقة الرموز عند هذا الوسيط إن وُجدت (مثل .r أو m)<input name="k_suffix" autocomplete="off" dir="ltr" placeholder="اتركها فارغة: Aurivex يعرف الأسماء وحده"></label></details>` : "") +
         (x.needs.length ? '<div class="small muted">🔒 تُشفَّر المفاتيح فوراً ولا تظهر مرة أخرى. لا تعطِ أي مفتاح صلاحية سحب أبداً.</div>' : "");
       $("#aNote").textContent = x.note;
     };
     $("#aMk").onchange = fill; $("#aBr").onchange = keys; fill();
     $("#accF").onsubmit = async (e) => {
       e.preventDefault(); const fd = new FormData(e.target); const secret = {};
-      for (const [k, val] of fd.entries()) if (k.startsWith("k_")) secret[k.slice(2)] = val;
+      for (const [k, val] of fd.entries()) if (k.startsWith("k_") && String(val).trim()) secret[k.slice(2)] = val;
       try {
         const a = await api("/api/accounts", { method: "POST", body: { name: fd.get("name"), market: fd.get("market"), broker: fd.get("broker"), mode: fd.get("mode") || null,
-          balance: fd.get("broker") === "paper" ? parseFloat(fd.get("balance")) : null, secret: Object.keys(secret).length ? secret : null } });
+          balance: fd.get("broker") === "paper" ? parseFloat(fd.get("balance")) : null, secret: Object.keys(secret).length ? secret : null,
+          auto_on: fd.get("auto_on") === "on" } });
         closeModal(); toast(a.status === "ready" ? "✅ أُضيف الحساب والاتصال سليم" : (a.error || "أُضيف الحساب"), 6000); route();
       } catch (err) { toast(err.message, 6000); }
     };

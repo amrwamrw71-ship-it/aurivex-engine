@@ -91,6 +91,9 @@ class BinanceConnector:
             return {"_err": "لا اتصال بـ Binance (" + type(e).__name__ + ")"}
         if r.status_code in (418, 429):
             return {"_err": "تجاوزنا حد الطلبات في Binance، سنعيد لاحقاً", "_retry": r.headers.get("Retry-After")}
+        if r.status_code == 451:   # tested 2026-12-18: api.binance.com refuses GitHub's free runners (US location)
+            return {"_err": "Binance يرفض الاتصال من خوادم السحابة المجانية (موقعها في أمريكا). تداول الكريبتو آلياً يتم عبر حساب MT5 "
+                            "(Headway فيه البيتكوين وغيره)، أو من الكمبيوتر وهو يعمل.", "_code": 451}
         try:
             data = r.json()
         except Exception:

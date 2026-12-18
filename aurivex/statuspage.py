@@ -35,13 +35,42 @@ def _ago(ts) -> str:
     return f"قبل {h} ساعة" if h < 48 else f"قبل {h // 24} يوم"
 
 
-def _bridge() -> dict:
+def _mt5_logins() -> list[str]:
+    """Logins of the linked MT5 accounts, main (first) account first. Used on the runner only, never printed."""
+    try:
+        from . import accounts, db
+        accounts.init()
+        out = []
+        for r in db.q("SELECT secret FROM broker_accounts WHERE broker='mt5_cloud' AND secret IS NOT NULL ORDER BY id"):
+            lg = "".join(ch for ch in str(accounts._open(r["secret"]).get("login") or "") if ch.isdigit())
+            if lg and lg not in out:
+                out.append(lg)
+        return out
+    except Exception:
+        return []
+
+
+def _bridge(login: str | None = None) -> dict:
     from . import mt5file
     d = mt5file.bridge_dir()
     if not d:
         return {}
-    st = mt5file.FileBridge(d).status()
+    if login is None:
+        logins = _mt5_logins()
+        login = logins[0] if logins else None
+    st = mt5file.FileBridge(mt5file.folder_for(login, d) if login else d).status()
     return st or {}
+
+
+def _others() -> tuple[int, int]:
+    """(other linked MT5 accounts, how many of them are connected now): counts only, public page."""
+    logins = _mt5_logins()[1:]
+    ok = 0
+    for lg in logins:
+        st = _bridge(lg)
+        acc = st.get("account", {})
+        ok += int(bool(st) and st.get("age", 1e9) < 60 and acc.get("connected") == "1" and acc.get("login") == lg)
+    return len(logins), ok
 
 
 def _clean(msg: str) -> str:
@@ -111,6 +140,9 @@ def render() -> str:
         for p in br.get("positions", [])[:10]:
             lines.append(f"  - {p.get('symbol')} {'🟢 شراء' if p.get('type') == '0' else '🔴 بيع'}"
                          f"{' (من الروبوت)' if p.get('magic') == '20261212' else ''}")
+        n_other, n_ok = _others()
+        if n_other:
+            lines.append(f"- حسابات MT5 أخرى مربوطة بالسحابة (ممولة/إضافية): **{n_other}**، المتصل منها الآن: **{n_ok}**")
         lines.append("")
     else:
         lines += ["## منصة MT5 السحابية", "", "- المحرك يعمل ✅. تفاصيل المنصة الحية (الاتصال والصفقات المفتوحة) تظهر هنا من الدورة القادمة للمحرك.", ""]

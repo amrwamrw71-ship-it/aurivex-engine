@@ -3,7 +3,10 @@ terminal on the same machine (a free GitHub Windows runner, or any Windows/Wine 
 files in the terminal's Common\\Files folder, so there is no MetaApi, no Python IPC and nothing to pay.
 
 Same answers as MetaApiConnector: verify() / place() / size_for() / manage() / close() / sync(). Never raises.
-Active only where AURIVEX_MT5_BRIDGE points at that Common\\Files folder."""
+Active only where AURIVEX_MT5_BRIDGE points at that Common\\Files folder.
+
+Several accounts (any MT5 broker, prop firms too) run side by side: one terminal per account, and the EA keeps
+each account in its own sub-folder Common\\Files\\aurivex\\<login>\\ (see aurivex/mt5fleet.py)."""
 from __future__ import annotations
 
 import os
@@ -14,6 +17,7 @@ import uuid
 from . import clock
 
 STATUS, CMD, OUT = "aurivex_status.txt", "aurivex_cmd.txt", "aurivex_out.txt"
+STARTED = "aurivex_started.txt"   # written by mt5fleet when it starts this account's terminal (epoch seconds)
 OK_RETCODES = {10008, 10009, 10010}   # PLACED, DONE, DONE_PARTIAL
 
 log = logging.getLogger("aurivex.mt5file")
@@ -21,6 +25,24 @@ log = logging.getLogger("aurivex.mt5file")
 
 def bridge_dir() -> str:
     return os.environ.get("AURIVEX_MT5_BRIDGE", "")
+
+
+def folder_for(login, root: str | None = None) -> str:
+    """The bridge folder of one account: Common\\Files\\aurivex\\<login> (new EA, one terminal per account), else the
+    root folder (old EA, one terminal). The connector still checks the login written in the status before trading."""
+    root = bridge_dir() if root is None else root
+    login = "".join(ch for ch in str(login or "") if ch.isdigit())
+    if root and login:
+        sub = os.path.join(root, "aurivex", login)
+        if os.path.exists(os.path.join(sub, STATUS)) or not os.path.exists(os.path.join(root, STATUS)):
+            return sub
+    return root
+
+
+def who(login) -> str:
+    """A short public tag for an account (file names in the public repo): never the login itself."""
+    import hashlib
+    return hashlib.sha256(("aurivex-acct:" + str(login or "").strip()).encode()).hexdigest()[:10]
 
 
 def _kv(line: str) -> dict:
@@ -70,6 +92,22 @@ class FileBridge:
             return {}
         return {"account": _kv(lines[0]), "positions": [_kv(ln) for ln in lines[1:] if ln.startswith("pos=")], "age": age}
 
+    def note(self) -> str:
+        """Why mt5fleet could not start this account's terminal ('nobroker' / 'installfail'), or ''."""
+        try:
+            with open(self._p("aurivex_fleet_note.txt"), encoding="latin-1") as fh:
+                return fh.read().strip()
+        except OSError:
+            return ""
+
+    def started(self) -> float:
+        """When mt5fleet last started this account's terminal (0 = unknown / not by the fleet)."""
+        try:
+            with open(self._p(STARTED), encoding="latin-1") as fh:
+                return float(fh.read().strip() or 0)
+        except (OSError, ValueError):
+            return 0.0
+
     def call(self, cmd: str, *args) -> dict:
         """Send one command, wait for its reply. {'ok': '1', ...} or {'_err': '...'}."""
         rid = uuid.uuid4().hex[:12]
@@ -101,10 +139,11 @@ class FileBridge:
         return {"_err": "لا رد من الجسر خلال المهلة", "_unknown": True}
 
 
-def _broker_map() -> dict | None:
-    """The last CATALOG scan of the broker (state/broker.json), or None when there is none yet."""
+def _broker_map(login=None) -> dict | None:
+    """The last CATALOG scan of this account's broker (state/broker-<who>.json, or state/broker.json for the main
+    account), or None when there is none yet."""
     from . import brokerscan
-    return brokerscan.offered_open(os.environ.get("AURIVEX_STATE_DIR") or "state")
+    return brokerscan.offered_open(os.environ.get("AURIVEX_STATE_DIR") or "state", who(login) if login else None)
 
 
 class FileBridgeConnector:
@@ -114,13 +153,14 @@ class FileBridgeConnector:
     TICK_WAITS = 8
     MAX_PRICE_GAP = 0.015   # broker price vs signal price: a bigger gap means another contract/scale (e.g. SHIB x1000)
     STALE = 30          # seconds: an older status file means the terminal/EA is not running
+    LOGIN_WAIT = 12 * 60  # a terminal that runs this long without logging in to its account: bad login data
 
     def __init__(self, a: dict, secret: dict, bridge: FileBridge | None = None):
         self.a = a
         self.live = a.get("mode") == "live"
         self.s = secret
         self.info = dict(a.get("info") or {})
-        self.b = bridge or FileBridge(bridge_dir())
+        self.b = bridge or FileBridge(folder_for(secret.get("login")))
 
     # ------------------------------------------------------------------ helpers
     def _status(self) -> dict | None:
@@ -147,7 +187,7 @@ class FileBridgeConnector:
     def _sym(self, sig: dict) -> str:
         suffix = str(self.s.get("suffix") or "").strip()
         if not suffix:
-            m = (_broker_map() or {}).get(sig["symbol"]) or {}
+            m = (_broker_map(self.s.get("login")) or {}).get(sig["symbol"]) or {}
             if m.get("broker"):
                 return m["broker"]        # the broker's own name for it (from the CATALOG scan)
         return sig["symbol"] + suffix
@@ -156,7 +196,19 @@ class FileBridgeConnector:
     def verify(self) -> dict:
         st = self._status()
         if not st:
-            return {"error": "MT5 السحابي غير متصل الآن (يُعاد تشغيله تلقائياً خلال دقائق).", "info": self.info, "linking": True}
+            why = self.b.note()
+            if why == "nobroker":
+                return {"error": "السحابة لا تعرف منصة MT5 لهذا الوسيط بعد. افتح «تحديث بيانات الربط» والصق «رابط تحميل MT5 لويندوز» "
+                                 "من موقع شركتك (الوسيط أو شركة التمويل)، فتُثبَّت منصتها في السحابة ويتصل الحساب وحده.", "info": self.info}
+            if why == "installfail":
+                return {"error": "تعذّر تثبيت منصة MT5 من رابط شركتك. تأكد أنه رابط تحميل مباشر لملف ‎.exe‎ لويندوز، ثم حدّث بيانات الربط.",
+                        "info": self.info}
+            started = self.b.started()
+            if started and time.time() - started > self.LOGIN_WAIT:
+                # this account's terminal has run for a while and never logged in: wrong number/password/server
+                return {"error": "تعذّر دخول MT5 بهذا الحساب: تأكد من رقم الدخول وكلمة المرور (الرئيسية وليست كلمة المستثمر) "
+                                 "واسم السيرفر كما في رسالة الوسيط، ثم اضغط «ربط» من جديد.", "info": self.info}
+            return {"error": "⏳ السحابة تشغّل MT5 لهذا الحساب الآن (حتى 10 دقائق للحساب الجديد).", "info": self.info, "linking": True}
         acc = st["account"]
         if acc.get("connected") != "1":
             return {"error": "MT5 يعمل لكنه غير متصل بسيرفر الوسيط الآن.", "info": self.info, "linking": True}
@@ -221,7 +273,7 @@ class FileBridgeConnector:
             return {"error": "التداول الآلي غير مسموح في MT5 السحابي الآن. لم يُرسل الأمر."}
         if self._find(cid, st):
             return {"error": "هذه الصفقة مفتوحة من قبل (منع التكرار)."}
-        bm = _broker_map()
+        bm = _broker_map(self.s.get("login"))
         if bm is not None and sig["symbol"] in bm:
             if not bm[sig["symbol"]].get("broker"):
                 return {"error": "الوسيط لا يملك هذا الرمز. لم يُرسل الأمر."}

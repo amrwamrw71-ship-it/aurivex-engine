@@ -236,16 +236,19 @@ def _apply_account_action(a, accounts, _db, notify) -> None:
             return
         r = accounts.create(owner["id"] if owner else 1, str(a.get("name") or ""), str(a.get("market") or ""), str(a.get("broker") or ""),
                             a.get("mode"), a.get("balance"), a.get("secret") if isinstance(a.get("secret"), dict) else None)
+        if not r.get("error") and a.get("auto_on"):
+            accounts.want_auto(r["id"])     # switched on by itself the moment the account is connected (accounts.verify)
         if not r.get("error") and a.get("secret"):
             r = accounts.verify(r["id"])
-        if not r.get("error") and a.get("auto_on"):
-            r = accounts.update(r["id"], owner["id"] if owner else 1, auto_on=True) or r
+        elif not r.get("error") and a.get("auto_on"):     # paper account: nothing to connect
+            r = accounts.update(r["id"], owner["id"], auto_on=True) or r
         if r.get("error") and not r.get("id"):
             notify.push("system", "⚠️ لم يُضف الحساب", r["error"])
         elif r.get("status") == "ready":
             notify.push("system", "✅ أُضيف الحساب ومتصل", f"{r['name']}: الرصيد {r.get('balance')}")
         elif r.get("status") == "linking":
-            notify.push("system", "⏳ أُضيف الحساب، والربط جارٍ", f"{r['name']}: {r.get('error') or ''}")
+            notify.push("system", "⏳ أُضيف الحساب، والربط جارٍ", f"{r['name']}: {r.get('error') or ''}"
+                        + ("\nسيبدأ التداول عليه وحده بعد الاتصال." if a.get("auto_on") else ""))
         else:
             notify.push("system", "⚠️ أُضيف الحساب لكن الاتصال لم ينجح", f"{r['name']}: {r.get('error') or r.get('status')}")
         return

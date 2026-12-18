@@ -68,18 +68,22 @@ BROKERS = {
     "binance": {"name": "Binance (حسابك الحقيقي: كريبتو وميم)", "markets": ["all", "crypto", "meme"], "classes": {"crypto", "meme"},
                 "modes": ["live"], "status": "read",
                 "needs": ["api_key", "api_secret"],
-                "note": "قراءة فقط بشكل افتراضي. يُرفض أي مفتاح فيه صلاحية سحب دائماً. التنفيذ الحقيقي فقط إذا فعّل صاحب الحساب «التداول الحقيقي» بنفسه، وبحد 1% و3 صفقات."},
+                "note": "قراءة فقط بشكل افتراضي. يُرفض أي مفتاح فيه صلاحية سحب دائماً. التنفيذ الحقيقي فقط إذا فعّل صاحب الحساب «التداول الحقيقي» بنفسه. "
+                        "تنبيه: Binance يرفض خوادم السحابة المجانية (أمريكا)، فيعمل فقط والكمبيوتر يعمل. للكريبتو 24/7 استخدم حساب MT5."},
     "bybit_testnet": {"name": "Bybit Testnet (أموال وهمية)", "hidden": True, "markets": ["crypto", "meme"], "modes": ["testnet"], "status": "beta",
                       "needs": ["api_key", "api_secret"],
                       "note": "مفاتيح من testnet.bybit.com (واجهة V5). Spot شراء فقط، والوقف والهدف على نفس الأمر."},
     "fxpro_ctrader": {"name": "FxPro cTrader (ديمو)", "hidden": True, "markets": ["forex", "metal", "prop"], "modes": ["demo"], "status": "planned",
                       "needs": ["client_id", "client_secret", "account_id"],
                       "note": "يحتاج تسجيل تطبيق في cTrader Open API (مجاني) وموافقة OAuth. يعمل من السحابة بعد ذلك."},
-    "mt5_cloud": {"name": "MetaTrader 5 (أي وسيط: FxPro، Vantage...)", "markets": ["all", "forex", "metal", "crypto", "prop"],
+    "mt5_cloud": {"name": "MetaTrader 5: أي وسيط أو حساب ممول (Headway، FTMO، FundedNext...)", "markets": ["all", "forex", "metal", "crypto", "prop"],
                   "classes": {"forex", "metal", "index", "commodity", "crypto", "meme", "stock"}, "modes": ["live", "demo"],
-                  "status": "beta", "needs": ["metaapi_token", "login", "password", "server"],
-                  "note": "يعمل من السحابة بلا MT5 على جهازك، عبر خدمة MetaApi (سجّل في app.metaapi.cloud وانسخ Token). "
-                          "اكتب رقم حساب MT5 وكلمة مروره الرئيسية والسيرفر كما في رسالة الوسيط. MetaApi خدمة خارجية قد تطلب اشتراكاً بعد الفترة المجانية؛ لا تدفع شيئاً دون قرارك."},
+                  "status": "beta", "needs": ["login", "password", "server"], "optional": ["installer", "suffix", "metaapi_token"],
+                  "note": "يعمل من السحابة مجاناً بلا كمبيوتر: لكل حساب منصة MT5 خاصة به على خادم GitHub مع جسر Aurivex. "
+                          "اكتب رقم الدخول وكلمة المرور الرئيسية (ليست كلمة المستثمر) واسم السيرفر كما في رسالة الوسيط أو شركة التمويل. "
+                          "خلال 5 إلى 15 دقيقة يصلك «متصل ✅» ويبدأ التداول عليه إن فعّلت التنفيذ التلقائي. "
+                          "للحساب الممول اختر السوق «حساب Prop Firm» لتعمل قواعد الحماية الصارمة. "
+                          "جاهز مباشرة: Headway، Exness، IC Markets، XM، Tradeview، FundedNext. لغيرها الصق «رابط تحميل MT5 لويندوز» من موقع الشركة."},
     "mt5": {"name": "MetaTrader 5 على الكمبيوتر (FxPro / Vantage ديمو)", "hidden": True, "markets": ["forex", "metal", "prop"], "modes": ["demo"], "status": "planned",
             "needs": ["login", "password", "server"],
             "note": "مكتبة MT5 الرسمية تعمل على ويندوز فقط ومع برنامج MT5 مفتوح، أي من الكمبيوتر وليس من السحابة."},
@@ -191,6 +195,35 @@ def list_for(user_id: int | None = None) -> list[dict]:
     return out
 
 
+def _keys(b: dict, secret: dict) -> dict:
+    """The needed keys, plus the optional ones the person actually filled (e.g. MT5 symbol suffix)."""
+    out = {k: _clip(k, secret.get(k, "")) for k in b["needs"]}
+    for k in b.get("optional", []):
+        v = _clip(k, secret.get(k, "") or "")
+        if v and (k != "installer" or (v.startswith("https://") and " " not in v)):
+            out[k] = v
+    return out
+
+
+def _risk_like(user_id: int, broker: str) -> str:
+    """A new real-broker account starts with the risk settings of this person's own trading account (so a second or a
+    funded account trades the same way at once). Hard caps still apply on top (LIVE_MAX_RISK_PCT, prop rules)."""
+    if broker != "paper":
+        r = db.q1("SELECT risk FROM broker_accounts WHERE user_id=? AND broker!='paper' AND auto_on=1 ORDER BY id LIMIT 1", (user_id,))
+        if r and r["risk"]:
+            try:
+                return json.dumps({**DEFAULT_RISK, **json.loads(r["risk"])})
+            except (TypeError, ValueError):
+                pass
+    return json.dumps(DEFAULT_RISK)
+
+
+def want_auto(acc_id: int, on: bool = True) -> None:
+    """Remember that the person asked for automatic trading on this account: it is switched on by itself as soon as
+    the account is connected (verify), if nothing blocks it (_auto_blocker)."""
+    db.kv_set(f"auto_wanted:{acc_id}", bool(on))
+
+
 def create(user_id: int, name: str, market: str, broker: str, mode: str | None = None,
            balance: float | None = None, secret: dict | None = None) -> dict:
     init()
@@ -207,7 +240,7 @@ def create(user_id: int, name: str, market: str, broker: str, mode: str | None =
     if mode not in b["modes"]:
         return {"error": "نوع الحساب غير متاح لهذه المنصة"}
     if secret:
-        secret = {k: _clip(k, secret.get(k, "")) for k in b["needs"]}
+        secret = _keys(b, secret)
     prop = dict(DEFAULT_PROP, enabled=(market == "prop"))
     try:
         bal = float(balance) if balance else (10_000.0 if broker == "paper" else None)
@@ -219,7 +252,7 @@ def create(user_id: int, name: str, market: str, broker: str, mode: str | None =
         cur = c.execute("INSERT INTO broker_accounts(user_id,name,market,broker,mode,status,signals_on,auto_on,risk,prop,secret,"
                         "info,balance,start_balance,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                         (user_id, name.strip()[:40] or b["name"], market, broker, mode,
-                         "ready" if broker == "paper" else "new", 1, 0, json.dumps(DEFAULT_RISK), json.dumps(prop),
+                         "ready" if broker == "paper" else "new", 1, 0, _risk_like(user_id, broker), json.dumps(prop),
                          _seal(secret) if secret else None, "{}", bal, bal, clock.now()))
     acc_id = cur.lastrowid
     _log(acc_id, "account", None, True, "أُضيف الحساب")
@@ -308,7 +341,7 @@ def link(acc_id: int, user_id: int, secret: dict) -> dict:
     miss = [k for k in need if not str(secret.get(k, "")).strip()]
     if miss:
         return {"error": "ناقص: " + "، ".join(miss)}
-    clean = {k: _clip(k, secret[k]) for k in need}
+    clean = _keys(BROKERS[a["broker"]], secret)
     with db.tx() as c:
         c.execute("UPDATE broker_accounts SET secret=?, status='new', error=NULL WHERE id=?", (_seal(clean), acc_id))
     _log(acc_id, "link", None, True, "حُفظت بيانات الربط (مشفرة)")
@@ -367,7 +400,20 @@ def verify(acc_id: int) -> dict:
                       ("linking" if res.get("linking") else "error", err, clock.now(), 1 if auth else 0,
                        json.dumps(res["info"], ensure_ascii=False) if res.get("info") else None, acc_id))
     _log(acc_id, "verify", None, bool(res.get("ok")), "الاتصال سليم" if res.get("ok") else res.get("error", "فشل"))
-    return get(acc_id)
+    a = get(acc_id)
+    if res.get("ok") and a and not a["auto_on"] and db.kv_get(f"auto_wanted:{acc_id}", False):
+        why = _auto_blocker(a)
+        if why is None:
+            with db.tx() as c:
+                c.execute("UPDATE broker_accounts SET auto_on=1 WHERE id=?", (acc_id,))
+            want_auto(acc_id, False)
+            _log(acc_id, "settings", None, True, "🤖 بدأ التنفيذ التلقائي على هذا الحساب (كما طلبت عند إضافته)")
+            notify_safe("🤖 بدأ التداول على حسابك الجديد", f"«{a['name']}» متصل الآن، والروبوت يفتح عليه الصفقات بنفس إعداداتك وحدود المخاطرة.")
+            a = get(acc_id)
+        elif a["mode"] == "live":
+            notify_safe("⏳ الحساب متصل لكن التداول الحقيقي مطفأ", f"«{a['name']}»: {why}")
+            want_auto(acc_id, False)
+    return a
 
 
 # ------------------------------------------------------------------ risk + prop rules
