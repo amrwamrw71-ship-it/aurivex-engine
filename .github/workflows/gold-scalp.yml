@@ -1,0 +1,42 @@
+name: Gold scalp search
+# Search for a strategy that stays profitable after spread and swap (1h/daily holding). Research only.
+on:
+  push:
+    branches: [research/ts-strategy]
+    paths: [research/gold_scalp_study.py, .github/workflows/gold-scalp.yml]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  study:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q numpy pandas numba scikit-learn
+      - uses: actions/cache/restore@v4
+        with:
+          path: research/cache_m5
+          key: m5-${{ github.run_id }}
+          restore-keys: m5-
+      - name: Backtest
+        env:
+          PYTHONPATH: ${{ github.workspace }}
+        run: python research/gold_scalp_study.py
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: research/cache_m5
+          key: m5-${{ github.run_id }}
+      - name: Save results
+        if: always()
+        run: |
+          git config user.name "aurivex-research"
+          git config user.email "aurivex-research@users.noreply.github.com"
+          git add research/results/gold_scalp.json research/results/GOLD_SCALP.md || true
+          git commit -m "Gold scalp results" || exit 0
+          git pull -q --rebase -X theirs origin research/ts-strategy || true
+          git push origin HEAD:research/ts-strategy
