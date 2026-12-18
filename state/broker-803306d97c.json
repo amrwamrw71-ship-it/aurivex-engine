@@ -13,7 +13,7 @@
    "symbols": 41
   },
   "Indexes": {
-   "open": 9,
+   "open": 7,
    "symbols": 32
   },
   "Local": {
@@ -33,7 +33,7 @@
    "symbols": 13
   }
  },
- "open_now": 210,
+ "open_now": 208,
  "open_symbols": [
   "AAPL",
   "AAVE",
@@ -56,7 +56,6 @@
   "AUDNZD",
   "AUDSGD",
   "AUDUSD",
-  "AUS200",
   "AVAX",
   "AVGO",
   "AXP",
@@ -133,7 +132,6 @@
   "GOOGL",
   "GS",
   "HD",
-  "HK50",
   "IBM",
   "ICP",
   "IMXM",
@@ -469,6 +467,6 @@
   }
  },
  "total": 357,
- "updated": 1797626825,
+ "updated": 1797627425,
  "who": "803306d97c"
 }
