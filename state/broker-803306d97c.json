@@ -13,7 +13,7 @@
    "symbols": 41
   },
   "Indexes": {
-   "open": 7,
+   "open": 0,
    "symbols": 32
   },
   "Local": {
@@ -33,7 +33,7 @@
    "symbols": 13
   }
  },
- "open_now": 110,
+ "open_now": 103,
  "open_symbols": [
   "AAVE",
   "ADA",
@@ -62,13 +62,10 @@
   "CRASH_100",
   "CRASH_200",
   "DASH",
-  "DE30",
-  "DJ30",
   "DOGE",
   "ETC",
   "ETH",
   "ETHUSD",
-  "EU50",
   "EURAUD",
   "EURCAD",
   "EURCHF",
@@ -79,7 +76,6 @@
   "EURUSD",
   "FET",
   "FIL",
-  "FR40",
   "FTT",
   "GBPAUD",
   "GBPCAD",
@@ -93,7 +89,6 @@
   "LINK",
   "LTC",
   "MXNJPY",
-  "NASDAQ-100",
   "NEAR",
   "NEO",
   "NOKJPY",
@@ -116,9 +111,7 @@
   "TON",
   "TRUMP",
   "TRX",
-  "UK100",
   "UNIS",
-  "US500",
   "USDCAD",
   "USDCHF",
   "USDCNH",
@@ -261,7 +254,7 @@
   },
   "GER40": {
    "broker": "DE30",
-   "open": true
+   "open": false
   },
   "GOOGL": {
    "broker": "GOOGL",
@@ -281,7 +274,7 @@
   },
   "NAS100": {
    "broker": "NASDAQ-100",
-   "open": true
+   "open": false
   },
   "NVDA": {
    "broker": "NVDA",
@@ -317,15 +310,15 @@
   },
   "UK100": {
    "broker": "UK100",
-   "open": true
+   "open": false
   },
   "US30": {
    "broker": "DJ30",
-   "open": true
+   "open": false
   },
   "US500": {
    "broker": "US500",
-   "open": true
+   "open": false
   },
   "USDCAD": {
    "broker": "USDCAD",
@@ -369,6 +362,6 @@
   }
  },
  "total": 357,
- "updated": 1797630426,
+ "updated": 1797631025,
  "who": "803306d97c"
 }
