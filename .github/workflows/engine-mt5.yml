@@ -1,7 +1,9 @@
 name: Aurivex engine + MT5
-# The same 5-minute Aurivex engine as scan.yml, but on a free GitHub WINDOWS runner that also runs the owner's real
-# MetaTrader 5 terminal (Headway's official build) with the Aurivex bridge EA. Orders go from Aurivex to the EA through
-# files on the runner's disk (aurivex/mt5file.py): no MetaApi, nothing to pay (standard runners are free on PUBLIC repos).
+# The same 5-minute Aurivex engine as scan.yml, but on a free GitHub WINDOWS runner that also runs one MetaTrader 5
+# terminal PER linked MT5 account (the owner's Headway account, his friend's, funded/prop-firm accounts, any MT5 broker),
+# each with the Aurivex bridge EA (aurivex/mt5fleet.py). An account added from the phone gets its own terminal on the next
+# 5-minute round, with no restart. Orders go from Aurivex to each EA through files on the runner's disk
+# (aurivex/mt5file.py): no MetaApi, nothing to pay (standard runners are free on PUBLIC repos).
 #
 # Who runs the engine is decided by state/engine.txt: "mt5" = this workflow, anything else = scan.yml (Linux).
 # Continuity: each run lives ~5h25m. At ~5h10m it starts its successor, which installs MT5, logs in, and waits for this
@@ -17,6 +19,10 @@ on:
         default: ""
       test_only:
         description: "Read-only test: log in, check the bridge, no scanning, no orders, nothing saved"
+        type: boolean
+        default: false
+      test_generic:
+        description: "Test run only: log the accounts in through the official MetaQuotes MT5 (the any-broker terminal)"
         type: boolean
         default: false
 permissions:
@@ -65,39 +71,55 @@ jobs:
           if (Test-Path C:\MT5\compile.log) { Get-Content C:\MT5\compile.log -Encoding Unicode | Select-String "Result" | Select-Object -Last 1 }
           if (-not (Test-Path C:\MT5\MQL5\Experts\AurivexBridge.ex5)) { "bridge EA did not compile"; exit 1 }
           exit 0
-      - name: Start MT5 logged in with the bridge EA
+      - name: Start one MT5 terminal per linked account (bridge EA in each)
         run: |
           rm -rf work
           python -m aurivex.vault unpack state work > /dev/null
-          python -m aurivex.mt5bridge ini work/aurivex-cloud.db "$RUNNER_TEMP/login.ini" || { echo "no MT5 account with login/password/server in the vault"; exit 1; }
-          cat > "$RUNNER_TEMP/start-mt5.ps1" <<'EOF'
-          Get-Process terminal64 -ErrorAction SilentlyContinue | Stop-Process -Force
-          Start-Sleep 3
-          Start-Process C:\MT5\terminal64.exe -ArgumentList '/portable',"/config:$env:RUNNER_TEMP\login.ini" -WorkingDirectory C:\MT5
-          EOF
-          pwsh -File "$RUNNER_TEMP/start-mt5.ps1"
+          if [ "${{ inputs.test_only }}" = "true" ] && [ -n "$FLEET_TEST_ACCOUNTS" ]; then
+            AURIVEX_DB=work/aurivex-cloud.db python -m aurivex.mt5fleet addtest > /dev/null || echo "test accounts not added"
+          fi
           BR="$(cygpath -u "$APPDATA")/MetaQuotes/Terminal/Common/Files"
+          mkdir -p "$BR"
           echo "AURIVEX_MT5_BRIDGE=$(cygpath -w "$BR")" >> "$GITHUB_ENV"
-          for i in $(seq 1 30); do sleep 10; [ -f "$BR/aurivex_status.txt" ] && head -1 "$BR/aurivex_status.txt" | grep -qv "^login=0;" && break; done
+          export AURIVEX_MT5_BRIDGE="$(cygpath -w "$BR")"
+          python -m aurivex.mt5fleet sync work/aurivex-cloud.db "$AURIVEX_MT5_BRIDGE" || { echo "no MT5 account could be started"; exit 1; }
+          for i in $(seq 1 30); do sleep 10; python -m aurivex.mt5fleet ready work/aurivex-cloud.db "$AURIVEX_MT5_BRIDGE" && break; done
           sleep 15
-          python -m aurivex.mt5file "$(cygpath -w "$BR")" | sed -E 's/[0-9]{6,}/#####/g'
-          python -m aurivex.brokerscan "$(cygpath -w "$BR")" state/broker.json || true
+          python -m aurivex.mt5fleet sync work/aurivex-cloud.db "$AURIVEX_MT5_BRIDGE"
+          python -m aurivex.mt5fleet scan work/aurivex-cloud.db "$AURIVEX_MT5_BRIDGE" state --force || true
+        env:
+          FLEET_TEST_ACCOUNTS: ${{ inputs.test_only && secrets.FLEET_TEST_ACCOUNTS || '' }}
+          FLEET_FORCE_GENERIC: ${{ inputs.test_only && inputs.test_generic && '1' || '0' }}
       - name: Read-only check through the app's own account code (test run only)
         if: ${{ inputs.test_only }}
         env:
           AURIVEX_DB: work/aurivex-cloud.db
+          FLEET_FORCE_GENERIC: ${{ inputs.test_generic && '1' || '0' }}
         run: |
+          sleep 120
+          python -m aurivex.mt5fleet sync work/aurivex-cloud.db "$AURIVEX_MT5_BRIDGE"
           python - <<'EOF'
           import os
-          from aurivex import accounts, brokers, db
+          from aurivex import accounts, brokers, db, mt5file
           db.init(); accounts.init()
           for r in db.q("SELECT * FROM broker_accounts WHERE broker='mt5_cloud'"):
               a = accounts._row(r)
               c = accounts.connector(a)
               v = c.verify()
-              print(f"account {a['id']}: connector={type(c).__name__} mode={a['mode']} auto_on={a['auto_on']} "
+              print(f"account {a['id']} ({a['market']}/{a['mode']}): connector={type(c).__name__} "
                     f"verify={'OK' if v.get('ok') else v.get('error')} currency={(v.get('info') or {}).get('currency')} "
-                    f"trade_allowed={(v.get('info') or {}).get('trade_allowed')} real_switch={accounts.real_status(a['user_id'])['enabled']}")
+                    f"trade_allowed={(v.get('info') or {}).get('trade_allowed')} "
+                    f"symbols={'yes' if mt5file._broker_map(c.s.get('login')) else 'no'} "
+                    f"gold_spec={'OK' if c.b.call('SPEC', c._sym({'symbol': 'XAUUSD'})).get('ok') == '1' else 'no'}")
+          EOF
+          ls state/broker*.json
+          python - <<'EOF'
+          import urllib.request
+          for u in ("https://api.binance.com/api/v3/ping", "https://data-api.binance.vision/api/v3/ping", "https://api.bybit.com/v5/market/time"):
+              try:
+                  print(u, urllib.request.urlopen(u, timeout=15).status)
+              except Exception as e:
+                  print(u, "BLOCKED:", str(e)[:80])
           EOF
       - name: Wait for the previous run to hand over
         if: ${{ !inputs.test_only }}
@@ -127,7 +149,6 @@ jobs:
           begin=$(date +%s)
           end=$(( begin + 325*60 ))
           handed=0
-          BR="$(cygpath -u "$AURIVEX_MT5_BRIDGE")"
           while [ "$(date +%s)" -lt "$end" ]; do
             start=$(date +%s)
             git reset -q --hard HEAD
@@ -135,16 +156,13 @@ jobs:
             if [ "$(cat state/engine.txt 2>/dev/null | tr -d '[:space:]')" != "mt5" ]; then
               echo "engine switched back to Linux"; gh workflow run scan.yml -R "${{ github.repository }}" || true; handed=1; break
             fi
-            # watchdog: restart the terminal if the bridge stopped writing its status
-            age=$(python -c "import os,time; p=r'$AURIVEX_MT5_BRIDGE'+'/aurivex_status.txt'; print(int(time.time()-os.path.getmtime(p)) if os.path.exists(p) else 999)")
-            if [ "$age" -gt 60 ]; then echo "MT5 restarted (status ${age}s old)"; pwsh -File "$RUNNER_TEMP/start-mt5.ps1"; sleep 60; fi
-            # every ~10 minutes: what the broker offers and what is open now (symbol names only, public)
-            bage=$(python -c "import json,time; print(int(time.time()-json.load(open('state/broker.json'))['updated']))" 2>/dev/null || echo 99999)
-            if [ "$bage" -gt 540 ]; then
-              python -m aurivex.brokerscan "$AURIVEX_MT5_BRIDGE" state/broker.json > /dev/null 2>&1 && git add state/broker.json
-            fi
             rm -rf work
             python -m aurivex.vault unpack state work > /dev/null
+            # one terminal per linked MT5 account: new accounts start now, silent ones restart, removed ones stop
+            python -m aurivex.mt5fleet sync work/aurivex-cloud.db "$AURIVEX_MT5_BRIDGE" | grep -v ": ok$" || true
+            # every ~10 minutes: what each account's broker offers and what is open now (symbol names only, public)
+            python -m aurivex.mt5fleet scan work/aurivex-cloud.db "$AURIVEX_MT5_BRIDGE" state > /dev/null 2>&1 || true
+            git add state/broker*.json 2>/dev/null || true
             : > "$GITHUB_OUTPUT"
             python -m aurivex cloud-scan work > /dev/null 2>&1 || true
             if grep -q "changed=true" "$GITHUB_OUTPUT"; then
@@ -168,4 +186,4 @@ jobs:
         shell: pwsh
         run: |
           Get-Process terminal64 -ErrorAction SilentlyContinue | Stop-Process -Force
-          Remove-Item "$env:RUNNER_TEMP\login.ini" -Force -ErrorAction SilentlyContinue
+          Remove-Item "$env:RUNNER_TEMP\aurivex-mt5" -Recurse -Force -ErrorAction SilentlyContinue

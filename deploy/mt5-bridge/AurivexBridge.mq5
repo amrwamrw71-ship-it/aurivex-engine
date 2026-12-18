@@ -1,7 +1,8 @@
 //+------------------------------------------------------------------+
 //| Aurivex bridge EA: talks to Aurivex through plain files in the   |
-//| terminal's Common\Files folder (no Python IPC, no DLL, no        |
-//| #include, so it compiles on a fresh terminal).                   |
+//| folder Common\Files\aurivex\<login>\ (one folder per account, so |
+//| several terminals can run on one machine). No Python IPC, no DLL,|
+//| no #include, so it compiles on a fresh terminal.                 |
 //| status: aurivex_status.txt every second (account + positions).   |
 //| commands: aurivex_cmd.txt, one per line, "rid;CMD;args":         |
 //|   PING                       -> alive check, never trades        |
@@ -17,6 +18,9 @@
 #define MAGIC 20261212
 
 uint   g_retcode = 0;
+
+// every account has its own folder: Common\Files\aurivex\<login>\ (several terminals can run side by side)
+string F(string name) { return "aurivex\\" + IntegerToString(AccountInfoInteger(ACCOUNT_LOGIN)) + "\\" + name; }
 ulong  g_order = 0;
 double g_price = 0;
 
@@ -65,7 +69,7 @@ bool ModifyPos(ulong ticket, double sl, double tp)
 
 void WriteStatus()
 {
-   int h = FileOpen("aurivex_status.tmp", FILE_WRITE | FILE_TXT | FILE_COMMON | FILE_ANSI);
+   int h = FileOpen(F("aurivex_status.tmp"), FILE_WRITE | FILE_TXT | FILE_COMMON | FILE_ANSI);
    if(h == INVALID_HANDLE) return;
    FileWriteString(h, StringFormat("login=%I64d;server=%s;connected=%d;trade_allowed=%d;balance=%.2f;equity=%.2f;margin_free=%.2f;currency=%s;leverage=%I64d;positions=%d;time=%s;local=%I64d;credit=%.2f\n",
       AccountInfoInteger(ACCOUNT_LOGIN), AccountInfoString(ACCOUNT_SERVER), (int)TerminalInfoInteger(TERMINAL_CONNECTED),
@@ -83,12 +87,12 @@ void WriteStatus()
          PositionGetString(POSITION_COMMENT)));
    }
    FileClose(h);
-   FileMove("aurivex_status.tmp", FILE_COMMON, "aurivex_status.txt", FILE_COMMON | FILE_REWRITE);
+   FileMove(F("aurivex_status.tmp"), FILE_COMMON, F("aurivex_status.txt"), FILE_COMMON | FILE_REWRITE);
 }
 
 void Reply(string line)
 {
-   int h = FileOpen("aurivex_out.txt", FILE_READ | FILE_WRITE | FILE_TXT | FILE_COMMON | FILE_ANSI);
+   int h = FileOpen(F("aurivex_out.txt"), FILE_READ | FILE_WRITE | FILE_TXT | FILE_COMMON | FILE_ANSI);
    if(h == INVALID_HANDLE) return;
    FileSeek(h, 0, SEEK_END);
    FileWriteString(h, line + "\n");
@@ -168,13 +172,13 @@ string DealExit(ulong position)
 
 void RunCommands()
 {
-   if(!FileIsExist("aurivex_cmd.txt", FILE_COMMON)) return;
-   int h = FileOpen("aurivex_cmd.txt", FILE_READ | FILE_TXT | FILE_COMMON | FILE_ANSI);
+   if(!FileIsExist(F("aurivex_cmd.txt"), FILE_COMMON)) return;
+   int h = FileOpen(F("aurivex_cmd.txt"), FILE_READ | FILE_TXT | FILE_COMMON | FILE_ANSI);
    if(h == INVALID_HANDLE) return;
    string lines[]; int n = 0;
    while(!FileIsEnding(h)) { string l = FileReadString(h); if(StringLen(l) > 0) { ArrayResize(lines, n + 1); lines[n++] = l; } }
    FileClose(h);
-   FileDelete("aurivex_cmd.txt", FILE_COMMON);
+   FileDelete(F("aurivex_cmd.txt"), FILE_COMMON);
    for(int i = 0; i < n; i++)
    {
       string p[]; int k = StringSplit(lines[i], ';', p);

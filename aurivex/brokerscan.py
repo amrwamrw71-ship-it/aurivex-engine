@@ -5,7 +5,7 @@ tradable, whether its trading session is open now, how old its last tick is and 
 pages through that list and writes state/broker.json (public: symbol names only, never account data), and
 tells the engine which of Aurivex's markets the broker has and which are open now.
 
-    python -m aurivex.brokerscan <bridge_folder> <out.json>
+    python -m aurivex.brokerscan <bridge_folder> <out.json> [who]
 """
 from __future__ import annotations
 
@@ -87,11 +87,22 @@ def summarize(items: list[dict]) -> dict:
             "ours": ours, "open_symbols": sorted(s["symbol"] for s in items if s["open"])}
 
 
-def offered_open(state_dir: str = "state") -> dict | None:
-    """{aurivex_symbol: {'broker': name|None, 'open': bool}} from the last scan, or None if never scanned."""
-    try:
-        d = json.loads((Path(state_dir) / "broker.json").read_text(encoding="utf-8"))
-    except Exception:
+def offered_open(state_dir: str = "state", who: str | None = None) -> dict | None:
+    """{aurivex_symbol: {'broker': name|None, 'open': bool}} from the last scan, or None if never scanned.
+    who = one account's public tag (mt5file.who): its own scan state/broker-<who>.json; state/broker.json is the
+    main account's scan and is used for another account only when it says it belongs to it (or is an old scan)."""
+    d = None
+    names = [f"broker-{who}.json", "broker.json"] if who else ["broker.json"]
+    for name in names:
+        try:
+            d = json.loads((Path(state_dir) / name).read_text(encoding="utf-8"))
+        except Exception:
+            d = None
+            continue
+        if who and name == "broker.json" and d.get("who") not in (None, who):
+            d = None          # the main account's broker, not this one: no map (the live SPEC check decides)
+        break
+    if not d:
         return None
     if time.time() - float(d.get("updated") or 0) > MAX_AGE:
         # too old to say what is open now (sessions change at the weekly open): keep the broker's names, and let
@@ -114,6 +125,8 @@ if __name__ == "__main__":
         print("broker catalog: no answer from the bridge")
         sys.exit(1)
     s = summarize(items)
+    if len(sys.argv) > 3 and not sys.argv[3].startswith("--"):
+        s["who"] = sys.argv[3]
     Path(sys.argv[2]).write_text(json.dumps(s, ensure_ascii=False, indent=1, sort_keys=True), encoding="utf-8")
     print(f"broker catalog: {s['total']} symbols, {s['open_now']} open now")
     for g, v in s["groups"].items():
