@@ -9,7 +9,7 @@
    "symbols": 3
   },
   "Forex": {
-   "open": 0,
+   "open": 5,
    "symbols": 41
   },
   "Indexes": {
@@ -33,13 +33,14 @@
    "symbols": 13
   }
  },
- "open_now": 57,
+ "open_now": 62,
  "open_symbols": [
   "AAVE",
   "ADA",
   "APT",
   "AR",
   "ATOM",
+  "AUDUSD",
   "AVAX",
   "AXS",
   "BCH",
@@ -57,9 +58,11 @@
   "ETC",
   "ETH",
   "ETHUSD",
+  "EURUSD",
   "FET",
   "FIL",
   "FTT",
+  "GBPUSD",
   "ICP",
   "IMXM",
   "INJ",
@@ -81,6 +84,8 @@
   "TRUMP",
   "TRX",
   "UNIS",
+  "USDCAD",
+  "USDCHF",
   "VOL_10",
   "VOL_100",
   "VOL_20",
@@ -124,7 +129,7 @@
   },
   "AUDUSD": {
    "broker": "AUDUSD",
-   "open": false
+   "open": true
   },
   "AVAXUSD": {
    "broker": "AVAX",
@@ -180,7 +185,7 @@
   },
   "EURUSD": {
    "broker": "EURUSD",
-   "open": false
+   "open": true
   },
   "FLOKIUSD": {
    "broker": null,
@@ -204,7 +209,7 @@
   },
   "GBPUSD": {
    "broker": "GBPUSD",
-   "open": false
+   "open": true
   },
   "GER40": {
    "broker": "DE30",
@@ -276,11 +281,11 @@
   },
   "USDCAD": {
    "broker": "USDCAD",
-   "open": false
+   "open": true
   },
   "USDCHF": {
    "broker": "USDCHF",
-   "open": false
+   "open": true
   },
   "USDJPY": {
    "broker": "USDJPY",
@@ -316,6 +321,6 @@
   }
  },
  "total": 357,
- "updated": 1797803446,
+ "updated": 1797804046,
  "who": "803306d97c"
 }
