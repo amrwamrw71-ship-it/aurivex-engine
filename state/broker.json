@@ -1,8 +1,12 @@
 {
  "groups": {
   "Crypto": {
-   "open": 26,
-   "symbols": 34
+   "open": 45,
+   "symbols": 55
+  },
+  "Energies": {
+   "open": 0,
+   "symbols": 3
   },
   "Forex": {
    "open": 0,
@@ -23,36 +27,71 @@
   "Stocks": {
    "open": 0,
    "symbols": 199
+  },
+  "Synthetics": {
+   "open": 12,
+   "symbols": 13
   }
  },
- "open_now": 26,
+ "open_now": 57,
  "open_symbols": [
+  "AAVE",
   "ADA",
   "APT",
+  "AR",
+  "ATOM",
   "AVAX",
+  "AXS",
   "BCH",
   "BNB",
+  "BOOM_100",
+  "BOOM_200",
   "BTC",
   "BTCUSD",
+  "CAKE",
+  "COMP",
+  "CRASH_100",
+  "CRASH_200",
+  "DASH",
   "DOGE",
   "ETC",
   "ETH",
   "ETHUSD",
   "FET",
+  "FIL",
+  "FTT",
   "ICP",
+  "IMXM",
+  "INJ",
   "LINK",
   "LTC",
   "NEAR",
+  "NEO",
+  "PAXG",
   "POL",
+  "QNT",
   "RENDER",
   "SOL",
+  "STORM_200",
+  "STORM_500",
+  "STXK",
   "SUI",
   "TAO",
   "TON",
+  "TRUMP",
   "TRX",
   "UNIS",
+  "VOL_10",
+  "VOL_100",
+  "VOL_20",
+  "VOL_75",
+  "VOL_80",
+  "VOL_88",
+  "WIF",
+  "XAUT",
   "XLM",
-  "XRP"
+  "XRP",
+  "ZEC"
  ],
  "ours": {
   "AAPL": {
@@ -248,11 +287,11 @@
    "open": false
   },
   "WIFUSD": {
-   "broker": null,
-   "open": false
+   "broker": "WIF",
+   "open": true
   },
   "WTI": {
-   "broker": null,
+   "broker": "XTIUSD",
    "open": false
   },
   "XAGUSD": {
@@ -264,11 +303,11 @@
    "open": false
   },
   "XBRUSD": {
-   "broker": null,
+   "broker": "XBRUSD",
    "open": false
   },
   "XNGUSD": {
-   "broker": null,
+   "broker": "XNGUSD",
    "open": false
   },
   "XRPUSD": {
@@ -276,7 +315,7 @@
    "open": true
   }
  },
- "total": 320,
- "updated": 1797792045,
+ "total": 357,
+ "updated": 1797792621,
  "who": "803306d97c"
 }
