@@ -29,11 +29,11 @@
    "symbols": 199
   },
   "Synthetics": {
-   "open": 0,
+   "open": 12,
    "symbols": 13
   }
  },
- "open_now": 45,
+ "open_now": 57,
  "open_symbols": [
   "AAVE",
   "ADA",
@@ -44,10 +44,14 @@
   "AXS",
   "BCH",
   "BNB",
+  "BOOM_100",
+  "BOOM_200",
   "BTC",
   "BTCUSD",
   "CAKE",
   "COMP",
+  "CRASH_100",
+  "CRASH_200",
   "DASH",
   "DOGE",
   "ETC",
@@ -68,6 +72,8 @@
   "QNT",
   "RENDER",
   "SOL",
+  "STORM_200",
+  "STORM_500",
   "STXK",
   "SUI",
   "TAO",
@@ -75,6 +81,12 @@
   "TRUMP",
   "TRX",
   "UNIS",
+  "VOL_10",
+  "VOL_100",
+  "VOL_20",
+  "VOL_75",
+  "VOL_80",
+  "VOL_88",
   "WIF",
   "XAUT",
   "XLM",
@@ -304,6 +316,6 @@
   }
  },
  "total": 357,
- "updated": 1797731953,
+ "updated": 1797732554,
  "who": "803306d97c"
 }
