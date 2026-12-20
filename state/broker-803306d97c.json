@@ -13,7 +13,7 @@
    "symbols": 41
   },
   "Indexes": {
-   "open": 2,
+   "open": 9,
    "symbols": 32
   },
   "Local": {
@@ -21,7 +21,7 @@
    "symbols": 11
   },
   "Metals": {
-   "open": 0,
+   "open": 3,
    "symbols": 3
   },
   "Stocks": {
@@ -33,7 +33,7 @@
    "symbols": 13
   }
  },
- "open_now": 101,
+ "open_now": 111,
  "open_symbols": [
   "AAVE",
   "ADA",
@@ -63,10 +63,13 @@
   "CRASH_100",
   "CRASH_200",
   "DASH",
+  "DE30",
+  "DJ30",
   "DOGE",
   "ETC",
   "ETH",
   "ETHUSD",
+  "EU50",
   "EURAUD",
   "EURCAD",
   "EURCHF",
@@ -77,6 +80,7 @@
   "EURUSD",
   "FET",
   "FIL",
+  "FR40",
   "FTT",
   "GBPAUD",
   "GBPCAD",
@@ -91,6 +95,7 @@
   "LINK",
   "LTC",
   "MXNJPY",
+  "NASDAQ-100",
   "NEAR",
   "NEO",
   "NOKJPY",
@@ -113,7 +118,9 @@
   "TON",
   "TRUMP",
   "TRX",
+  "UK100",
   "UNIS",
+  "US500",
   "USDCAD",
   "USDCHF",
   "USDCNH",
@@ -130,7 +137,10 @@
   "VOL_80",
   "VOL_88",
   "WIF",
+  "XAGUSD",
+  "XAUAUD",
   "XAUT",
+  "XAUUSD",
   "XLM",
   "XNGUSD",
   "XRP",
@@ -252,7 +262,7 @@
   },
   "GER40": {
    "broker": "DE30",
-   "open": false
+   "open": true
   },
   "GOOGL": {
    "broker": "GOOGL",
@@ -272,7 +282,7 @@
   },
   "NAS100": {
    "broker": "NASDAQ-100",
-   "open": false
+   "open": true
   },
   "NVDA": {
    "broker": "NVDA",
@@ -308,15 +318,15 @@
   },
   "UK100": {
    "broker": "UK100",
-   "open": false
+   "open": true
   },
   "US30": {
    "broker": "DJ30",
-   "open": false
+   "open": true
   },
   "US500": {
    "broker": "US500",
-   "open": false
+   "open": true
   },
   "USDCAD": {
    "broker": "USDCAD",
@@ -340,11 +350,11 @@
   },
   "XAGUSD": {
    "broker": "XAGUSD",
-   "open": false
+   "open": true
   },
   "XAUUSD": {
    "broker": "XAUUSD",
-   "open": false
+   "open": true
   },
   "XBRUSD": {
    "broker": "XBRUSD",
@@ -360,6 +370,6 @@
   }
  },
  "total": 357,
- "updated": 1797807647,
+ "updated": 1797808247,
  "who": "803306d97c"
 }
