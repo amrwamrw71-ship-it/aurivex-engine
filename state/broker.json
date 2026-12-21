@@ -21,7 +21,7 @@
    "symbols": 11
   },
   "Metals": {
-   "open": 0,
+   "open": 3,
    "symbols": 3
   },
   "Stocks": {
@@ -33,7 +33,7 @@
    "symbols": 13
   }
  },
- "open_now": 108,
+ "open_now": 111,
  "open_symbols": [
   "AAVE",
   "ADA",
@@ -137,7 +137,10 @@
   "VOL_80",
   "VOL_88",
   "WIF",
+  "XAGUSD",
+  "XAUAUD",
   "XAUT",
+  "XAUUSD",
   "XLM",
   "XNGUSD",
   "XRP",
@@ -347,11 +350,11 @@
   },
   "XAGUSD": {
    "broker": "XAGUSD",
-   "open": false
+   "open": true
   },
   "XAUUSD": {
    "broker": "XAUUSD",
-   "open": false
+   "open": true
   },
   "XBRUSD": {
    "broker": "XBRUSD",
@@ -367,6 +370,6 @@
   }
  },
  "total": 357,
- "updated": 1797894163,
+ "updated": 1797894763,
  "who": "803306d97c"
 }
