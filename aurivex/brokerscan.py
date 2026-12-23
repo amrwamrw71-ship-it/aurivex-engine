@@ -87,6 +87,41 @@ def summarize(items: list[dict]) -> dict:
             "ours": ours, "open_symbols": sorted(s["symbol"] for s in items if s["open"])}
 
 
+COST_SYMBOLS = ("XAUUSD", "XAGUSD", "EURUSD", "GBPUSD", "USDJPY", "AUDUSD", "USDCAD", "USDCHF", "NZDUSD", "EURJPY", "GBPJPY",
+                "BTCUSD", "ETHUSD", "SOLUSD", "XRPUSD", "BNBUSD", "DOGEUSD", "US500", "NAS100", "US30", "GER40")
+COST_KEEP = 500
+
+
+def _num(r: dict, k: str) -> float:
+    try:
+        return float(r.get(k) or 0)
+    except (TypeError, ValueError):
+        return 0.0
+
+
+def costs(bridge, ours: dict, path: str | Path) -> dict:
+    """Measured trading costs at the broker: one SPEC (read-only) per core market that is open now. Keeps contract
+    details plus a rolling list of [time, spread as a fraction of price]. Public prices only, never account data."""
+    p = Path(path)
+    try:
+        d = json.loads(p.read_text(encoding="utf-8"))
+    except Exception:
+        d = {}
+    for sym in COST_SYMBOLS:
+        o = ours.get(sym) or {}
+        if not o.get("broker") or not o.get("open"):
+            continue
+        r = bridge.call("SPEC", o["broker"])
+        bid, ask = _num(r, "bid"), _num(r, "ask")
+        if r.get("ok") != "1" or bid <= 0 or ask < bid:
+            continue
+        e = d.setdefault(sym, {"samples": []})
+        e.update(broker=o["broker"], price=bid, **{k: _num(r, k) for k in ("contract", "tick_size", "tick_value", "step", "vmin", "vmax", "digits", "stops_level")})
+        e["samples"] = (e["samples"] + [[int(time.time()), round((ask - bid) / bid, 8)]])[-COST_KEEP:]
+    p.write_text(json.dumps(d, sort_keys=True), encoding="utf-8")
+    return d
+
+
 def offered_open(state_dir: str = "state", who: str | None = None) -> dict | None:
     """{aurivex_symbol: {'broker': name|None, 'open': bool}} from the last scan, or None if never scanned.
     who = one account's public tag (mt5file.who): its own scan state/broker-<who>.json; state/broker.json is the

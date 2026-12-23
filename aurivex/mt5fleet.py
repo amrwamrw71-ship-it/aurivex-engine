@@ -275,6 +275,10 @@ def scan(db_path: str, root: str, state_dir: str, force: bool = False) -> list[s
             with open(p, "w", encoding="utf-8") as fh:
                 fh.write(body)
             out.append(p)
+            try:
+                brokerscan.costs(b, s["ours"], os.path.join(state_dir, "broker-costs.json"))
+            except Exception:
+                print("cost sample failed")
     return out
 
 
