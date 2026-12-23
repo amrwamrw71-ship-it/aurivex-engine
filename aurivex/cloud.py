@@ -308,6 +308,12 @@ def run(cloud_dir: str) -> int:
     except Exception:
         log.warning("gold london paper failed", exc_info=True)
     try:
+        from . import scalper   # scalping subsystem: setups and their status in data/scalp_setups.json
+        for ev in scalper.run_once():
+            print("SCALP:", ev)
+    except Exception:
+        log.warning("scalper failed", exc_info=True)
+    try:
         from . import notify
         notify.wa_flush()   # WhatsApp messages refused earlier (rate limits) go out now
     except Exception:

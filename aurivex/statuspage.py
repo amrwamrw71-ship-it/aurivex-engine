@@ -121,6 +121,36 @@ def by_strategy(db) -> list[str]:
     return out + [""]
 
 
+def monitoring(db, now: float) -> list[str]:
+    """Last 24 h in counts: opportunities, rejections and why, executions, spread, slippage. No money (public page)."""
+    from collections import Counter
+    from . import brokerscan, forensics, scalper
+    since = now - 86400
+    pub = db.q("SELECT id, timeframe FROM signals WHERE published_at>=?", (since,))
+    rej = db.q("SELECT data FROM no_trade WHERE created_at>=?", (since,))
+    why = Counter(x for r in rej for x in forensics.reasons(forensics._j(r["data"])))
+    opened = db.q("SELECT p.symbol, p.direction, p.entry, p.stop, s.entry AS want, b.mode FROM account_positions p JOIN broker_accounts b ON b.id=p.account_id "
+                  "LEFT JOIN signals s ON s.id=p.signal_id WHERE p.opened_at>=?", (since,))
+    failed = db.q("SELECT message FROM exec_log WHERE ts>=? AND ok=0 AND kind IN ('order','skip')", (since,))
+    demo = sum(o["mode"] == "paper" for o in opened)
+    out = ["## 🔎 المراقبة (آخر 24 ساعة)", "",
+           f"- فرص فُحصت: {len(pub) + len(rej)} (بمعدل {(len(pub) + len(rej)) / 24:.1f} في الساعة) · نُشرت: {len(pub)} · رُفضت: {len(rej)}",
+           f"- إشارات سكالبينج منشورة: {sum(p['timeframe'] in forensics.SCALP for p in pub)}",
+           f"- صفقات فُتحت: تجريبية {demo} · حقيقية {len(opened) - demo} · لم تُنفذ أو تُخطيت: {len(failed)}"]
+    if why:
+        out.append("- أكثر أسباب الرفض: " + "، ".join(f"{k} ({n})" for k, n in why.most_common(4)))
+    slip = sorted((o["entry"] - o["want"]) * o["direction"] / abs(o["want"] - o["stop"]) for o in opened if o["want"] and o["stop"] and o["want"] != o["stop"])
+    if slip:
+        out.append(f"- فرق سعر التنفيذ عن سعر الإشارة (وسيط): {slip[len(slip) // 2]:+.2f}R")
+    sp = {k: sorted(x[1] for x in v["samples"]) for k, v in brokerscan.load_costs().items() if v.get("samples")}
+    if sp:
+        out.append("- السبريد المقاس عند الوسيط: " + "، ".join(f"{k} {v[len(v) // 2]:.3%}" for k, v in sorted(sp.items())[:14]))
+    s = scalper.summary()
+    out.append(f"- محرك السكالبينج: إعدادات مسموح لها بالتداول {s['trade_setups']}، تحت المراقبة {s['watch_setups']}، نتائج مراقبة {s['closed']} "
+               f"(ربح {s['wins']}، المجموع {s['sum_r']:+.2f}R)")
+    return out + [""]
+
+
 def render() -> str:
     from . import accounts, config, db
     db.init()
@@ -173,6 +203,10 @@ def render() -> str:
         lines += [f"- {_t(s['published_at'])} · {s['symbol']} {s['timeframe'] or ''} "
                   f"{'شراء' if s['direction'] == 1 else 'بيع'} · {s['status']}" for s in sig]
         lines.append("")
+    try:
+        lines += monitoring(db, now)
+    except Exception as e:
+        lines += [f"تعذر حساب المراقبة هذه المرة ({type(e).__name__}).", ""]
     lines += scorecard(db, now)
     try:
         from . import learning

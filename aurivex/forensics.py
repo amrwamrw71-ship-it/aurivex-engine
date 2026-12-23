@@ -143,6 +143,10 @@ def collect(hours: float) -> dict:
                                  "held_h": round(((p["closed_at"] or now) - p["opened_at"]) / 3600, 1),
                                  "broker_r": p["r"] and round(p["r"], 2), "signal_r": s.get("r_result") and round(s["r_result"], 2),
                                  "signal_status": s.get("status")})
+    from . import config
+    out["accounts"] = [{"mode": a["mode"], "broker": a["broker"], "status": a["status"], "auto": a["auto_on"], "real trading": config.live_trading() and a["mode"] == "live",
+                        "copy of the real account": bool(_j(a["info"]).get("mirror")), "positions": sum(p["account_id"] == a["id"] for p in pos),
+                        "open": sum(p["account_id"] == a["id"] and p["status"] == "OPEN" for p in pos)} for a in db.q("SELECT * FROM broker_accounts ORDER BY id")]
     why = collections.Counter()
     for r in db.q("SELECT message FROM exec_log WHERE ts>=? AND ok=0 AND kind IN ('order','skip')", (since,)):
         why["".join(c for c in (r["message"] or "")[:60] if not c.isdigit())] += 1
