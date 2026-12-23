@@ -1,0 +1,53 @@
+name: Market selection study
+# Gold vs gold+forex vs crypto, and the scalping search, with the broker's measured spreads. Research only, no orders.
+on:
+  push:
+    branches: [research/ts-strategy]
+    paths: [.github/workflows/market-study.yml, research/market_study.py]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  market:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        sym: [XAUUSD, EURUSD, GBPUSD, USDJPY, AUDUSD, USDCAD, GBPJPY, BTCUSD, ETHUSD, SOLUSD, XRPUSD, NAS100, US500]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q numpy pandas numba httpx
+      - uses: actions/cache/restore@v4
+        with:
+          path: research/cache
+          key: hd-${{ github.run_id }}
+          restore-keys: hd-
+      - run: rm -rf research/results/ms && python research/market_study.py ${{ matrix.sym }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ms-${{ matrix.sym }}
+          path: research/results/ms/*.json
+  report:
+    needs: market
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q numpy pandas numba httpx
+      - uses: actions/download-artifact@v4
+        with:
+          path: research/results/ms
+          merge-multiple: true
+      - run: python research/market_study.py report
+      - run: |
+          git config user.name "aurivex-research"
+          git config user.email "aurivex-research@users.noreply.github.com"
+          git add research/results/MARKET_STUDY.md research/results/market_study.json
+          git commit -qm "Market selection study results" && git pull -q --rebase -X theirs && git push -q
