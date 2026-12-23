@@ -5,12 +5,12 @@
    "wr": 35.6,
    "exp": -0.059,
    "pf": 0.91,
-   "t": -1.2,
+   "t": -1.19,
    "gross": -0.0,
    "per_day": 0.72,
-   "total_r": -44.9,
-   "max_dd_r": 62.1,
-   "sharpe": -0.58,
+   "total_r": -44.8,
+   "max_dd_r": 62.0,
+   "sharpe": -0.57,
    "months_up": "13/33",
    "loss_streak": 12,
    "mc_year_median_pct": -8.1,
@@ -18,55 +18,55 @@
    "mc_dd95_pct": 32.1
   },
   "new B gold+forex": {
-   "n": 1024,
-   "wr": 34.9,
-   "exp": -0.108,
+   "n": 1000,
+   "wr": 35.2,
+   "exp": -0.102,
    "pf": 0.85,
-   "t": -2.56,
-   "gross": -0.024,
-   "per_day": 0.98,
-   "total_r": -110.8,
-   "max_dd_r": 114.2,
-   "sharpe": -1.21,
-   "months_up": "12/35",
-   "loss_streak": 13,
-   "mc_year_median_pct": -19.3,
-   "mc_p_losing_year": 0.9,
-   "mc_dd95_pct": 45.7
+   "t": -2.38,
+   "gross": -0.019,
+   "per_day": 0.96,
+   "total_r": -101.6,
+   "max_dd_r": 103.8,
+   "sharpe": -1.11,
+   "months_up": "11/35",
+   "loss_streak": 16,
+   "mc_year_median_pct": -17.6,
+   "mc_p_losing_year": 0.89,
+   "mc_dd95_pct": 43.0
   },
   "new C crypto": {
-   "n": 452,
-   "wr": 33.2,
-   "exp": -0.214,
-   "pf": 0.72,
-   "t": -3.33,
-   "gross": -0.033,
-   "per_day": 0.42,
-   "total_r": -96.5,
-   "max_dd_r": 106.3,
-   "sharpe": -1.71,
-   "months_up": "3/32",
-   "loss_streak": 14,
-   "mc_year_median_pct": -17.9,
-   "mc_p_losing_year": 0.97,
-   "mc_dd95_pct": 36.8
+   "n": 8,
+   "wr": 25.0,
+   "exp": -0.215,
+   "pf": 0.68,
+   "t": -0.46,
+   "gross": -0.003,
+   "per_day": 0.01,
+   "total_r": -1.7,
+   "max_dd_r": 3.0,
+   "sharpe": -1.18,
+   "months_up": "1/2",
+   "loss_streak": 4,
+   "mc_year_median_pct": -6.5,
+   "mc_p_losing_year": 0.92,
+   "mc_dd95_pct": 15.0
   },
   "new (ref) US indices": {
-   "n": 907,
-   "wr": 39.3,
-   "exp": -0.08,
-   "pf": 0.87,
-   "t": -1.89,
-   "gross": -0.014,
-   "per_day": 0.87,
-   "total_r": -73.0,
-   "max_dd_r": 85.7,
-   "sharpe": -0.94,
-   "months_up": "10/35",
+   "n": 349,
+   "wr": 34.1,
+   "exp": -0.114,
+   "pf": 0.84,
+   "t": -1.53,
+   "gross": -0.006,
+   "per_day": 0.33,
+   "total_r": -39.7,
+   "max_dd_r": 42.8,
+   "sharpe": -1.15,
+   "months_up": "4/15",
    "loss_streak": 13,
-   "mc_year_median_pct": -13.1,
-   "mc_p_losing_year": 0.86,
-   "mc_dd95_pct": 33.5
+   "mc_year_median_pct": -15.9,
+   "mc_p_losing_year": 0.93,
+   "mc_dd95_pct": 34.9
   },
   "old A gold": {
    "n": 507,
@@ -76,97 +76,70 @@
    "t": 0.69,
    "gross": 0.097,
    "per_day": 0.48,
-   "total_r": 26.4,
-   "max_dd_r": 31.9,
+   "total_r": 26.5,
+   "max_dd_r": 31.8,
    "sharpe": 0.4,
    "months_up": "12/26",
    "loss_streak": 12,
-   "mc_year_median_pct": 5.9,
+   "mc_year_median_pct": 6.0,
    "mc_p_losing_year": 0.32,
    "mc_dd95_pct": 22.1
   },
   "old B gold+forex": {
-   "n": 2108,
-   "wr": 32.7,
-   "exp": -0.062,
-   "pf": 0.91,
-   "t": -1.81,
-   "gross": 0.015,
-   "per_day": 2.01,
-   "total_r": -130.4,
-   "max_dd_r": 151.5,
-   "sharpe": -0.85,
+   "n": 2121,
+   "wr": 32.6,
+   "exp": -0.065,
+   "pf": 0.9,
+   "t": -1.91,
+   "gross": 0.013,
+   "per_day": 2.03,
+   "total_r": -137.7,
+   "max_dd_r": 158.0,
+   "sharpe": -0.89,
    "months_up": "14/35",
    "loss_streak": 15,
-   "mc_year_median_pct": -22.6,
-   "mc_p_losing_year": 0.83,
-   "mc_dd95_pct": 64.8
+   "mc_year_median_pct": -24.0,
+   "mc_p_losing_year": 0.85,
+   "mc_dd95_pct": 66.1
   },
   "old C crypto": {
-   "n": 629,
-   "wr": 30.2,
-   "exp": -0.137,
-   "pf": 0.82,
-   "t": -2.12,
-   "gross": 0.002,
-   "per_day": 0.59,
-   "total_r": -85.9,
-   "max_dd_r": 92.5,
-   "sharpe": -1.19,
-   "months_up": "6/30",
-   "loss_streak": 13,
-   "mc_year_median_pct": -17.2,
-   "mc_p_losing_year": 0.91,
-   "mc_dd95_pct": 40.1
+   "n": 100,
+   "wr": 29.0,
+   "exp": -0.203,
+   "pf": 0.72,
+   "t": -1.42,
+   "gross": -0.008,
+   "per_day": 0.09,
+   "total_r": -20.3,
+   "max_dd_r": 28.9,
+   "sharpe": -1.59,
+   "months_up": "3/9",
+   "loss_streak": 9,
+   "mc_year_median_pct": -14.2,
+   "mc_p_losing_year": 0.96,
+   "mc_dd95_pct": 28.0
   },
   "old (ref) US indices": {
-   "n": 1021,
-   "wr": 31.1,
-   "exp": 0.022,
-   "pf": 1.03,
-   "t": 0.42,
-   "gross": 0.068,
-   "per_day": 0.98,
-   "total_r": 22.3,
-   "max_dd_r": 40.3,
-   "sharpe": 0.21,
-   "months_up": "17/35",
-   "loss_streak": 16,
-   "mc_year_median_pct": 4.0,
-   "mc_p_losing_year": 0.41,
-   "mc_dd95_pct": 29.5
+   "n": 750,
+   "wr": 32.7,
+   "exp": 0.016,
+   "pf": 1.02,
+   "t": 0.28,
+   "gross": 0.071,
+   "per_day": 0.72,
+   "total_r": 12.2,
+   "max_dd_r": 34.7,
+   "sharpe": 0.14,
+   "months_up": "15/33",
+   "loss_streak": 12,
+   "mc_year_median_pct": 2.3,
+   "mc_p_losing_year": 0.43,
+   "mc_dd95_pct": 25.6
   }
  },
  "tested": 9880,
  "picked": [],
  "closest": [
-  {
-   "set": "old",
-   "key": [
-    15,
-    "trend_pullback",
-    4.0,
-    1.0
-   ],
-   "dev": {
-    "n": 737,
-    "wr": 32.7,
-    "exp": 0.079,
-    "pf": 1.12,
-    "t": 1.2,
-    "gross": 0.124
-   },
-   "hold": {
-    "n": 402,
-    "wr": 32.8,
-    "exp": 0.122,
-    "pf": 1.18,
-    "t": 1.35,
-    "gross": 0.163
-   },
-   "refused": 39,
-   "sym": "NAS100"
-  },
   {
    "set": "old",
    "key": [
@@ -178,7 +151,7 @@
    "dev": {
     "n": 442,
     "wr": 40.5,
-    "exp": 0.07,
+    "exp": 0.071,
     "pf": 1.13,
     "t": 1.03,
     "gross": 0.107
@@ -200,52 +173,25 @@
     15,
     "trend_pullback",
     4.0,
-    1.5
-   ],
-   "dev": {
-    "n": 713,
-    "wr": 33.4,
-    "exp": 0.068,
-    "pf": 1.1,
-    "t": 1.03,
-    "gross": 0.108
-   },
-   "hold": {
-    "n": 395,
-    "wr": 32.7,
-    "exp": 0.105,
-    "pf": 1.16,
-    "t": 1.16,
-    "gross": 0.142
-   },
-   "refused": 37,
-   "sym": "NAS100"
-  },
-  {
-   "set": "old",
-   "key": [
-    15,
-    "trend_pullback",
-    3.5,
     1.0
    ],
    "dev": {
-    "n": 746,
-    "wr": 33.4,
+    "n": 734,
+    "wr": 32.4,
     "exp": 0.061,
     "pf": 1.09,
-    "t": 0.98,
-    "gross": 0.105
+    "t": 0.92,
+    "gross": 0.128
    },
    "hold": {
-    "n": 406,
-    "wr": 34.2,
-    "exp": 0.119,
-    "pf": 1.18,
-    "t": 1.39,
-    "gross": 0.16
+    "n": 399,
+    "wr": 32.8,
+    "exp": 0.11,
+    "pf": 1.16,
+    "t": 1.21,
+    "gross": 0.172
    },
-   "refused": 39,
+   "refused": 80,
    "sym": "NAS100"
   },
   {
@@ -306,81 +252,27 @@
    "set": "old",
    "key": [
     15,
-    "ttm_squeeze",
-    4.0,
-    1.0
-   ],
-   "dev": {
-    "n": 395,
-    "wr": 27.3,
-    "exp": 0.114,
-    "pf": 1.15,
-    "t": 1.13,
-    "gross": 0.174
-   },
-   "hold": {
-    "n": 204,
-    "wr": 26.5,
-    "exp": 0.053,
-    "pf": 1.07,
-    "t": 0.38,
-    "gross": 0.102
-   },
-   "refused": 3,
-   "sym": "NAS100"
-  },
-  {
-   "set": "old",
-   "key": [
-    15,
     "trend_pullback",
-    3.5,
+    4.0,
     1.5
    ],
    "dev": {
-    "n": 721,
-    "wr": 34.1,
-    "exp": 0.052,
-    "pf": 1.08,
-    "t": 0.84,
-    "gross": 0.092
-   },
-   "hold": {
-    "n": 400,
-    "wr": 34.2,
-    "exp": 0.116,
-    "pf": 1.18,
-    "t": 1.35,
-    "gross": 0.153
-   },
-   "refused": 37,
-   "sym": "NAS100"
-  },
-  {
-   "set": "old",
-   "key": [
-    15,
-    "trend_pullback",
-    3.0,
-    1.0
-   ],
-   "dev": {
-    "n": 756,
-    "wr": 34.8,
-    "exp": 0.049,
+    "n": 712,
+    "wr": 33.0,
+    "exp": 0.048,
     "pf": 1.07,
-    "t": 0.84,
-    "gross": 0.093
+    "t": 0.73,
+    "gross": 0.109
    },
    "hold": {
-    "n": 418,
-    "wr": 35.6,
-    "exp": 0.1,
-    "pf": 1.16,
-    "t": 1.27,
-    "gross": 0.141
+    "n": 395,
+    "wr": 32.4,
+    "exp": 0.084,
+    "pf": 1.12,
+    "t": 0.93,
+    "gross": 0.142
    },
-   "refused": 39,
+   "refused": 42,
    "sym": "NAS100"
   },
   {
@@ -468,33 +360,6 @@
    "set": "old",
    "key": [
     15,
-    "squeeze_breakout",
-    3.5,
-    1.5
-   ],
-   "dev": {
-    "n": 560,
-    "wr": 25.0,
-    "exp": 0.047,
-    "pf": 1.06,
-    "t": 0.58,
-    "gross": 0.101
-   },
-   "hold": {
-    "n": 331,
-    "wr": 27.2,
-    "exp": 0.046,
-    "pf": 1.06,
-    "t": 0.45,
-    "gross": 0.091
-   },
-   "refused": 8,
-   "sym": "NAS100"
-  },
-  {
-   "set": "old",
-   "key": [
-    15,
     "donchian_trend",
     4.0,
     1.0
@@ -519,60 +384,6 @@
    "sym": "XAUUSD"
   },
   {
-   "set": "old",
-   "key": [
-    15,
-    "squeeze_breakout",
-    3.5,
-    1.0
-   ],
-   "dev": {
-    "n": 578,
-    "wr": 24.9,
-    "exp": 0.045,
-    "pf": 1.06,
-    "t": 0.56,
-    "gross": 0.109
-   },
-   "hold": {
-    "n": 344,
-    "wr": 27.0,
-    "exp": 0.074,
-    "pf": 1.1,
-    "t": 0.73,
-    "gross": 0.127
-   },
-   "refused": 8,
-   "sym": "NAS100"
-  },
-  {
-   "set": "old",
-   "key": [
-    15,
-    "ttm_squeeze",
-    3.5,
-    1.0
-   ],
-   "dev": {
-    "n": 396,
-    "wr": 28.8,
-    "exp": 0.088,
-    "pf": 1.12,
-    "t": 0.94,
-    "gross": 0.148
-   },
-   "hold": {
-    "n": 205,
-    "wr": 28.3,
-    "exp": 0.045,
-    "pf": 1.06,
-    "t": 0.35,
-    "gross": 0.094
-   },
-   "refused": 3,
-   "sym": "NAS100"
-  },
-  {
    "set": "new",
    "key": [
     15,
@@ -587,7 +398,7 @@
     "wr": 38.2,
     "exp": 0.047,
     "pf": 1.07,
-    "t": 1.07,
+    "t": 1.08,
     "gross": 0.12
    },
    "hold": {
@@ -632,6 +443,33 @@
    "set": "old",
    "key": [
     15,
+    "trend_pullback",
+    3.5,
+    1.0
+   ],
+   "dev": {
+    "n": 743,
+    "wr": 33.1,
+    "exp": 0.042,
+    "pf": 1.06,
+    "t": 0.67,
+    "gross": 0.11
+   },
+   "hold": {
+    "n": 403,
+    "wr": 34.2,
+    "exp": 0.107,
+    "pf": 1.16,
+    "t": 1.24,
+    "gross": 0.168
+   },
+   "refused": 80,
+   "sym": "NAS100"
+  },
+  {
+   "set": "old",
+   "key": [
+    15,
     "supertrend_flip",
     3.5,
     1.0
@@ -654,33 +492,6 @@
    },
    "refused": 2,
    "sym": "XAUUSD"
-  },
-  {
-   "set": "old",
-   "key": [
-    15,
-    "squeeze_breakout",
-    4.0,
-    1.0
-   ],
-   "dev": {
-    "n": 572,
-    "wr": 22.6,
-    "exp": 0.041,
-    "pf": 1.05,
-    "t": 0.47,
-    "gross": 0.104
-   },
-   "hold": {
-    "n": 335,
-    "wr": 25.1,
-    "exp": 0.068,
-    "pf": 1.09,
-    "t": 0.62,
-    "gross": 0.121
-   },
-   "refused": 8,
-   "sym": "NAS100"
   },
   {
    "set": "old",
@@ -722,7 +533,7 @@
     "wr": 33.7,
     "exp": 0.04,
     "pf": 1.06,
-    "t": 0.6,
+    "t": 0.61,
     "gross": 0.099
    },
    "hold": {
@@ -767,27 +578,54 @@
    "set": "old",
    "key": [
     15,
-    "squeeze_breakout",
-    3.0,
+    "trend_pullback",
+    3.5,
     1.5
    ],
    "dev": {
-    "n": 567,
-    "wr": 28.2,
-    "exp": 0.062,
-    "pf": 1.08,
-    "t": 0.83,
-    "gross": 0.117
+    "n": 720,
+    "wr": 33.8,
+    "exp": 0.032,
+    "pf": 1.05,
+    "t": 0.52,
+    "gross": 0.093
    },
    "hold": {
-    "n": 339,
-    "wr": 28.9,
+    "n": 400,
+    "wr": 34.0,
+    "exp": 0.095,
+    "pf": 1.14,
+    "t": 1.11,
+    "gross": 0.153
+   },
+   "refused": 42,
+   "sym": "NAS100"
+  },
+  {
+   "set": "old",
+   "key": [
+    15,
+    "ttm_squeeze",
+    4.0,
+    1.0
+   ],
+   "dev": {
+    "n": 395,
+    "wr": 27.3,
+    "exp": 0.081,
+    "pf": 1.1,
+    "t": 0.8,
+    "gross": 0.174
+   },
+   "hold": {
+    "n": 203,
+    "wr": 26.6,
     "exp": 0.032,
     "pf": 1.04,
-    "t": 0.34,
-    "gross": 0.077
+    "t": 0.23,
+    "gross": 0.108
    },
-   "refused": 8,
+   "refused": 6,
    "sym": "NAS100"
   },
   {
@@ -816,6 +654,33 @@
    },
    "refused": 2,
    "sym": "XAUUSD"
+  },
+  {
+   "set": "old",
+   "key": [
+    15,
+    "trend_pullback",
+    3.0,
+    1.0
+   ],
+   "dev": {
+    "n": 753,
+    "wr": 34.5,
+    "exp": 0.03,
+    "pf": 1.05,
+    "t": 0.52,
+    "gross": 0.097
+   },
+   "hold": {
+    "n": 415,
+    "wr": 35.7,
+    "exp": 0.087,
+    "pf": 1.13,
+    "t": 1.1,
+    "gross": 0.15
+   },
+   "refused": 80,
+   "sym": "NAS100"
   },
   {
    "set": "old",
@@ -899,6 +764,33 @@
    "sym": "XAUUSD"
   },
   {
+   "set": "old",
+   "key": [
+    15,
+    "ttm_squeeze",
+    3.5,
+    1.0
+   ],
+   "dev": {
+    "n": 396,
+    "wr": 28.8,
+    "exp": 0.055,
+    "pf": 1.07,
+    "t": 0.59,
+    "gross": 0.148
+   },
+   "hold": {
+    "n": 204,
+    "wr": 28.4,
+    "exp": 0.023,
+    "pf": 1.03,
+    "t": 0.18,
+    "gross": 0.1
+   },
+   "refused": 6,
+   "sym": "NAS100"
+  },
+  {
    "set": "new",
    "key": [
     15,
@@ -913,7 +805,7 @@
     "wr": 38.5,
     "exp": 0.049,
     "pf": 1.08,
-    "t": 0.97,
+    "t": 0.98,
     "gross": 0.119
    },
    "hold": {
@@ -931,217 +823,28 @@
    "set": "old",
    "key": [
     15,
-    "vwap_reclaim",
-    4.0,
+    "squeeze_breakout",
+    3.5,
     1.5
    ],
    "dev": {
-    "n": 841,
-    "wr": 32.6,
-    "exp": 0.041,
-    "pf": 1.06,
-    "t": 0.67,
-    "gross": 0.167
+    "n": 559,
+    "wr": 25.0,
+    "exp": 0.019,
+    "pf": 1.02,
+    "t": 0.23,
+    "gross": 0.103
    },
    "hold": {
-    "n": 417,
-    "wr": 34.3,
-    "exp": 0.022,
-    "pf": 1.03,
-    "t": 0.26,
-    "gross": 0.17
-   },
-   "refused": 703,
-   "sym": "SOLUSD"
-  },
-  {
-   "set": "old",
-   "key": [
-    15,
-    "donchian_trend",
-    4.0,
-    1.5
-   ],
-   "dev": {
-    "n": 606,
-    "wr": 35.5,
+    "n": 331,
+    "wr": 27.2,
     "exp": 0.021,
     "pf": 1.03,
-    "t": 0.33,
-    "gross": 0.108
+    "t": 0.2,
+    "gross": 0.091
    },
-   "hold": {
-    "n": 354,
-    "wr": 35.0,
-    "exp": 0.046,
-    "pf": 1.07,
-    "t": 0.54,
-    "gross": 0.144
-   },
-   "refused": 54,
-   "sym": "BTCUSD"
-  },
-  {
-   "set": "old",
-   "key": [
-    15,
-    "vwap_reclaim",
-    3.5,
-    1.0
-   ],
-   "dev": {
-    "n": 849,
-    "wr": 32.3,
-    "exp": 0.033,
-    "pf": 1.05,
-    "t": 0.55,
-    "gross": 0.162
-   },
-   "hold": {
-    "n": 416,
-    "wr": 33.9,
-    "exp": 0.019,
-    "pf": 1.03,
-    "t": 0.22,
-    "gross": 0.17
-   },
-   "refused": 818,
-   "sym": "SOLUSD"
-  },
-  {
-   "set": "old",
-   "key": [
-    5,
-    "supertrend_flip",
-    3.5,
-    1.0
-   ],
-   "dev": {
-    "n": 479,
-    "wr": 42.4,
-    "exp": 0.018,
-    "pf": 1.04,
-    "t": 0.31,
-    "gross": 0.058
-   },
-   "hold": {
-    "n": 257,
-    "wr": 42.0,
-    "exp": 0.02,
-    "pf": 1.04,
-    "t": 0.25,
-    "gross": 0.057
-   },
-   "refused": 3,
+   "refused": 9,
    "sym": "NAS100"
-  },
-  {
-   "set": "old",
-   "key": [
-    15,
-    "trend_pullback",
-    3.0,
-    1.5
-   ],
-   "dev": {
-    "n": 730,
-    "wr": 34.8,
-    "exp": 0.018,
-    "pf": 1.03,
-    "t": 0.31,
-    "gross": 0.057
-   },
-   "hold": {
-    "n": 403,
-    "wr": 35.7,
-    "exp": 0.095,
-    "pf": 1.15,
-    "t": 1.2,
-    "gross": 0.133
-   },
-   "refused": 37,
-   "sym": "NAS100"
-  },
-  {
-   "set": "old",
-   "key": [
-    15,
-    "fvg_retest",
-    3.0,
-    1.0
-   ],
-   "dev": {
-    "n": 1277,
-    "wr": 31.6,
-    "exp": 0.017,
-    "pf": 1.02,
-    "t": 0.36,
-    "gross": 0.08
-   },
-   "hold": {
-    "n": 761,
-    "wr": 31.3,
-    "exp": 0.018,
-    "pf": 1.03,
-    "t": 0.31,
-    "gross": 0.078
-   },
-   "refused": 110,
-   "sym": "NAS100"
-  },
-  {
-   "set": "old",
-   "key": [
-    5,
-    "donchian_trend",
-    3.5,
-    1.0
-   ],
-   "dev": {
-    "n": 1491,
-    "wr": 35.2,
-    "exp": 0.016,
-    "pf": 1.03,
-    "t": 0.4,
-    "gross": 0.073
-   },
-   "hold": {
-    "n": 858,
-    "wr": 37.6,
-    "exp": 0.053,
-    "pf": 1.09,
-    "t": 1.02,
-    "gross": 0.107
-   },
-   "refused": 29,
-   "sym": "NAS100"
-  },
-  {
-   "set": "old",
-   "key": [
-    15,
-    "vwap_reclaim",
-    3.5,
-    1.5
-   ],
-   "dev": {
-    "n": 843,
-    "wr": 33.0,
-    "exp": 0.03,
-    "pf": 1.04,
-    "t": 0.52,
-    "gross": 0.156
-   },
-   "hold": {
-    "n": 417,
-    "wr": 34.5,
-    "exp": 0.015,
-    "pf": 1.02,
-    "t": 0.18,
-    "gross": 0.162
-   },
-   "refused": 703,
-   "sym": "SOLUSD"
   },
   {
    "set": "old",
@@ -1169,35 +872,6 @@
    },
    "refused": 77,
    "sym": "USDJPY"
-  },
-  {
-   "set": "new",
-   "key": [
-    15,
-    "three",
-    "any",
-    "liquid",
-    3.0,
-    1.5
-   ],
-   "dev": {
-    "n": 1533,
-    "wr": 37.2,
-    "exp": 0.025,
-    "pf": 1.04,
-    "t": 0.68,
-    "gross": 0.077
-   },
-   "hold": {
-    "n": 863,
-    "wr": 36.6,
-    "exp": 0.014,
-    "pf": 1.02,
-    "t": 0.29,
-    "gross": 0.062
-   },
-   "refused": 46,
-   "sym": "NAS100"
   },
   {
    "set": "old",
@@ -1257,62 +931,6 @@
    "set": "old",
    "key": [
     15,
-    "donchian_trend",
-    3.5,
-    1.5
-   ],
-   "dev": {
-    "n": 614,
-    "wr": 35.8,
-    "exp": 0.011,
-    "pf": 1.02,
-    "t": 0.18,
-    "gross": 0.098
-   },
-   "hold": {
-    "n": 363,
-    "wr": 34.7,
-    "exp": 0.024,
-    "pf": 1.04,
-    "t": 0.3,
-    "gross": 0.122
-   },
-   "refused": 54,
-   "sym": "BTCUSD"
-  },
-  {
-   "set": "new",
-   "key": [
-    15,
-    "three",
-    "any",
-    "all",
-    3.0,
-    1.5
-   ],
-   "dev": {
-    "n": 1864,
-    "wr": 37.4,
-    "exp": 0.011,
-    "pf": 1.02,
-    "t": 0.33,
-    "gross": 0.058
-   },
-   "hold": {
-    "n": 1138,
-    "wr": 37.2,
-    "exp": 0.012,
-    "pf": 1.02,
-    "t": 0.3,
-    "gross": 0.057
-   },
-   "refused": 146,
-   "sym": "NAS100"
-  },
-  {
-   "set": "old",
-   "key": [
-    15,
     "rsi2_pullback",
     3.5,
     1.5
@@ -1330,38 +948,11 @@
     "wr": 40.3,
     "exp": 0.032,
     "pf": 1.06,
-    "t": 0.6,
+    "t": 0.61,
     "gross": 0.056
    },
    "refused": 116,
    "sym": "XAUUSD"
-  },
-  {
-   "set": "old",
-   "key": [
-    15,
-    "ttm_squeeze",
-    3.0,
-    1.0
-   ],
-   "dev": {
-    "n": 399,
-    "wr": 29.3,
-    "exp": 0.01,
-    "pf": 1.01,
-    "t": 0.12,
-    "gross": 0.07
-   },
-   "hold": {
-    "n": 207,
-    "wr": 31.4,
-    "exp": 0.085,
-    "pf": 1.12,
-    "t": 0.71,
-    "gross": 0.135
-   },
-   "refused": 3,
-   "sym": "NAS100"
   },
   {
    "set": "old",
@@ -1374,8 +965,8 @@
    "dev": {
     "n": 564,
     "wr": 35.1,
-    "exp": 0.009,
-    "pf": 1.01,
+    "exp": 0.01,
+    "pf": 1.02,
     "t": 0.15,
     "gross": 0.068
    },
@@ -1391,171 +982,57 @@
    "sym": "XAUUSD"
   },
   {
-   "set": "new",
-   "key": [
-    1,
-    "burst",
-    "matched",
-    "all",
-    3.0,
-    1.5
-   ],
-   "dev": {
-    "n": 252,
-    "wr": 40.5,
-    "exp": 0.008,
-    "pf": 1.01,
-    "t": 0.08,
-    "gross": 0.195
-   },
-   "hold": {
-    "n": 54,
-    "wr": 46.3,
-    "exp": 0.118,
-    "pf": 1.19,
-    "t": 0.61,
-    "gross": 0.299
-   },
-   "refused": 15860,
-   "sym": "GBPJPY"
-  },
-  {
-   "set": "new",
+   "set": "old",
    "key": [
     15,
-    "burst",
-    "any",
-    "all",
-    2.0,
-    1.0
+    "squeeze_breakout",
+    3.0,
+    1.5
    ],
    "dev": {
-    "n": 1462,
-    "wr": 36.3,
-    "exp": 0.007,
-    "pf": 1.01,
-    "t": 0.18,
-    "gross": 0.077
+    "n": 566,
+    "wr": 28.3,
+    "exp": 0.034,
+    "pf": 1.04,
+    "t": 0.45,
+    "gross": 0.119
    },
    "hold": {
-    "n": 710,
-    "wr": 35.9,
-    "exp": 0.009,
+    "n": 339,
+    "wr": 28.9,
+    "exp": 0.006,
     "pf": 1.01,
-    "t": 0.16,
-    "gross": 0.073
+    "t": 0.07,
+    "gross": 0.077
    },
-   "refused": 34,
+   "refused": 9,
    "sym": "NAS100"
   },
   {
    "set": "old",
    "key": [
-    5,
-    "donchian_trend",
-    3.0,
-    1.5
+    15,
+    "squeeze_breakout",
+    3.5,
+    1.0
    ],
    "dev": {
-    "n": 1437,
-    "wr": 38.3,
-    "exp": 0.007,
-    "pf": 1.01,
-    "t": 0.2,
-    "gross": 0.055
-   },
-   "hold": {
-    "n": 832,
-    "wr": 40.0,
-    "exp": 0.048,
-    "pf": 1.09,
-    "t": 1.01,
-    "gross": 0.093
-   },
-   "refused": 27,
-   "sym": "NAS100"
-  },
-  {
-   "set": "new",
-   "key": [
-    1,
-    "burst",
-    "any",
-    "all",
-    3.0,
-    1.5
-   ],
-   "dev": {
-    "n": 339,
-    "wr": 40.4,
+    "n": 576,
+    "wr": 24.8,
     "exp": 0.006,
     "pf": 1.01,
     "t": 0.08,
-    "gross": 0.199
+    "gross": 0.105
    },
    "hold": {
-    "n": 56,
-    "wr": 46.4,
-    "exp": 0.124,
-    "pf": 1.2,
-    "t": 0.65,
-    "gross": 0.306
+    "n": 344,
+    "wr": 27.0,
+    "exp": 0.045,
+    "pf": 1.06,
+    "t": 0.44,
+    "gross": 0.127
    },
-   "refused": 29649,
-   "sym": "GBPJPY"
-  },
-  {
-   "set": "old",
-   "key": [
-    5,
-    "supertrend_flip",
-    4.0,
-    1.0
-   ],
-   "dev": {
-    "n": 479,
-    "wr": 42.4,
-    "exp": 0.013,
-    "pf": 1.03,
-    "t": 0.22,
-    "gross": 0.053
-   },
-   "hold": {
-    "n": 257,
-    "wr": 41.2,
-    "exp": 0.006,
-    "pf": 1.01,
-    "t": 0.07,
-    "gross": 0.042
-   },
-   "refused": 3,
-   "sym": "NAS100"
-  },
-  {
-   "set": "old",
-   "key": [
-    5,
-    "supertrend_flip",
-    4.0,
-    1.5
-   ],
-   "dev": {
-    "n": 476,
-    "wr": 42.6,
-    "exp": 0.009,
-    "pf": 1.02,
-    "t": 0.15,
-    "gross": 0.047
-   },
-   "hold": {
-    "n": 257,
-    "wr": 41.6,
-    "exp": 0.006,
-    "pf": 1.01,
-    "t": 0.07,
-    "gross": 0.041
-   },
-   "refused": 3,
+   "refused": 14,
    "sym": "NAS100"
   },
   {
@@ -1571,7 +1048,7 @@
     "wr": 36.7,
     "exp": 0.005,
     "pf": 1.01,
-    "t": 0.11,
+    "t": 0.12,
     "gross": 0.05
    },
    "hold": {
@@ -1584,33 +1061,6 @@
    },
    "refused": 116,
    "sym": "XAUUSD"
-  },
-  {
-   "set": "old",
-   "key": [
-    5,
-    "squeeze_breakout",
-    3.0,
-    1.5
-   ],
-   "dev": {
-    "n": 1375,
-    "wr": 31.2,
-    "exp": 0.013,
-    "pf": 1.02,
-    "t": 0.29,
-    "gross": 0.126
-   },
-   "hold": {
-    "n": 918,
-    "wr": 31.8,
-    "exp": 0.004,
-    "pf": 1.01,
-    "t": 0.08,
-    "gross": 0.099
-   },
-   "refused": 152,
-   "sym": "NAS100"
   },
   {
    "set": "new",
@@ -1669,62 +1119,6 @@
    "sym": "XAUUSD"
   },
   {
-   "set": "new",
-   "key": [
-    15,
-    "three",
-    "matched",
-    "liquid",
-    3.0,
-    1.5
-   ],
-   "dev": {
-    "n": 972,
-    "wr": 37.2,
-    "exp": 0.023,
-    "pf": 1.04,
-    "t": 0.52,
-    "gross": 0.072
-   },
-   "hold": {
-    "n": 581,
-    "wr": 36.1,
-    "exp": 0.002,
-    "pf": 1.0,
-    "t": 0.03,
-    "gross": 0.048
-   },
-   "refused": 31,
-   "sym": "NAS100"
-  },
-  {
-   "set": "old",
-   "key": [
-    5,
-    "donchian_trend",
-    3.0,
-    1.0
-   ],
-   "dev": {
-    "n": 1529,
-    "wr": 35.5,
-    "exp": 0.002,
-    "pf": 1.0,
-    "t": 0.04,
-    "gross": 0.058
-   },
-   "hold": {
-    "n": 883,
-    "wr": 38.2,
-    "exp": 0.043,
-    "pf": 1.07,
-    "t": 0.88,
-    "gross": 0.096
-   },
-   "refused": 29,
-   "sym": "NAS100"
-  },
-  {
    "set": "old",
    "key": [
     15,
@@ -1755,28 +1149,28 @@
    "set": "old",
    "key": [
     15,
-    "trend_pullback",
-    3.0,
-    1.5
+    "squeeze_breakout",
+    4.0,
+    1.0
    ],
    "dev": {
-    "n": 1114,
-    "wr": 34.4,
+    "n": 570,
+    "wr": 22.5,
     "exp": 0.001,
     "pf": 1.0,
-    "t": 0.02,
-    "gross": 0.131
+    "t": 0.01,
+    "gross": 0.099
    },
    "hold": {
-    "n": 516,
-    "wr": 35.3,
-    "exp": 0.025,
-    "pf": 1.04,
+    "n": 335,
+    "wr": 25.1,
+    "exp": 0.038,
+    "pf": 1.05,
     "t": 0.35,
-    "gross": 0.175
+    "gross": 0.121
    },
-   "refused": 716,
-   "sym": "SOLUSD"
+   "refused": 14,
+   "sym": "NAS100"
   },
   {
    "set": "old",
@@ -1791,7 +1185,7 @@
     "wr": 25.6,
     "exp": 0.001,
     "pf": 1.0,
-    "t": 0.01,
+    "t": 0.02,
     "gross": 0.077
    },
    "hold": {
