@@ -1,1 +1,50 @@
-{"updated": null, "source": "research/market_study.py", "setups": []}
+{
+ "updated": "2026-12-23",
+ "source": "research/market_study.py on branch research/ts-strategy: 9,880 configs, none passed. These were closest, so they are watched without orders.",
+ "setups": [
+  {
+   "sym": "XAUUSD",
+   "tf": 15,
+   "rule": "donchian_trend",
+   "tp": 3.5,
+   "sl": 1.5,
+   "status": "watch"
+  },
+  {
+   "sym": "XAUUSD",
+   "tf": 15,
+   "rule": "trend_pullback",
+   "tp": 3.0,
+   "sl": 1.5,
+   "status": "watch"
+  },
+  {
+   "sym": "NAS100",
+   "tf": 15,
+   "rule": "trend_pullback",
+   "tp": 4.0,
+   "sl": 1.0,
+   "status": "watch"
+  },
+  {
+   "sym": "XAUUSD",
+   "tf": 15,
+   "rule": "burst",
+   "regime": "any",
+   "hours": "all",
+   "tp": 3.0,
+   "sl": 1.5,
+   "status": "watch"
+  },
+  {
+   "sym": "NAS100",
+   "tf": 15,
+   "rule": "three",
+   "regime": "any",
+   "hours": "liquid",
+   "tp": 3.0,
+   "sl": 1.5,
+   "status": "watch"
+  }
+ ]
+}

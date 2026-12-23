@@ -22,7 +22,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from . import clock, db, notify
+from . import brokerscan, clock, db, notify
 from .config import INSTRUMENT_MAP
 
 log = logging.getLogger("aurivex.edgelive")
@@ -238,7 +238,7 @@ def follow(tr: dict, h1: pd.DataFrame, now: pd.Timestamp) -> str | None:
     why, px = res
     inst = INSTRUMENT_MAP[tr["symbol"]]
     risk = abs(tr["entry"] - tr["stop"]) or 1
-    tr["r"] = round((px - tr["entry"]) * dr / risk - inst.spread / risk, 2)
+    tr["r"] = round((px - tr["entry"]) * dr / risk - brokerscan.real_spread(inst) / risk, 2)
     tr["exit"], tr["why"], tr["closed_t"] = px, why, now.isoformat()
     if tr["mode"] == "real" and tr.get("signal_id"):
         close_real(tr, px, why)

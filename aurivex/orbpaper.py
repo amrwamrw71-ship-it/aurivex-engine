@@ -15,7 +15,7 @@ import logging
 
 import pandas as pd
 
-from . import clock, db, notify
+from . import brokerscan, clock, db, notify
 from .config import INSTRUMENT_MAP
 
 log = logging.getLogger("aurivex.orbpaper")
@@ -103,7 +103,7 @@ def run_once() -> list[str]:
         m1 = yp.fetch_symbol(inst.provider_symbol, "1m")
         for p in s["trades"]:
             if p["status"] == "open":
-                line = follow(p, m1, inst.spread)
+                line = follow(p, m1, brokerscan.real_spread(inst))
                 if line:
                     ev.append(line)
         day_id = str(nyh.normalize().date())

@@ -106,6 +106,15 @@ def load_costs(folder: str | None = None) -> dict:
         return {}
 
 
+def real_spread(inst) -> float:
+    """Spread in price units for tests, votes and results: the configured one, or the one measured at the owner's broker
+    when that is wider. On 2026-12-23 crypto was 3 to 5 times wider than configured (BTC 60 against 12), so strategies
+    had passed the lab on costs this broker does not offer."""
+    e = load_costs().get(inst.symbol) or {}
+    x = sorted(v[1] for v in e.get("samples") or [])
+    return max(inst.spread, x[len(x) // 2] * float(e.get("price") or 0)) if x else inst.spread
+
+
 def _num(r: dict, k: str) -> float:
     try:
         return float(r.get(k) or 0)

@@ -16,7 +16,7 @@ import traceback
 
 import pandas as pd
 
-from . import agents, calendar, learning, clock, config, context, db, ledger, notify, settings
+from . import agents, brokerscan, calendar, clock, config, context, db, learning, ledger, notify, settings
 from .config import HIGHER_TF, INSTRUMENT_MAP, INSTRUMENTS
 from .data.market import get_bars, quality
 from .quant.backtest import walk_forward
@@ -99,7 +99,7 @@ def run_validation(symbols: list[str] | None = None, tfs: list[str] | None = Non
                     v["done"] += 1
                     continue
                 try:
-                    res = walk_forward(f, key, INSTRUMENT_MAP[sym].spread, objective)
+                    res = walk_forward(f, key, brokerscan.real_spread(INSTRUMENT_MAP[sym]), objective)
                     res["data_ok"] = ok.ok
                     with db.tx() as c:
                         c.execute(
@@ -193,7 +193,7 @@ def evaluate_candidate(symbol: str, tf: str, strategy: str, f: pd.DataFrame, can
         agents.news_agent(risk),
         agents.data_agent(q.ok, q.reason),
         agents.stats_agent(val),
-        agents.risk_agent(rr, cand["risk"], inst.spread, min_rr),
+        agents.risk_agent(rr, cand["risk"], brokerscan.real_spread(inst), min_rr),
         agents.trend_agent(row, d),
         agents.htf_agent(row, d),
         agents.structure_agent(row, d),
@@ -407,7 +407,7 @@ def track_active(symbol: str, tf: str, f: pd.DataFrame) -> None:
             continue
         outcome, px, t = res
         risk = abs(s["entry"] - s["stop"])
-        r = (px - s["entry"]) * s["direction"] / risk - inst.spread * 1.1 / risk
+        r = (px - s["entry"]) * s["direction"] / risk - brokerscan.real_spread(inst) * 1.1 / risk
         status = "EXPIRED" if outcome == "expired" else "COMPLETED"
         out = "win" if r > 0 else "loss"
         with db.tx() as c:

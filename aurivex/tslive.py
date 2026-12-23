@@ -22,7 +22,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from . import clock, db, ledger, notify
+from . import brokerscan, clock, db, ledger, notify
 from . import tsstrategy as ts
 from .config import INSTRUMENT_MAP
 
@@ -93,7 +93,7 @@ def find_ready(symbol: str, fr: dict, p: ts.Params, now: pd.Timestamp) -> list[d
                             p, hh, mm, fr["h4"] if p.htf_filter else None)
         if not s:
             continue
-        tr = ts.plan(s, fr["h1"], fr["h1hi"], fr["h1lo"], p, inst.spread)
+        tr = ts.plan(s, fr["h1"], fr["h1hi"], fr["h1lo"], p, brokerscan.real_spread(inst))
         if not tr:
             continue
         if now < tr["ready_t"] or now > tr["ready_t"] + pd.Timedelta(minutes=p.fill_minutes):
@@ -174,7 +174,7 @@ def track(symbol: str, m1: pd.DataFrame) -> None:
             continue
         outcome, px, t = res
         risk = abs(s["entry"] - stop)
-        rr = (px - s["entry"]) * d / risk - inst.spread / risk
+        rr = (px - s["entry"]) * d / risk - brokerscan.real_spread(inst) / risk
         status = "EXPIRED" if outcome == "expired" else "COMPLETED"
         out = "win" if rr > 0 else "loss"
         with db.tx() as c:
@@ -206,7 +206,7 @@ def paper_open(s: dict, symbol: str, tr: dict) -> str:
 
 def paper_track(s: dict, symbol: str, m1: pd.DataFrame) -> list[str]:
     out = []
-    spread = INSTRUMENT_MAP[symbol].spread
+    spread = brokerscan.real_spread(INSTRUMENT_MAP[symbol])
     for p in s.get("paper", []):
         if p["status"] != "open" or p["symbol"] != symbol:
             continue

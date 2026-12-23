@@ -5,7 +5,7 @@ import json
 
 import pandas as pd
 
-from . import clock, db, risk
+from . import brokerscan, clock, db, risk
 from .config import INSTRUMENT_MAP
 
 DEFAULT_BALANCE = 10_000.0
@@ -97,7 +97,7 @@ def close_manual(user_id: int, trade_id: int, price: float) -> dict:
 
 def _close(t: dict, price: float, status: str) -> None:
     inst = INSTRUMENT_MAP[t["symbol"]]
-    cost = inst.spread * 1.1 * t["units"]
+    cost = brokerscan.real_spread(inst) * 1.1 * t["units"]
     pnl = (price - t["entry"]) * t["direction"] * t["units"] - cost
     r = pnl / t["risk_amount"] if t["risk_amount"] else 0
     with db.tx() as c:

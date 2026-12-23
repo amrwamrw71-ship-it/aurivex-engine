@@ -32,7 +32,7 @@ import traceback
 
 import pandas as pd
 
-from . import agents, clock, config, db
+from . import agents, brokerscan, clock, config, db
 
 log = logging.getLogger("aurivex.learning")
 
@@ -149,7 +149,7 @@ def track_shadow(symbol: str, tf: str, f: pd.DataFrame, resolve) -> int:
             continue
         _, px, t = res
         risk = abs(s["entry"] - s["stop"]) or 1e-12
-        r = (px - s["entry"]) * s["direction"] / risk - inst.spread * 1.1 / risk
+        r = (px - s["entry"]) * s["direction"] / risk - brokerscan.real_spread(inst) * 1.1 / risk
         with db.tx() as c:
             c.execute("UPDATE shadow SET status='CLOSED' WHERE id=?", (s["id"],))
             _add_sample(c, "shadow|" + s["id"], pd.Timestamp(t).timestamp(), symbol, tf, s["strategy"],
@@ -197,7 +197,7 @@ def replay(symbol: str, tf: str, f: pd.DataFrame, strategy: str, params: dict, r
             continue
         _, px, t_exit = res
         risk = abs(float(cand["entry"]) - float(cand["stop"])) or 1e-12
-        r = (px - float(cand["entry"])) * d / risk - inst.spread * 1.1 / risk
+        r = (px - float(cand["entry"])) * d / risk - brokerscan.real_spread(inst) * 1.1 / risk
         try:
             vs = [agents.trend_agent(row, d), agents.htf_agent(row, d), agents.structure_agent(row, d),
                   agents.momentum_agent(row, d), agents.volatility_agent(row, d), agents.regime_agent(row, strategy),

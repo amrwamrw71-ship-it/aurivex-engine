@@ -15,7 +15,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from . import brokerscan, clock, config, db, scalprules
+from . import brokerscan, clock, config, db, scalprules, strategies
 
 log = logging.getLogger("aurivex.scalper")
 KEY = "scalper"
@@ -33,14 +33,14 @@ def setups(status: str | None = None) -> list[dict]:
     except Exception:
         log.warning("scalp setups unreadable: the scalper stays idle", exc_info=True)
         return []
-    good = [s for s in rows if s.get("sym") in config.INSTRUMENT_MAP and s.get("rule") in scalprules.RULES and s.get("tf") in (1, 3, 5, 15)
+    good = [s for s in rows if s.get("sym") in config.INSTRUMENT_MAP and (s.get("rule") in scalprules.RULES or s.get("rule") in strategies.FUNCS and s.get("tf") in (5, 15)) and s.get("tf") in (1, 3, 5, 15)
             and s.get("tp", 0) > 0 and s.get("sl", 0) > 0 and s.get("status") in ("trade", "watch")
             and (s["status"] == "watch" or (s["tf"] in (5, 15) and all(k in s for k in ("wr", "exp", "n", "pf"))))]
     return [s for s in good if status is None or s["status"] == status]
 
 
 def sid(s: dict) -> str:
-    return "/".join(str(s[k]) for k in ("sym", "tf", "rule", "regime", "hours", "tp", "sl"))
+    return "/".join(str(s.get(k, "-")) for k in ("sym", "tf", "rule", "regime", "hours", "tp", "sl"))
 
 
 def state() -> dict:
@@ -77,20 +77,30 @@ def find(s: dict, df: pd.DataFrame, spread: float, now: float) -> tuple[dict | N
     t = df.index[-1]
     if now - (t.timestamp() + s["tf"] * 60) > LATE_S:
         return None, "stale data"
+    if s["rule"] in strategies.FUNCS:                # a strategy of the main engine: tp is its target in R, sl its stop multiplier
+        c = strategies.candidates(s["rule"], df, {"r_target": s["tp"], "sl_mult": s["sl"]})
+        c = c[c.index == t]
+        if c.empty:
+            return None, "no signal"
+        c = c.iloc[-1]
+        return _trade(s, t, now, int(c["direction"]), float(c["entry"]), float(c["risk"]), abs(float(c["target"]) - float(c["entry"])), spread)
     f = scalprules.feats(df)
     d = int(scalprules.direction(f, s["rule"]).iloc[-1])
     if not d:
         return None, "no signal"
     if not scalprules.allowed(f, s["rule"], s["regime"], s["hours"], s["tf"])[-1]:
         return None, "wrong regime or hours"
-    e, a = float(df["close"].iloc[-1]), float(f["atr"].iloc[-1])
-    risk = s["sl"] * a
+    a = float(f["atr"].iloc[-1])
+    return _trade(s, t, now, d, float(df["close"].iloc[-1]), s["sl"] * a, s["tp"] * a, spread)
+
+
+def _trade(s: dict, t, now: float, d: int, e: float, risk: float, reach: float, spread: float) -> tuple[dict | None, str]:
     if not risk > 0:
         return None, "no volatility"
-    if spread * (1 + SLIPPAGE) / risk > MAX_COST_R:
+    cost = spread * (1 + SLIPPAGE) / risk
+    if cost > MAX_COST_R:
         return None, "cost above a quarter of the stop"
-    return {"setup": sid(s), "sym": s["sym"], "tf": s["tf"], "dir": d, "bar": t.isoformat(), "t": now, "entry": e, "stop": e - d * risk,
-            "target": e + d * s["tp"] * a, "cost_r": spread * (1 + SLIPPAGE) / risk}, "signal"
+    return {"setup": sid(s), "sym": s["sym"], "tf": s["tf"], "dir": d, "bar": t.isoformat(), "t": now, "entry": e, "stop": e - d * risk, "target": e + d * reach, "cost_r": cost}, "signal"
 
 
 def resolve(p: dict, df: pd.DataFrame, now: float) -> dict | None:
@@ -114,7 +124,7 @@ def _send(s: dict, p: dict) -> None:
     from . import accounts, ledger, notify
     from .data.providers import last_price
     inst, k = config.INSTRUMENT_MAP[p["sym"]], hashlib.sha1(f"scalp|{p['setup']}|{p['bar']}".encode()).hexdigest()[:16]
-    rr, st = round(s["tp"] / s["sl"], 2), {"win_rate": s["wr"], "expectancy": s["exp"], "n": s["n"], "profit_factor": s["pf"], "wr_low": s["wr"], "wr_high": s["wr"], "max_dd": 0}
+    rr, st = round(abs(p["target"] - p["entry"]) / abs(p["entry"] - p["stop"]), 2), {"win_rate": s["wr"], "expectancy": s["exp"], "n": s["n"], "profit_factor": s["pf"], "wr_low": s["wr"], "wr_high": s["wr"], "max_dd": 0}
     sig = {"id": k, "symbol": p["sym"], "name_ar": inst.name_ar, "timeframe": f"{p['tf']}m", "strategy": "scalp_" + s["rule"], "strategy_ar": "سكالبينج " + s["rule"],
            "direction": p["dir"], "entry": p["entry"], "stop": p["stop"], "target": p["target"], "tp1": p["target"], "tp2": p["target"], "rr": rr, "grade": s.get("grade", "B"), "score": 1.0,
            "stats": st, "bar_time": p["bar"], "published_at": clock.now(), "expires_bars": MAX_BARS, "entry_zone": [p["entry"], p["entry"]], "news_ahead": [],
@@ -136,10 +146,11 @@ def run_once(get=bars) -> list[str]:
     offer = brokerscan.offered_open(brokerscan.state_dir()) or {}
     cache: dict = {}
 
-    def data(sym, tf):
-        if (sym, tf) not in cache:
-            cache[(sym, tf)] = get(sym, tf)
-        return cache[(sym, tf)]
+    def data(sym, tf, rule=""):
+        k = (sym, tf, rule in strategies.FUNCS)
+        if k not in cache:
+            cache[k] = engine.features(sym, f"{tf}m") if k[2] else get(sym, tf)
+        return cache[k]
     still = []
     for p in st["open"]:
         try:
@@ -166,7 +177,7 @@ def run_once(get=bars) -> list[str]:
             elif calendar.news_risk(s["sym"])["blocked"]:
                 why = "strong news"
             else:
-                df = data(s["sym"], s["tf"])
+                df = data(s["sym"], s["tf"], s["rule"])
                 bar = df.index[-1].isoformat() if len(df) else ""
                 if st["last"].get(k) == bar:
                     continue                        # this candle was already judged
