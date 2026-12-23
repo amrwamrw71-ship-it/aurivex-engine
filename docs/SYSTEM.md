@@ -28,20 +28,21 @@ A market or a strategy that fails is logged and skipped; the round continues.
 3% loss in a day stops new trades until tomorrow · 10% drawdown stops until the owner turns auto on again ·
 4 losses in a row pause 24 h. Lots are never raised after losses.
 
-## Real-money lock
+## Real-money switch
 
-`config.live_trading()` is False unless the environment variable `AURIVEX_LIVE_TRADING` is exactly `1`. No workflow sets it.
-While locked, every order path to a live account refuses; stops and targets of trades already open stay at the broker, and the
-owner can still close them. Signals go to a demo copy of the account (same lots, smallest size and measured spread).
-Opening the lock needs the owner's separate, explicit approval. Then: add `AURIVEX_LIVE_TRADING: "1"` to the environment of
-the engine step in `engine-mt5.yml`. Remove it to lock again.
+`config.live_trading()` is True only if `state/live-trading.txt` in `aurivex-engine` holds exactly `1` (or the environment
+variable `AURIVEX_LIVE_TRADING` is `1`). The engine reads the file every round. **Opened on 2026-12-23 by the owner's choice at
+1.5% risk per trade, before the paper plan below had finished.**
+
+To lock: write `0` in that file and push; it works within about 5 minutes. While locked, every order path to a live account
+refuses; stops and targets of open trades stay at the broker. The demo copy keeps taking the same signals either way.
 
 ## Paper plan
 
 1. At least 4 weeks and 60 closed demo trades.
 2. Pass: average above +0.05R after costs, profit factor above 1.15, drawdown below 10%, no unexplained execution failure.
 3. A watched scalping setup needs 100 closed observations and the same numbers, then a new study, before `trade`.
-4. Only then is the owner asked about real money. If it fails, real trading stays locked.
+4. The owner opened real trading before this finished; report the demo and real results to them against these numbers.
 
 ## Rollback
 

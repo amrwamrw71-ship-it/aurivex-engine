@@ -12,14 +12,21 @@ DB_PATH = Path(os.environ.get("AURIVEX_DB", DATA_DIR / "aurivex.db"))
 # A preview/test copy (AURIVEX_PREVIEW=1) never talks to the outside: no Telegram, WhatsApp, GitHub or tunnel.
 PREVIEW = os.environ.get("AURIVEX_PREVIEW") == "1"
 WEB_DIR = ROOT / "web"
-LIVE_LOCK_MSG = "🔒 التداول الحقيقي مقفل أثناء إعادة البناء والاختبار. لا يُفتح إلا بموافقة صريحة منك."
+LIVE_LOCK_MSG = "🔒 التداول الحقيقي مقفل. لا يُفتح إلا بموافقة صريحة منك."
 
 
 def live_trading() -> bool:
-    """Master switch for NEW real-money orders. Off unless AURIVEX_LIVE_TRADING=1 is set where the engine runs
-    (owner's spec, 2026-12-23: live stays locked until a separate explicit approval). It overrides every per-person and
+    """Master switch for NEW real-money orders. Off unless AURIVEX_LIVE_TRADING=1 is set where the engine runs, or the
+    engine's state folder holds live-trading.txt with exactly "1" (read every round, so opening or locking takes effect
+    within minutes instead of at the next 5-hour run). The owner approved opening it on 2026-12-23. It overrides every per-person and
     per-account switch. Managing, following and closing positions that are already open keeps working."""
-    return os.environ.get("AURIVEX_LIVE_TRADING") == "1"
+    if os.environ.get("AURIVEX_LIVE_TRADING") == "1":
+        return True
+    folder = os.environ.get("AURIVEX_STATE_DIR")         # set only in the cloud engine: a laptop or a test stays locked
+    try:
+        return bool(folder) and (Path(folder) / "live-trading.txt").read_text(encoding="utf-8").strip() == "1"
+    except (OSError, UnicodeDecodeError):
+        return False
 
 
 @dataclass(frozen=True)

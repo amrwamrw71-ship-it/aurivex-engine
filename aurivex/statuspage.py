@@ -186,7 +186,7 @@ def render() -> str:
             lines += [f"- «{a['name']}»: الاتصال {'✅ جاهز' if a['status'] == 'ready' else '⏳ ' + str(a['status'])}"
                       f" · آخر تحقق {_ago(a.get('verified_at'))}",
                       f"- التنفيذ التلقائي: {'🟢 مفعّل: الروبوت يفتح الصفقات بنفسه' if a['auto_on'] else '⚪ مطفأ: الروبوت يرسل الإشارات فقط'}"
-                      f" · التداول الحقيقي: {'مطفأ' if not real else 'مفعّل' if config.live_trading() else '🔒 مقفل للتطوير والاختبار (لا تُفتح صفقات حقيقية جديدة)'}",
+                      f" · التداول الحقيقي: {'مطفأ' if not real else 'مفعّل' if config.live_trading() else '🔒 مقفل (لا تُفتح صفقات حقيقية جديدة)'}",
                       f"- الحماية: مخاطرة {min(a['risk'].get('risk_pct', 1), accounts.LIVE_MAX_RISK_PCT):g}% كحد أقصى للصفقة، "
                       f"{accounts.LIVE_MAX_OPEN} صفقات مفتوحة كحد أقصى، والوقف والهدف محفوظان عند الوسيط.", ""]
         ids = tuple(r["id"] for r in rows)
