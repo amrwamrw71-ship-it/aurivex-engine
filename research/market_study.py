@@ -297,12 +297,19 @@ def report():
         h = r["hold"]
         L.append(f"| {r['sym']} | {r['set']} | {' '.join(map(str, r['key']))} | {r['dev']['n']} | {r['dev']['exp']:+.3f} | {r['dev']['t']} | {h.get('n', 0)} | {h.get('wr', '')} | {h.get('exp', 0):+.3f} | {h.get('pf', '')} | "
                  f"{r['stress']['delay5'].get('exp', 0):+.3f} | {r['stress']['cost_x1.5'].get('exp', 0):+.3f} | {r['random_p']} | {'YES' if r['passed'] else 'no'} |")
+    near = [dict(r, sym=s) for s, d in data.items() for r in d["rows"] if r["dev"].get("n", 0) >= 100 and r["hold"].get("n", 0) >= 40 and min(r["dev"]["exp"], r["hold"]["exp"]) > 0]
+    near.sort(key=lambda r: -min(r["dev"]["exp"], r["hold"]["exp"]))
+    L += ["", f"## Closest to passing: {len(near)} configs positive after costs in both periods, none strong enough", "",
+          "Ranked with both periods visible, so this list is NOT proof of an edge. It only says what is worth watching without orders.", "",
+          "| market | set | rule | dev n | dev exp | dev PF | dev t | hold n | hold win % | hold exp | hold PF |", "|---|---|---|---|---|---|---|---|---|---|---|"]
+    L += [f"| {r['sym']} | {r['set']} | {' '.join(map(str, r['key']))} | {r['dev']['n']} | {r['dev']['exp']:+.3f} | {r['dev']['pf']} | {r['dev']['t']} | {r['hold']['n']} | {r['hold']['wr']} | {r['hold']['exp']:+.3f} | {r['hold']['pf']} |"
+          for r in near[:90]]
     dd = pd.DataFrame({s: pd.Series(d["daily"]) for s, d in data.items()})
     L += ["", "## Daily correlation (last ~2 years)", "", "| | " + " | ".join(dd.columns) + " |", "|---|" + "---|" * len(dd.columns)]
     cor = dd.corr()
     L += [f"| {s} | " + " | ".join(f"{cor.loc[s, c]:.2f}" for c in dd.columns) + " |" for s in dd.columns]
     (ROOT / "research" / "results" / "MARKET_STUDY.md").write_text("\n".join(L) + "\n")
-    json.dump({"portfolios": port, "tested": tested, "picked": pk}, open(ROOT / "research" / "results" / "market_study.json", "w"), default=float, indent=1)
+    json.dump({"portfolios": port, "tested": tested, "picked": pk, "closest": near[:90]}, open(ROOT / "research" / "results" / "market_study.json", "w"), default=float, indent=1)
     print("\n".join(L))
 
 
