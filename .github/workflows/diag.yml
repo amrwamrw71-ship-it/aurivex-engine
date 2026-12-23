@@ -25,3 +25,4 @@ jobs:
         run: |
           python -m aurivex.vault unpack state work > /dev/null
           AURIVEX_DB=work/aurivex-cloud.db python -m aurivex.diag "${{ inputs.hours }}"
+          AURIVEX_DB=work/aurivex-cloud.db python -m aurivex.forensics "${{ inputs.hours }}"
