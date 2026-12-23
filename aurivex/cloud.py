@@ -236,6 +236,11 @@ def run(cloud_dir: str) -> int:
         calendar.refresh()
     except Exception:
         log.warning("calendar refresh failed", exc_info=True)
+    try:
+        from . import accounts
+        accounts.ensure_paper_twin()     # real trading locked: the same signals go to a demo copy of the account
+    except Exception:
+        log.warning("paper twin failed", exc_info=True)
     prefs = settings.get()
     wanted = settings.enabled_symbols(prefs) if prefs["scanner_on"] else set()
     try:   # owner 2026-12-18: "the robot must enter every signal it sends" -> no new signals the broker can't trade now

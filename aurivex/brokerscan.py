@@ -10,6 +10,7 @@ tells the engine which of Aurivex's markets the broker has and which are open no
 from __future__ import annotations
 
 import json
+import os
 import sys
 import time
 from pathlib import Path
@@ -90,6 +91,19 @@ def summarize(items: list[dict]) -> dict:
 COST_SYMBOLS = ("XAUUSD", "XAGUSD", "EURUSD", "GBPUSD", "USDJPY", "AUDUSD", "USDCAD", "USDCHF", "NZDUSD", "EURJPY", "GBPJPY",
                 "BTCUSD", "ETHUSD", "SOLUSD", "XRPUSD", "BNBUSD", "DOGEUSD", "US500", "NAS100", "US30", "GER40")
 COST_KEEP = 500
+COST_REST_EVERY = 6 * 3600        # the other markets we scan: a few samples a day are enough for lot sizes
+COSTS_FILE = "broker-costs.json"
+
+
+def state_dir() -> str:
+    return os.environ.get("AURIVEX_STATE_DIR") or "state"
+
+
+def load_costs(folder: str | None = None) -> dict:
+    try:
+        return json.loads((Path(folder or state_dir()) / COSTS_FILE).read_text(encoding="utf-8"))
+    except Exception:
+        return {}
 
 
 def _num(r: dict, k: str) -> float:
@@ -107,7 +121,8 @@ def costs(bridge, ours: dict, path: str | Path) -> dict:
         d = json.loads(p.read_text(encoding="utf-8"))
     except Exception:
         d = {}
-    for sym in COST_SYMBOLS:
+    due = [s for s in ours if s not in COST_SYMBOLS and time.time() - ((d.get(s) or {}).get("samples") or [[0]])[-1][0] > COST_REST_EVERY]
+    for sym in [*COST_SYMBOLS, *due[:10]]:
         o = ours.get(sym) or {}
         if not o.get("broker") or not o.get("open"):
             continue

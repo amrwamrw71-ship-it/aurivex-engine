@@ -26,7 +26,7 @@ import os
 import sqlite3
 import time
 
-from . import clock, config, db, risk
+from . import clock, config, db, risk, riskengine
 from .config import INSTRUMENT_MAP
 
 log = logging.getLogger("aurivex.accounts")
@@ -272,6 +272,9 @@ def update(acc_id: int, user_id: int, **changes) -> dict:
                 why = _auto_blocker(a)
                 if why:
                     return {"error": why}
+                if db.kv_get(f"risk_halt:{acc_id}", ""):      # the person restarts the account after a drawdown stop
+                    db.kv_set(f"risk_halt:{acc_id}", "")
+                    db.kv_set(f"risk_since:{acc_id}", clock.now())
             sets.append(f"{k}=?"); args.append(1 if changes[k] else 0)
     if changes.get("risk"):
         try:
@@ -484,13 +487,9 @@ def prop_check(a: dict, sig: dict, lots: float, now: float | None = None, risk_a
 
 def risk_check(a: dict, sig: dict) -> str | None:
     r = a["risk"]
-    n_open = db.q1("SELECT COUNT(*) n FROM account_positions WHERE account_id=? AND status='OPEN'", (a["id"],))["n"]
-    if a["mode"] == "live" and n_open >= LIVE_MAX_OPEN:
-        return f"حد الحساب الحقيقي: {LIVE_MAX_OPEN} صفقات مفتوحة كحد أقصى."
-    if n_open >= r["max_open"]:
-        return f"وصلت حد الصفقات المفتوحة ({int(r['max_open'])})."
-    if a.get("start_balance") and _day_pnl(a["id"]) <= -a["start_balance"] * r["daily_loss_pct"] / 100:
-        return f"توقف اليوم: وصلت حد الخسارة اليومي ({r['daily_loss_pct']:g}%)."
+    why = engine_check(a, sig, 0.0)
+    if why:
+        return why
     if r.get("min_quality"):
         q = (risk.quality(sig) or {}).get("score", 0)
         if q < r["min_quality"]:
@@ -498,6 +497,72 @@ def risk_check(a: dict, sig: dict) -> str | None:
     if db.q1("SELECT id FROM account_positions WHERE account_id=? AND status='OPEN' AND symbol=?", (a["id"], sig["symbol"])):
         return "في الحساب صفقة مفتوحة على نفس الرمز."
     return quality_check(r, sig)
+
+
+def engine_check(a: dict, sig: dict, new_risk: float) -> str | None:
+    """The account risk engine (riskengine.py) on this account's own book. A drawdown stop stays until the person
+    switches automatic trading on again."""
+    r, key = a["risk"], f"risk_halt:{a['id']}"
+    inst = INSTRUMENT_MAP.get(sig["symbol"])
+    if not inst:
+        return "رمز غير معروف."
+    cap = LIVE_MAX_OPEN if a["mode"] == "live" else 99
+    lim = riskengine.Limits(max_open=int(min(r["max_open"], cap)), daily_loss_pct=float(r["daily_loss_pct"]))
+    since = float((db.kv_get(f"risk_since:{a['id']}", 0)) or 0)      # results before the person's restart no longer count
+    book = riskengine.Book(
+        equity=a.get("balance"), halted=db.kv_get(key, "") or "",
+        open=[{"symbol": p["symbol"], "direction": p["direction"], "risk": p["risk_amount"]} for p in positions(a["id"], limit=1000)],
+        closed=[(p["closed_at"], p["pnl"]) for p in db.q("SELECT closed_at, pnl FROM account_positions WHERE account_id=? AND status!='OPEN' "
+                                                         "AND pnl IS NOT NULL AND closed_at>=? ORDER BY closed_at", (a["id"], since))])
+    why = riskengine.blocker(book, sig["symbol"], inst.asset_class, sig["direction"], new_risk, lim, clock.now(), INSTRUMENT_MAP)
+    if why and why.startswith("توقف كامل") and not book.halted:
+        db.kv_set(key, why)
+        _log(a["id"], "risk", sig.get("id"), False, why)
+        notify_safe("🛑 توقف الحساب لحمايتك", f"«{a['name']}»: {why}")
+    return why
+
+
+def executing() -> list[dict]:
+    """Accounts that would really take a signal now (automatic trading on and nothing blocking it)."""
+    init()
+    return [a for a in map(_row, db.q("SELECT * FROM broker_accounts WHERE auto_on=1 AND signals_on=1")) if _auto_blocker(a) is None]
+
+
+def held_signals() -> set[str] | None:
+    """Signals with a position open on an executing account, or an order whose fate at the broker is still unknown.
+    None = no account executes, so the caller cannot tell what the person holds."""
+    ids = [a["id"] for a in executing()]
+    if not ids:
+        return None
+    q = ",".join("?" * len(ids))
+    rows = db.q(f"SELECT signal_id FROM account_positions WHERE status='OPEN' AND account_id IN ({q})", tuple(ids))
+    rows += db.q(f"SELECT signal_id FROM exec_log WHERE kind='order' AND ok=0 AND ts>? AND message LIKE '%غير معروفة%' AND account_id IN ({q})",
+                 (clock.now() - 86400, *ids))
+    return {r["signal_id"] for r in rows}
+
+
+def ensure_paper_twin() -> list[int]:
+    """While real trading is locked, each real account that was trading gets one demo copy: same balance, same risk
+    settings, the broker's own contract sizes, smallest lot and spread (brokerscan.costs), and no connection to the
+    broker, so it cannot send an order. Created once; if the person deletes it, it stays deleted."""
+    if config.live_trading() or not executes_here():
+        return []
+    init()
+    made = []
+    for r in db.q("SELECT * FROM broker_accounts WHERE mode='live' AND broker='mt5_cloud' AND auto_on=1 AND status='ready'"):
+        if db.kv_get(f"paper_twin:{r['id']}") or not r["balance"]:
+            continue
+        t = create(r["user_id"], "تجريبي: نسخة من حسابك", r["market"], "paper", balance=r["balance"])
+        if t.get("error"):
+            log.warning("paper twin not created: %s", t["error"])
+            continue
+        cur = (json.loads(r["info"] or "{}")).get("currency")
+        with db.tx() as c:
+            c.execute("UPDATE broker_accounts SET auto_on=1, risk=?, prop=?, info=? WHERE id=?",
+                      (r["risk"], r["prop"], json.dumps({"mirror": r["id"], "currency": cur}), t["id"]))
+        db.kv_set(f"paper_twin:{r['id']}", t["id"])
+        made.append(t["id"])
+    return made
 
 
 def quality_check(r: dict, sig: dict) -> str | None:
@@ -584,7 +649,7 @@ def _execute(a: dict, sig: dict) -> dict:
             if size.get("error"):
                 why = size["error"]
     if not why:
-        why = prop_check(a, sig, size["lots"], risk_amount=size["risk_amount"])
+        why = engine_check(a, sig, float(size["risk_amount"])) or prop_check(a, sig, size["lots"], risk_amount=size["risk_amount"])
     if why:
         _log(a["id"], "skip", sid, False, why)
         return {"skipped": why}
@@ -653,7 +718,7 @@ def on_signal(sig: dict) -> list[dict]:
         init()
         for r in db.q("SELECT * FROM broker_accounts WHERE auto_on=1 AND signals_on=1"):
             out.append({"account": r["id"], "name": r["name"], **execute(_row(r), sig)})
-        routine = ("أُرسل هذا الأمر من قبل", "ليست من سوق هذا الحساب", "صفقة مفتوحة على نفس الرمز")
+        routine = (config.LIVE_LOCK_MSG, "أُرسل هذا الأمر من قبل", "ليست من سوق هذا الحساب", "صفقة مفتوحة على نفس الرمز")
         skipped = [o for o in out if (o.get("skipped") or o.get("error")) and not any(x in str(o.get("skipped") or "") for x in routine)]
         key = f"skipnote:{sig['symbol']}"
         if skipped and clock.now() - (db.kv_get(key, 0) or 0) > 6 * 3600:
@@ -690,13 +755,17 @@ def on_outcome(sig_row: dict, exit_price: float, r_mult: float) -> None:
                       "WHERE p.signal_id=? AND p.status='OPEN'", (sig_row["id"],)):
             if p["broker"] != "paper":
                 continue
-            pnl = r_mult * (p["risk_amount"] or 0)
+            rr = r_mult
+            if str(p["broker_ref"] or "").startswith("paper:"):      # broker copy: from its own fill, a sell buys back at the ask
+                spread = float(p["broker_ref"][6:]) if p["direction"] == -1 else 0.0
+                rr = ((exit_price - p["entry"]) * p["direction"] - spread) / (abs(p["entry"] - p["stop"]) or 1e-12)
+            pnl = rr * (p["risk_amount"] or 0)
             with db.tx() as c:
                 cur = c.execute("UPDATE account_positions SET status='CLOSED', closed_at=?, exit_price=?, pnl=?, r=? WHERE id=? AND status='OPEN'",
-                                (clock.now(), exit_price, pnl, r_mult, p["id"]))
+                                (clock.now(), exit_price, pnl, rr, p["id"]))
                 if cur.rowcount:
                     c.execute("UPDATE broker_accounts SET balance=balance+? WHERE id=?", (pnl, p["account_id"]))
-            _log(p["account_id"], "close", sig_row["id"], True, f"أُغلقت الصفقة: {r_mult:+.2f}R ({pnl:+.2f}$)")
+            _log(p["account_id"], "close", sig_row["id"], True, f"أُغلقت الصفقة: {rr:+.2f}R ({pnl:+.2f}$)")
     except Exception:
         log.warning("on_outcome failed", exc_info=True)
 
@@ -774,6 +843,21 @@ def _adopt_unknown(a: dict, conn) -> int:
     return n
 
 
+def _close_expired(a: dict, conn, opens: list[dict]) -> None:
+    """The tests close a trade when its time is over (48 candles). A broker position has no such limit, so it stayed open
+    for days (USDCAD 1h, Dec 16-21: 120 h, -0.69R instead of +0.09R). Close it here, the same way as the test.
+    Real accounts: only while real trading is open, so the lock never causes an order on the person's money."""
+    if a["mode"] == "live" and not config.live_trading():
+        return
+    for p in opens:
+        s = db.q1("SELECT status FROM signals WHERE id=?", (p["signal_id"],))
+        if not s or s["status"] != "EXPIRED":
+            continue
+        res = conn.close(p)
+        _log(a["id"], "expire", p["signal_id"], bool(res.get("ok")),
+             "انتهت مدة الصفقة، فأغلقها الروبوت" if res.get("ok") else "انتهت مدة الصفقة ولم تُغلق: " + str(res.get("error", "")))
+
+
 def _sync_one(a: dict) -> int:
     n = 0
     if a.get("status") == "linking" or clock.now() - (a.get("verified_at") or 0) > 3600:
@@ -805,6 +889,7 @@ def _sync_one(a: dict) -> int:
                 _n.push("trade", f"🛡️ إدارة الصفقة | {a['name']}", note)
             except Exception:
                 log.warning("manage notice failed", exc_info=True)
+    _close_expired(a, conn, opens)
     for hit in conn.sync(opens):
         p = next(x for x in opens if x["id"] == hit["id"])
         if hit.get("price") is None:   # stop/target cancelled by hand at the exchange

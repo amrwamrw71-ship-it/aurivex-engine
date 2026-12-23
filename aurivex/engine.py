@@ -207,7 +207,7 @@ def evaluate_candidate(symbol: str, tf: str, strategy: str, f: pd.DataFrame, can
         agents.volume_agent(row, inst.asset_class),
         agents.mtf_agent(d, _mtf_trends(symbol, tf)),
         agents.exposure_agent(symbol, inst.asset_class, d,
-                              db.q("SELECT symbol, direction FROM signals WHERE status='ACTIVE'"), INSTRUMENT_MAP),
+                              exposure_book(), INSTRUMENT_MAP),
         agents.spike_agent(row),
         agents.candle_agent(row, d),
         agents.pump_agent(inst.asset_class, [float(x) for x in f["close"].tail(400)],
@@ -235,6 +235,24 @@ def evaluate_candidate(symbol: str, tf: str, strategy: str, f: pd.DataFrame, can
             "timemachine": tm}
 
 
+def exposure_book() -> list[dict]:
+    """Active signals that count as open risk: the ones an executing account really holds. A signal the broker refused
+    (smallest lot, closed market, symbol not offered) risks nothing; counting it filled the 5 slots on 2026-12-21 and
+    stopped every new signal. When no account executes, the person may hold any of them, so all count."""
+    from . import accounts
+    act = db.q("SELECT id, symbol, timeframe, direction FROM signals WHERE status='ACTIVE'")
+    held = accounts.held_signals()
+    return act if held is None else [s for s in act if s["id"] in held]
+
+
+def repeats_idea(symbol: str, tf: str, direction: int) -> bool:
+    """One idea, one signal: a held trade blocks its market and direction on every timeframe; a signal nobody holds
+    blocks only its own timeframe (it used to block all of them for up to 48 daily candles)."""
+    held = {s["id"] for s in exposure_book()}
+    return any(s["id"] in held or s["timeframe"] == tf for s in db.q(
+        "SELECT id, timeframe FROM signals WHERE status='ACTIVE' AND symbol=? AND direction=?", (symbol, direction)))
+
+
 def scan_symbol(symbol: str, tf: str) -> list[dict]:
     f = features(symbol, tf)
     if len(f) < 300:
@@ -256,8 +274,7 @@ def scan_symbol(symbol: str, tf: str) -> list[dict]:
         if cands.empty or cands.index[-1] != last_t:
             continue
         cand = cands.iloc[-1]
-        # one idea, one signal: skip while an active signal already points the same way on this market
-        if db.q1("SELECT id FROM signals WHERE status='ACTIVE' AND symbol=? AND direction=?", (symbol, int(cand["direction"]))):
+        if repeats_idea(symbol, tf, int(cand["direction"])):
             continue
         sid = _sig_id(symbol, tf, strategy, last_t.isoformat())
         if db.q1("SELECT id FROM signals WHERE id=?", (sid,)) or db.q1(
@@ -303,7 +320,7 @@ def scan_high_accuracy(symbol: str, tf: str, f: pd.DataFrame, prefs: dict) -> li
         if cands.empty or cands.index[-1] != last_t:
             continue
         cand = cands.iloc[-1]
-        if db.q1("SELECT id FROM signals WHERE status='ACTIVE' AND symbol=? AND direction=?", (symbol, int(cand["direction"]))):
+        if repeats_idea(symbol, tf, int(cand["direction"])):
             continue
         if db.q1("SELECT id FROM signals WHERE id=?", (_sig_id(symbol, tf, strategy + "_acc", last_t.isoformat()),)):
             continue

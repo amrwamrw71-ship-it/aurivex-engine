@@ -15,6 +15,7 @@ import hmac
 import logging
 import math
 import time
+from statistics import median
 from urllib.parse import urlencode
 
 import httpx
@@ -656,8 +657,45 @@ class MetaApiConnector:
         return out
 
 
+class BrokerCopyConnector(PaperConnector):
+    """Demo account that fills like the owner's broker: its contract sizes, lot steps, smallest lot and measured spread,
+    through the same sizing code as the real account. Knows no login and has no way to reach the broker."""
+
+    class _Specs:
+        """Answers SPEC from state/broker-costs.json around the signal's price; every other command is refused."""
+        sleep = staticmethod(lambda s: None)
+
+        def __init__(self, spec: dict, price: float):
+            self.spec, self.price = spec, price
+
+        def call(self, cmd: str, *args) -> dict:
+            if cmd != "SPEC":
+                return {"_err": "demo copy: no broker commands"}
+            spread = median([x[1] for x in self.spec["samples"]]) * self.price
+            keys = ("contract", "tick_size", "tick_value", "step", "vmin", "vmax", "digits")
+            return {"ok": "1", "bid": self.price, "ask": self.price + spread, **{k: self.spec.get(k) for k in keys}}
+
+    def place(self, sig: dict, size: dict, cid: str) -> dict:
+        from . import brokerscan, mt5file
+        offer = (brokerscan.offered_open(brokerscan.state_dir()) or {}).get(sig["symbol"]) or {}
+        if not offer.get("broker"):
+            return {"error": "الوسيط لا يملك هذا الرمز. لم يُرسل الأمر."}
+        if not offer.get("open"):
+            return {"error": "سوق هذا الرمز مغلق الآن عند الوسيط. لم يُرسل الأمر."}
+        spec = brokerscan.load_costs().get(sig["symbol"])
+        if not spec or not spec.get("samples"):
+            return {"error": "لا توجد مواصفات من الوسيط لهذا الرمز بعد. لم يُرسل الأمر."}
+        sizer = mt5file.FileBridgeConnector({"mode": "live"}, {}, self._Specs(spec, float(sig["entry"])))   # live = the strict lot cap
+        plan = sizer.size_for(offer["broker"], sig, size)
+        if "error" in plan:
+            return plan
+        return {"ok": True, "price": plan["price"], "qty": plan["lots"], "lots": plan["lots"], "risk": plan["risk"], "ref": f"paper:{plan['spread']:.10f}"}
+
+
 def for_account(a: dict, secret: dict):
     if a["broker"] == "paper":
+        if (a.get("info") or {}).get("mirror"):
+            return BrokerCopyConnector(a, secret)
         return PaperConnector(a, secret)
     if a["broker"] in ("binance", "binance_testnet"):
         return BinanceConnector(a, secret)
