@@ -35,16 +35,6 @@
    "tp": 3.0,
    "sl": 1.5,
    "status": "watch"
-  },
-  {
-   "sym": "NAS100",
-   "tf": 15,
-   "rule": "three",
-   "regime": "any",
-   "hours": "liquid",
-   "tp": 3.0,
-   "sl": 1.5,
-   "status": "watch"
   }
  ]
 }
