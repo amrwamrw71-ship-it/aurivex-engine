@@ -46,7 +46,7 @@ the engine step in `engine-mt5.yml`. Remove it to lock again.
 ## Rollback
 
 Both repos have the branch `backup/2026-12-23-pre-reengineering`. To go back, in each repo:
-`git checkout main && git checkout backup/2026-12-23-pre-reengineering -- aurivex && git commit -m "Roll back" && git push`.
+`git checkout main && git fetch origin backup/2026-12-23-pre-reengineering && git checkout FETCH_HEAD -- aurivex && git commit -m "Roll back" && git push`.
 Careful: this also removes the real-money lock, so turn «تنفيذ تلقائي» off in the app first.
 The new files (`scalper.py`, `scalprules.py`, `riskengine.py`, `forensics.py`) then stay unused.
 
