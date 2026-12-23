@@ -22,7 +22,7 @@ from __future__ import annotations
 import json
 import sys
 import time
-import urllib.request
+import subprocess
 from pathlib import Path
 
 import numpy as np
@@ -52,7 +52,8 @@ HOLD_BARS = 48
 def spreads() -> tuple[dict, dict]:
     out, src = dict(FALLBACK), {k: "assumed" for k in FALLBACK}
     try:
-        raw = urllib.request.urlopen("https://raw.githubusercontent.com/amrwamrw71-ship-it/aurivex-engine/main/state/broker-costs.json", timeout=30).read()
+        subprocess.run(["git", "fetch", "-q", "--depth", "1", "origin", "main"], cwd=ROOT, check=True)      # not the raw URL: its cache is minutes old
+        raw = subprocess.check_output(["git", "show", "FETCH_HEAD:state/broker-costs.json"], cwd=ROOT)
         for k, v in json.loads(raw).items():
             if k in out and v.get("samples"):
                 out[k] = float(np.median([x[1] for x in v["samples"]]))
@@ -264,7 +265,7 @@ def report():
     for s, d in data.items():
         a = {int(k): v for k, v in d["candle_range_pct"].items()}
         L.append(f"| {s} | {d['spread'] * 100:.4f} | {d['cost_source']} | {a[1] * 100:.3f} | {a[5] * 100:.3f} | {a[15] * 100:.3f} | {d['spread'] * (1 + SLIP) / a[5]:.0%} |")
-    L += ["", "Spreads are the median of the samples counted above, one or two per market so far, taken on 2026-12-23 between 09:00 and 09:20 UTC. News and the daily rollover are wider, so real costs are not lower than these."]
+    L += ["", "Spreads are the median of the samples counted above, few per market so far, all taken on the morning of 2026-12-23 UTC. News and the daily rollover are wider, so real costs are not lower than these."]
     L += ["", "## Every rule tested, by timeframe (all markets of the group)", "", "| set | group | TF | configs | profitable before costs (holdout) | profitable after costs (dev AND holdout) | median exp before costs | median exp after costs |", "|---|---|---|---|---|---|---|---|"]
     for kind in ("new", "old"):
         for g, syms in GROUPS.items():
