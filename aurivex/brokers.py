@@ -19,7 +19,7 @@ from urllib.parse import urlencode
 
 import httpx
 
-from . import clock
+from . import clock, config
 from .config import INSTRUMENT_MAP
 
 log = logging.getLogger("aurivex.brokers")
@@ -147,6 +147,8 @@ class BinanceConnector:
 
     # ---------------------------------------------------------------- orders
     def place(self, sig: dict, size: dict, cid: str) -> dict:
+        if self.live and not config.live_trading():
+            return {"error": config.LIVE_LOCK_MSG}
         if self.live and not self.a.get("real_ok"):
             return {"error": "التداول الحقيقي مطفأ. هذا الحساب للقراءة فقط."}
         if sig["direction"] != 1:
@@ -509,6 +511,8 @@ class MetaApiConnector:
         return {"ok": True, "balance": round(float(ai.get("balance") or 0), 2), "info": self.info}
 
     def place(self, sig: dict, size: dict, cid: str) -> dict:
+        if self.live and not config.live_trading():
+            return {"error": config.LIVE_LOCK_MSG}
         if self.live and not self.a.get("real_ok"):
             return {"error": "التداول الحقيقي مطفأ. هذا الحساب للقراءة فقط."}
         if not self.info.get("metaapi_id"):

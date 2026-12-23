@@ -26,7 +26,7 @@ import os
 import sqlite3
 import time
 
-from . import clock, db, risk
+from . import clock, config, db, risk
 from .config import INSTRUMENT_MAP
 
 log = logging.getLogger("aurivex.accounts")
@@ -425,6 +425,8 @@ def _day_pnl(acc_id: int) -> float:
 
 def _auto_blocker(a: dict) -> str | None:
     if a["mode"] == "live":
+        if not config.live_trading():
+            return config.LIVE_LOCK_MSG
         if a["broker"] not in LIVE_CAPABLE:
             return "هذه المنصة لا تدعم التداول الحقيقي في Aurivex بعد."
         if not real_status(a["user_id"]).get("enabled"):

@@ -12,6 +12,14 @@ DB_PATH = Path(os.environ.get("AURIVEX_DB", DATA_DIR / "aurivex.db"))
 # A preview/test copy (AURIVEX_PREVIEW=1) never talks to the outside: no Telegram, WhatsApp, GitHub or tunnel.
 PREVIEW = os.environ.get("AURIVEX_PREVIEW") == "1"
 WEB_DIR = ROOT / "web"
+LIVE_LOCK_MSG = "🔒 التداول الحقيقي مقفل أثناء إعادة البناء والاختبار. لا يُفتح إلا بموافقة صريحة منك."
+
+
+def live_trading() -> bool:
+    """Master switch for NEW real-money orders. Off unless AURIVEX_LIVE_TRADING=1 is set where the engine runs
+    (owner's spec, 2026-12-23: live stays locked until a separate explicit approval). It overrides every per-person and
+    per-account switch. Managing, following and closing positions that are already open keeps working."""
+    return os.environ.get("AURIVEX_LIVE_TRADING") == "1"
 
 
 @dataclass(frozen=True)

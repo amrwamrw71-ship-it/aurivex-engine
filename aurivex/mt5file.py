@@ -14,7 +14,7 @@ import logging
 import time
 import uuid
 
-from . import clock
+from . import clock, config
 
 STATUS, CMD, OUT = "aurivex_status.txt", "aurivex_cmd.txt", "aurivex_out.txt"
 STARTED = "aurivex_started.txt"   # written by mt5fleet when it starts this account's terminal (epoch seconds)
@@ -264,6 +264,8 @@ class FileBridgeConnector:
         return {"lots": lots, "price": price, "spread": ask - bid, "step": step, "vmin": vmin, "risk": round(lots * loss_per_lot, 2)}
 
     def place(self, sig: dict, size: dict, cid: str) -> dict:
+        if self.live and not config.live_trading():
+            return {"error": config.LIVE_LOCK_MSG}
         if self.live and not self.a.get("real_ok"):
             return {"error": "التداول الحقيقي مطفأ. هذا الحساب للقراءة فقط."}
         st = self._status()

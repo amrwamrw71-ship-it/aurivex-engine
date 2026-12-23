@@ -7,12 +7,15 @@ from __future__ import annotations
 import sys
 import time
 
+from . import config
 from .mt5file import FileBridge, _f
 
 MAX_RISK_PCT = 0.5
 
 
 def run(folder: str, want: str, minutes: int, side: str = "BUY") -> int:
+    if not config.live_trading():
+        print("STOP: live trading is locked (AURIVEX_LIVE_TRADING is not 1)"); return 1
     b = FileBridge(folder, timeout=40)
     st = b.status()
     acc = (st or {}).get("account", {})
