@@ -113,25 +113,30 @@ STEP = {"1m": 60, "5m": 300, "15m": 900, "30m": 1800, "1h": 3600, "4h": 14400, "
 FEED_PAUSE_S = 20 * 60      # no trade for this long = the session is over: its last (shorter) candle is complete
 
 
-def closed_only(df: pd.DataFrame, timeframe: str, traded_until: float, as_of: float) -> pd.DataFrame:
+def closed_only(df: pd.DataFrame, timeframe: str, traded_until: float, as_of: float, session_start: float = 0) -> pd.DataFrame:
     """Only candles whose data is all there. Yahoo ends the series with a row for the latest price, stamped with the second of
     the last trade, right after the candle that is still forming; and for futures and some indices the data is about 10 minutes
     late. So a candle counts as closed when the feed has traded past its end (traded_until), or when it is over and the market
-    has stopped trading. attrs["next_since"] = when the first candle after the last closed one began (None: not seen yet)."""
+    has stopped trading. An index is still marked for an hour after its close, on one more row without any movement: not a candle.
+    attrs["next_since"] = when the first candle after the last closed one began (None: not seen yet)."""
     step, ts = STEP[timeframe], (df.index.astype("datetime64[ns, UTC]").asi8 // 10**9).tolist()
     n = len(ts)
     intraday = step < 86400
     quiet = as_of - traded_until > FEED_PAUSE_S
+    ohlc = df[["open", "high", "low", "close"]].to_numpy() if intraday else None
     while n:
         end = ts[n - 1] + step
-        live_row = intraday and (ts[n - 1] >= traded_until or n > 1 and ts[n - 1] - ts[n - 2] < step)
+        live_row = intraday and (ohlc[n - 1].min() == ohlc[n - 1].max() or ts[n - 1] >= traded_until or n > 1 and ts[n - 1] - ts[n - 2] < step)
         if live_row or end > as_of or (intraday and end > traded_until and not quiet):
             n -= 1
         else:
             break
     out = df.iloc[:n].copy()
     later = [t for t in ts[n:] if n and t >= ts[n - 1] + step]
-    out.attrs["next_since"] = later[0] if later else None
+    since = later[0] if later else None
+    if since and not intraday and ts[n - 1] + step <= session_start <= since:
+        since = session_start           # the day under way has only the price row, stamped now, not when the day began
+    out.attrs["next_since"] = since
     return out
 
 
@@ -177,10 +182,12 @@ class YahooProvider:
         df = df[~df.index.duplicated(keep="last")].sort_index()
         # what the download knew, not what the clock says now: the same download serves for RAW_TTL seconds
         as_of = min(clock.now(), self._raw[(ysym, interval)][0]) if (ysym, interval) in self._raw else clock.now()
-        until = float((res.get("meta") or {}).get("regularMarketTime") or as_of)
+        meta = res.get("meta") or {}
+        until = float(meta.get("regularMarketTime") or as_of)
+        start = float(((meta.get("currentTradingPeriod") or {}).get("regular") or {}).get("start") or 0)
         if timeframe == "4h":
             df = resample(df, "4h")
-        return closed_only(df, timeframe, until, as_of)
+        return closed_only(df, timeframe, until, as_of, start)
 
     def fetch(self, inst: Instrument, timeframe: str, bars: int) -> pd.DataFrame:
         df = self.fetch_symbol(inst.provider_symbol, timeframe)
