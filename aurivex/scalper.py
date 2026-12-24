@@ -36,12 +36,13 @@ def setups(status: str | None = None) -> list[dict]:
         return []
     good = [s for s in rows if s.get("sym") in config.INSTRUMENT_MAP and (s.get("rule") in scalprules.RULES or s.get("rule") in strategies.FUNCS and s.get("tf") in (5, 15, 60)) and s.get("tf") in ((5, 15, 60) if s.get("rule") in strategies.FUNCS else (1, 3, 5, 15))
             and s.get("tp", 0) > 0 and s.get("sl", 0) > 0 and s.get("status") in ("trade", "watch")
+            and (not s.get("half") or s["status"] == "watch" and s["rule"] in strategies.FUNCS and 0 < s["half"] < s["tp"])      # orders have no half exit yet
             and (s["status"] == "watch" or (s["tf"] in (5, 15, 60) and all(k in s for k in ("wr", "exp", "n", "pf"))))]
     return [s for s in good if status is None or s["status"] == status]
 
 
 def sid(s: dict) -> str:
-    return "/".join(str(s.get(k, "-")) for k in ("sym", "tf", "rule", "regime", "hours", "tp", "sl"))
+    return "/".join(str(s.get(k, "-")) for k in ("sym", "tf", "rule", "regime", "hours", "tp", "sl")) + (f"/half{s['half']}" if s.get("half") else "")
 
 
 def state() -> dict:
@@ -85,6 +86,8 @@ def find(s: dict, df: pd.DataFrame, spread: float, now: float) -> tuple[dict | N
         c = c[c.index == t]
         if c.empty:
             return None, "no signal"
+        if s.get("hours") == "london+ny" and not 7 <= t.hour < 20:       # UTC, as in research/gold_highwr_study.py
+            return None, "wrong regime or hours"
         c = c.iloc[-1]
         return _trade(s, t, now, int(c["direction"]), float(c["entry"]), float(c["risk"]), abs(float(c["target"]) - float(c["entry"])), spread)
     f = scalprules.feats(df)
@@ -103,7 +106,8 @@ def _trade(s: dict, t, now: float, d: int, e: float, risk: float, reach: float, 
     cost = spread * (1 + SLIPPAGE) / risk
     if cost > MAX_COST_R:
         return None, "cost above a quarter of the stop"
-    return {"setup": sid(s), "sym": s["sym"], "tf": s["tf"], "dir": d, "bar": t.isoformat(), "t": now, "entry": e, "stop": e - d * risk, "target": e + d * reach, "cost_r": cost}, "signal"
+    return {"setup": sid(s), "sym": s["sym"], "tf": s["tf"], "dir": d, "bar": t.isoformat(), "t": now, "entry": e, "stop": e - d * risk, "target": e + d * reach, "cost_r": cost,
+            **({"half": s["half"]} if s.get("half") else {})}, "signal"
 
 
 def resolve(p: dict, df: pd.DataFrame, now: float) -> dict | None:
@@ -119,6 +123,29 @@ def resolve(p: dict, df: pd.DataFrame, now: float) -> dict | None:
             px = float(r.close)
         if px is not None:
             return {**p, "exit": px, "closed": now, "r": round((px - p["entry"]) * p["dir"] / risk - p["cost_r"], 3)}
+    return None
+
+
+def resolve_half(p: dict, df5: pd.DataFrame, now: float) -> dict | None:
+    """Half out at p["half"] R, then the stop moves to the entry and the rest aims for the target. Followed on 5m candles,
+    since a 1h candle cannot tell which came first. Same rules as the study: stop first, at most 48 candles of the setup."""
+    start = pd.Timestamp(p["bar"]) + pd.Timedelta(minutes=p["tf"])
+    end = start + pd.Timedelta(minutes=p["tf"] * MAX_BARS)
+    risk, d, half, r = abs(p["entry"] - p["stop"]), p["dir"], p["half"], None
+    full, taken = abs(p["target"] - p["entry"]) / risk, False
+    for b in df5[df5.index >= start].itertuples():
+        worst, best = ((b.low if d == 1 else b.high) - p["entry"]) * d / risk, ((b.high if d == 1 else b.low) - p["entry"]) * d / risk
+        close = (b.close - p["entry"]) * d / risk
+        if worst <= (0.0 if taken else -1.0):
+            r = 0.5 * half if taken else -1.0
+        elif not taken and best >= half:
+            taken = True
+        elif taken and best >= full:
+            r = 0.5 * half + 0.5 * full
+        if r is None and b.Index + pd.Timedelta(minutes=5) >= end:
+            r = 0.5 * half + 0.5 * close if taken else close
+        if r is not None:
+            return {**p, "exit": float(b.close), "closed": now, "r": round(r - p["cost_r"], 3)}
     return None
 
 
@@ -157,7 +184,7 @@ def run_once(get=bars) -> list[str]:
     still = []
     for p in st["open"]:
         try:
-            done = resolve(p, data(p["sym"], p["tf"]), now)
+            done = resolve_half(p, data(p["sym"], 5), now) if p.get("half") else resolve(p, data(p["sym"], p["tf"]), now)
         except Exception:
             log.warning("scalp follow failed %s", p["setup"], exc_info=True)
             done = None

@@ -1,6 +1,6 @@
 {
  "updated": "2026-12-24",
- "source": "research/market_study.py on branch research/ts-strategy: 9,880 configs, none passed. These were closest, so they are watched without orders. 2026-12-24, research/gold_highwr_study.py: 5,148 near-target configs on gold; the 4 that passed made nothing on 2012-2022 (highwr_confirm.py). Nasdaq 1h squeeze breakout at 0.8R held for 14 years (61.6% wins, +0.069R, nas_squeeze_check.py) but not on the S&P 500 or the DAX, so it is watched first.",
+ "source": "research/market_study.py on branch research/ts-strategy: 9,880 configs, none passed. These were closest, so they are watched without orders. 2026-12-24, research/gold_highwr_study.py: 5,148 near-target configs on gold; the 4 that passed made nothing on 2012-2022 (highwr_confirm.py). Nasdaq 1h squeeze breakout at 0.8R held for 14 years (61.6% wins, +0.069R, nas_squeeze_check.py) but not on the S&P 500 or the DAX, so it is watched first. The best of the 4 gold ones (1h rsi2 pullback, half at 0.7R) is watched too, to see whether 2023-2026 continues.",
  "setups": [
   {
    "sym": "NAS100",
@@ -8,6 +8,17 @@
    "rule": "squeeze_breakout",
    "tp": 0.8,
    "sl": 2.5,
+   "volume": false,
+   "status": "watch"
+  },
+  {
+   "sym": "XAUUSD",
+   "tf": 60,
+   "rule": "rsi2_pullback",
+   "hours": "london+ny",
+   "half": 0.7,
+   "tp": 3.0,
+   "sl": 1.5,
    "volume": false,
    "status": "watch"
   },
