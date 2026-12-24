@@ -116,7 +116,8 @@ def by_strategy(db) -> list[str]:
         a[2] += r["r_result"] or 0.0
     out = ["### حسب الاستراتيجية (منذ البداية، الأقوى أولاً)", ""]
     for k, (w, n, tot) in sorted(agg.items(), key=lambda kv: kv[1][2], reverse=True):
-        name = STRATEGIES[k].name_ar if k in STRATEGIES else k
+        base = k.removeprefix("scalp_")
+        name = ("سكالبينج: " if base != k else "") + STRATEGIES[base].name_ar if base in STRATEGIES else k
         out.append(f"- {name}: ✅ {w} · ❌ {n - w} · فوز {w / n:.0%} · {tot:+.1f}R")
     return out + [""]
 
@@ -148,6 +149,7 @@ def monitoring(db, now: float) -> list[str]:
     s = scalper.summary()
     out.append(f"- محرك السكالبينج: إعدادات مسموح لها بالتداول {s['trade_setups']}، تحت المراقبة {s['watch_setups']}، نتائج مراقبة {s['closed']} "
                f"(ربح {s['wins']}، المجموع {s['sum_r']:+.2f}R)")
+    out += ["  - " + x for x in scalper.lines()]
     return out + [""]
 
 

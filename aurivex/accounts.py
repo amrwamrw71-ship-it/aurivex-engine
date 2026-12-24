@@ -668,8 +668,8 @@ def _execute(a: dict, sig: dict) -> dict:
     with db.tx() as c:
         c.execute("INSERT INTO account_positions(account_id,signal_id,client_id,symbol,direction,entry,stop,target,qty,lots,"
                   "risk_amount,status,opened_at,broker_ref) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-                  (a["id"], sid, cid, sig["symbol"], sig["direction"], res.get("price") or sig["entry"], sig["stop"],
-                   sig["target"], res.get("qty") or size["units"], res.get("lots") or size["lots"], res.get("risk") or size["risk_amount"],
+                  (a["id"], sid, cid, sig["symbol"], sig["direction"], res.get("price") or sig["entry"], res.get("stop") or sig["stop"],
+                   res.get("target") or sig["target"], res.get("qty") or size["units"], res.get("lots") or size["lots"], res.get("risk") or size["risk_amount"],
                    "OPEN", clock.now(),
                    res.get("ref")))
         c.execute("UPDATE exec_log SET message=?, detail=? WHERE client_id=? AND kind='order'",
@@ -696,7 +696,7 @@ def _trade_notice(a: dict, sig: dict, size: dict, res: dict) -> None:
         head = ("🔴 صفقة حقيقية فُتحت" if real else "🧪 صفقة تجريبية فُتحت") + f" على «{a['name']}»"
         body = (f"المنصة: {BROKERS.get(a['broker'], {}).get('name', a['broker'])} ({ {'paper': 'تجريبي داخلي', 'testnet': 'شبكة اختبار', 'demo': 'ديمو', 'live': 'حقيقي'}.get(a['mode'], a['mode']) })\n"
                 f"{'🟢 شراء' if sig['direction'] == 1 else '🔴 بيع'} {inst.name_ar if inst else sig['symbol']} ({sig.get('timeframe', '')})\n"
-                f"الدخول {res.get('price') or sig['entry']:g} · الوقف {sig['stop']:g} · الهدف {sig['target']:g}\n"
+                f"الدخول {res.get('price') or sig['entry']:g} · الوقف {res.get('stop') or sig['stop']:g} · الهدف {res.get('target') or sig['target']:g}\n"
                 f"الحجم: {size['lots']:g} لوت / {res.get('qty') or size['units']:g} وحدة · المخاطرة ${size['risk_amount']:g}\n"
                 f"السبب: {sig.get('strategy_ar') or sig.get('strategy') or 'إشارة Aurivex'} · الجودة {sig.get('grade', '')}\n"
                 + (f"⚠️ {res['warning']}\n" if res.get("warning") else "")
@@ -835,7 +835,7 @@ def _adopt_unknown(a: dict, conn) -> int:
         with db.tx() as c:
             c.execute("INSERT INTO account_positions(account_id,signal_id,client_id,symbol,direction,entry,stop,target,qty,lots,"
                       "risk_amount,status,opened_at,broker_ref) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-                      (a["id"], r["signal_id"], cid, s["symbol"], s["direction"], entry, s["stop"], s["target"],
+                      (a["id"], r["signal_id"], cid, s["symbol"], s["direction"], entry, float(found.get("sl") or 0) or s["stop"], float(found.get("tp") or 0) or s["target"],
                        det.get("units") or lots, lots, (a.get("balance") or 0) * rp / 100, "OPEN", r["ts"], found.get("pos")))
             c.execute("UPDATE exec_log SET ok=1, message=? WHERE id=?", ("✅ تأكد التنفيذ عند الوسيط (بعد انقطاع الرد)", r["id"]))
         notify_safe("✅ تأكد تنفيذ الأمر", f"«{a['name']}» {s['symbol']}: وُجدت الصفقة عند الوسيط، والروبوت يديرها الآن.")
@@ -850,8 +850,10 @@ def _close_expired(a: dict, conn, opens: list[dict]) -> None:
     if a["mode"] == "live" and not config.live_trading():
         return
     for p in opens:
-        s = db.q1("SELECT status FROM signals WHERE id=?", (p["signal_id"],))
-        if not s or s["status"] != "EXPIRED":
+        s = db.q1("SELECT status, strategy, closed_at FROM signals WHERE id=?", (p["signal_id"],))
+        over = s and (s["status"] == "EXPIRED" or (s["strategy"] or "").startswith("scalp_") and s["status"] == "COMPLETED"
+                      and clock.now() - (s["closed_at"] or 0) > 900)      # finished by the rule, missed by a hair at the broker: nobody follows it any more
+        if not over:
             continue
         res = conn.close(p)
         _log(a["id"], "expire", p["signal_id"], bool(res.get("ok")),
@@ -881,6 +883,9 @@ def _sync_one(a: dict) -> int:
     if not opens:
         return 0
     conn = conn or connector(a)
+    for p in opens:                       # a scalper signal may take half earlier than the usual 2R
+        s = db.q1("SELECT data FROM signals WHERE id=?", (p["signal_id"],))
+        p["tp1_r"] = (json.loads(s["data"] or "{}") if s else {}).get("tp1_r")
     if hasattr(conn, "manage"):
         for note in conn.manage(opens):
             _log(a["id"], "manage", None, True, note)
@@ -902,6 +907,9 @@ def _sync_one(a: dict) -> int:
         risk_per = abs(p["entry"] - p["stop"]) or 1
         rr = (hit["price"] - p["entry"]) * p["direction"] / risk_per
         pnl = rr * (p["risk_amount"] or 0)
+        if hit.get("profit") is not None and p["risk_amount"]:      # the broker's own result: counts a half closed earlier, swap, commission
+            pnl = float(hit["profit"])
+            rr = pnl / p["risk_amount"]
         with db.tx() as c:
             c.execute("UPDATE account_positions SET status='CLOSED', closed_at=?, exit_price=?, pnl=?, r=? WHERE id=? AND status='OPEN'",
                       (clock.now(), hit["price"], pnl, rr, p["id"]))

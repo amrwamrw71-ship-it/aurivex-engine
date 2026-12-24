@@ -87,7 +87,7 @@ def _slim(sig: dict) -> dict:
                      for a in (ag.get("agree", []) + ag.get("neutral", []) + ag.get("disagree", []))]
     out["uid"] = sig["id"]
     from .config import MIN_RR
-    out["legacy"] = (sig.get("rr") or 0) < MIN_RR and sig.get("profile") != "high_acc"   # old rule, not the book
+    out["legacy"] = (sig.get("rr") or 0) < MIN_RR and sig.get("profile") not in ("high_acc", "scalp")   # old rule, not the book
     out["profile"] = sig.get("profile", "big_rr")
     return out
 

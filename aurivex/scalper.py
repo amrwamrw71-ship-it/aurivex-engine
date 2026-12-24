@@ -4,6 +4,8 @@
 A setup is "trade" only if it passed every check of the study: profit after the broker's own spread on data it was not
 chosen on, better than random entries, still profitable 5 minutes late and with costs x1.5. Setups that failed can be
 "watch": followed on real prices with the measured spread and counted here, never sent to any account.
+Exception, by the owner's decision of 2026-12-24: the two 1h setups on gold and the Nasdaq trade; what the tests say about
+them is written in the setups file.
 A "trade" setup must be 5m, 15m or 1h: the engine makes one round about every 5 minutes, too slow to enter or follow 1m/3m.
 With no "trade" setup the scalper opens nothing. That is a result, not a fault."""
 from __future__ import annotations
@@ -25,6 +27,8 @@ MAX_COST_R = 0.25             # spread + slippage above a quarter of the stop: n
 SLIPPAGE = 0.25               # of the spread, as in the study
 MAX_PER_DAY = 10              # per setup
 LATE_S = 6 * 60               # older than one engine round after the candle closed: too late to enter
+LATE_1H_S = 30 * 60           # 1h setups: the feed is about 10 minutes late, and entering up to 20 minutes late kept the result (research/gold_half_live.py)
+FEED24 = {"NAS100": "NQ=F", "XAUUSD": "GC=F"}
 TF_NAME = {1: "1m", 3: "3m", 5: "5m", 15: "15m", 60: "1h"}      # 1h only for main-engine strategies with a near target
 
 
@@ -36,7 +40,8 @@ def setups(status: str | None = None) -> list[dict]:
         return []
     good = [s for s in rows if s.get("sym") in config.INSTRUMENT_MAP and (s.get("rule") in scalprules.RULES or s.get("rule") in strategies.FUNCS and s.get("tf") in (5, 15, 60)) and s.get("tf") in ((5, 15, 60) if s.get("rule") in strategies.FUNCS else (1, 3, 5, 15))
             and s.get("tp", 0) > 0 and s.get("sl", 0) > 0 and s.get("status") in ("trade", "watch")
-            and (not s.get("half") or s["status"] == "watch" and s["rule"] in strategies.FUNCS and 0 < s["half"] < s["tp"])      # orders have no half exit yet
+            and (not s.get("half") or s["rule"] in strategies.FUNCS and 0 < s["half"] < s["tp"])
+            and (s["tf"] != 60 or s["sym"] in FEED24)
             and (s["status"] == "watch" or (s["tf"] in (5, 15, 60) and all(k in s for k in ("wr", "exp", "n", "pf"))))]
     return [s for s in good if status is None or s["status"] == status]
 
@@ -77,7 +82,7 @@ def find(s: dict, df: pd.DataFrame, spread: float, now: float) -> tuple[dict | N
     if len(df) <= scalprules.WARMUP + 1:
         return None, "not enough candles"
     t = df.index[-1]
-    if now - (t.timestamp() + s["tf"] * 60) > LATE_S:
+    if now - (t.timestamp() + s["tf"] * 60) > (LATE_1H_S if s["tf"] == 60 else LATE_S):
         return None, "stale data"
     if s["rule"] in strategies.FUNCS:                # a strategy of the main engine: tp is its target in R, sl its stop multiplier
         if s.get("volume") is False:                 # the study's candles had no volume, so its volume filter was off
@@ -126,39 +131,90 @@ def resolve(p: dict, df: pd.DataFrame, now: float) -> dict | None:
     return None
 
 
-def resolve_half(p: dict, df5: pd.DataFrame, now: float) -> dict | None:
-    """Half out at p["half"] R, then the stop moves to the entry and the rest aims for the target. Followed on 5m candles,
-    since a 1h candle cannot tell which came first. Same rules as the study: stop first, at most 48 candles of the setup."""
-    start = pd.Timestamp(p["bar"]) + pd.Timedelta(minutes=p["tf"])
-    end = start + pd.Timedelta(minutes=p["tf"] * MAX_BARS)
-    risk, d, half, r = abs(p["entry"] - p["stop"]), p["dir"], p["half"], None
-    full, taken = abs(p["target"] - p["entry"]) / risk, False
-    for b in df5[df5.index >= start].itertuples():
-        worst, best = ((b.low if d == 1 else b.high) - p["entry"]) * d / risk, ((b.high if d == 1 else b.low) - p["entry"]) * d / risk
-        close = (b.close - p["entry"]) * d / risk
+def resolve_5m(p: dict, df5: pd.DataFrame, now: float) -> dict | None:
+    """Follow a trade on 5m candles, since a 1h candle cannot tell which level came first. Same rules as the study: the stop
+    first when both are touched, at most 48 candles of the setup counted in trading time. With "half", half goes out at that
+    many R, the stop moves to the entry and the rest aims for the target.
+    With "from" (the moment of entry) the levels are counted from the feed's price at that moment: the late feed did not know
+    it when the order went out, and the broker filled there."""
+    start = pd.Timestamp(p.get("from") or pd.Timestamp(p["bar"]) + pd.Timedelta(minutes=p["tf"]))
+    risk, d, half = abs(p["entry"] - p["stop"]), p["dir"], p.get("half")
+    full, taken, r, why = abs(p["target"] - p["entry"]) / risk, False, None, ""
+    after = df5[df5.index >= start]
+    if after.empty:
+        return None
+    base = float(after["open"].iloc[0]) if p.get("from") else p["entry"]
+    lost = len(df5) > 0 and df5.index[0] > start          # the feed no longer reaches back to the entry: close it, do not guess
+    for n, b in enumerate(after.itertuples(), 1):
+        worst, best = ((b.low if d == 1 else b.high) - base) * d / risk, ((b.high if d == 1 else b.low) - base) * d / risk
+        close = (b.close - base) * d / risk
         if worst <= (0.0 if taken else -1.0):
-            r = 0.5 * half if taken else -1.0
-        elif not taken and best >= half:
+            r, why = 0.5 * half if taken else -1.0, "stop"
+        elif best >= full and (taken or not half):
+            r, why = 0.5 * half + 0.5 * full if taken else full, "target"
+        elif half and not taken and best >= half:
             taken = True
-        elif taken and best >= full:
-            r = 0.5 * half + 0.5 * full
-        if r is None and b.Index + pd.Timedelta(minutes=5) >= end:
-            r = 0.5 * half + 0.5 * close if taken else close
+        if r is None and (n >= MAX_BARS * p["tf"] // 5 or lost and n == len(after)):
+            r, why = 0.5 * half + 0.5 * close if taken else close, "time"
         if r is not None:
-            return {**p, "exit": float(b.close), "closed": now, "r": round(r - p["cost_r"], 3)}
+            return {**p, "exit": p["entry"] + d * r * risk, "closed": now, "why": why, "r": round(r - p["cost_r"], 3)}
     return None
 
 
-def _send(s: dict, p: dict) -> None:
+def candles24(sym: str) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """(1h features, 5m candles) from the 24-hour futures feed, as in the study; the plain feed of the Nasdaq is only open 6.5
+    hours a day. The feed is minutes late and ends with a price row at any second, so only 5m candles that ended before that row
+    are used, and the recent hours are rebuilt from them: an hour appears only when all of it is known. The account still
+    trades the broker's price."""
+    from .data.providers import get_provider
+    from .quant.features import build
+    y, cols = get_provider("yahoo"), ["open", "high", "low", "close"]
+    m5 = y.fetch_symbol(FEED24[sym], "5m")[cols]
+    known = m5.index[-1].floor("5min")
+    m5 = m5[m5.index < known]
+    h1 = y.fetch_symbol(FEED24[sym], "1h")[cols]
+    agg = {"open": "first", "high": "max", "low": "min", "close": "last"}
+    new = m5.resample("1h").agg(agg).dropna().iloc[1:]           # the first hour of the 5m window may be cut
+    h1 = pd.concat([h1[h1.index < new.index[0]], new])
+    h1 = h1[h1.index + pd.Timedelta(hours=1) <= known]
+    h4 = h1.resample("4h").agg(agg).dropna()
+    return build(h1.assign(volume=0.0), h4.assign(volume=0.0), "4h"), m5
+
+
+def _enter_now(p: dict, m5: pd.DataFrame) -> dict:
+    """The feed is late, so the trade starts at the newest known price with the same distances, not at the old candle close."""
+    gap = float(m5["close"].iloc[-1]) - p["entry"]
+    return {**p, **{k: p[k] + gap for k in ("entry", "stop", "target")}, "from": pd.Timestamp(p["t"], unit="s", tz="UTC").isoformat()}
+
+
+def _finish(p: dict) -> None:
+    """A published scalp ended: record it like every other signal and let the accounts close what is still open."""
+    from . import accounts, ledger, notify
+    out, status = "win" if p["r"] > 0 else "loss", "EXPIRED" if p.get("why") == "time" else "COMPLETED"
+    with db.tx() as c:
+        cur = c.execute("UPDATE signals SET status=?, closed_at=?, exit_price=?, r_result=?, outcome=? WHERE id=? AND status='ACTIVE'",
+                        (status, clock.now(), p["exit"], p["r"], out, p["sid"]))
+    if not cur.rowcount:
+        return
+    ledger.append("outcome", p["sid"], {"id": p["sid"], "status": status, "outcome": out, "exit": p["exit"], "r": p["r"]})
+    row = db.q1("SELECT * FROM signals WHERE id=?", (p["sid"],))
+    notify.outcome(row, status, out, p["r"])
+    accounts.on_outcome(row, p["exit"], p["r"])
+
+
+def _send(s: dict, p: dict) -> str:
     """A passed setup becomes a normal signal: same table, same notices, same account risk engine (accounts.on_signal)."""
     from . import accounts, ledger, notify
     from .data.providers import last_price
     inst, k = config.INSTRUMENT_MAP[p["sym"]], hashlib.sha1(f"scalp|{p['setup']}|{p['bar']}".encode()).hexdigest()[:16]
+    half, name = p.get("half"), strategies.STRATEGIES[s["rule"]].name_ar if s["rule"] in strategies.STRATEGIES else s["rule"]
+    tp1 = p["entry"] + p["dir"] * half * abs(p["entry"] - p["stop"]) if half else p["target"]
     rr, st = round(abs(p["target"] - p["entry"]) / abs(p["entry"] - p["stop"]), 2), {"win_rate": s["wr"], "expectancy": s["exp"], "n": s["n"], "profit_factor": s["pf"], "wr_low": s["wr"], "wr_high": s["wr"], "max_dd": 0}
-    sig = {"id": k, "symbol": p["sym"], "name_ar": inst.name_ar, "timeframe": TF_NAME[p["tf"]], "strategy": "scalp_" + s["rule"], "strategy_ar": "سكالبينج " + s["rule"],
-           "direction": p["dir"], "entry": p["entry"], "stop": p["stop"], "target": p["target"], "tp1": p["target"], "tp2": p["target"], "rr": rr, "grade": s.get("grade", "B"), "score": 1.0,
+    sig = {"id": k, "symbol": p["sym"], "name_ar": inst.name_ar, "timeframe": TF_NAME[p["tf"]], "strategy": "scalp_" + s["rule"], "strategy_ar": f"سكالبينج: {name}",
+           "direction": p["dir"], "entry": p["entry"], "stop": p["stop"], "target": p["target"], "tp1": tp1, "tp1_r": half, "tp2": p["target"], "rr": rr, "grade": s.get("grade", "B"), "score": 1.0,
            "stats": st, "bar_time": p["bar"], "published_at": clock.now(), "expires_bars": MAX_BARS, "entry_zone": [p["entry"], p["entry"]], "news_ahead": [],
-           "valid_until": clock.now() + LATE_S, "invalidation": p["stop"], "agents": {}, "explanation": "إعداد سكالبينج نجح في الاختبار بعد سبريد وسيطك.", "profile": "scalp"}
+           "valid_until": clock.now() + LATE_S, "invalidation": p["stop"], "agents": {}, "explanation": s.get("note") or "إعداد سكالبينج نجح في الاختبار بعد سبريد وسيطك.", "profile": "scalp",
+           "shift_to_broker": inst.provider != "binance"}
     h = ledger.append("signal", k, {x: sig[x] for x in ("id", "symbol", "timeframe", "strategy", "direction", "entry", "stop", "target", "rr", "bar_time", "grade", "score")})
     with db.tx() as c:
         c.execute("INSERT OR IGNORE INTO signals(id,symbol,timeframe,strategy,direction,entry,stop,target,rr,score,grade,bar_time,published_at,expires_bars,status,data,ledger_hash) "
@@ -166,36 +222,39 @@ def _send(s: dict, p: dict) -> None:
                                                                  p["bar"], sig["published_at"], MAX_BARS, "ACTIVE", json.dumps(sig, ensure_ascii=False), h))
     notify.signal(sig, last_price(inst))
     accounts.on_signal(sig)
+    return k
 
 
 def run_once(get=bars) -> list[str]:
     st, now, ev = state(), clock.now(), []
-    if not st["on"]:
+    if not st["on"] and not st["open"]:
         return ev
     from . import calendar, engine
     offer = brokerscan.offered_open(brokerscan.state_dir()) or {}
     cache: dict = {}
 
     def data(sym, tf, rule=""):
-        k = (sym, tf, rule in strategies.FUNCS)
+        k = (sym, tf, rule in strategies.FUNCS and tf != 60)
         if k not in cache:
-            cache[k] = engine.features(sym, TF_NAME[tf]) if k[2] else get(sym, tf)
+            cache[k] = candles24(sym) if tf == 60 else engine.features(sym, TF_NAME[tf]) if k[2] else get(sym, tf)
         return cache[k]
     still = []
     for p in st["open"]:
         try:
-            done = resolve_half(p, data(p["sym"], 5), now) if p.get("half") else resolve(p, data(p["sym"], p["tf"]), now)
+            done = resolve_5m(p, data(p["sym"], 60)[1], now) if p["tf"] == 60 else resolve(p, data(p["sym"], p["tf"]), now)
         except Exception:
             log.warning("scalp follow failed %s", p["setup"], exc_info=True)
             done = None
         if done:
             st["closed"].append(done)
             ev.append(f"{done['setup']} {done['r']:+.2f}R")
+            if done.get("sid"):
+                _finish(done)
         else:
             still.append(p)
     st["open"] = still
     day = str(pd.Timestamp(now, unit="s", tz="UTC").date())
-    for s in setups():
+    for s in setups() if st["on"] else []:
         k, why = sid(s), None
         try:
             if any(p["setup"] == k for p in st["open"]):
@@ -207,7 +266,7 @@ def run_once(get=bars) -> list[str]:
             elif calendar.news_risk(s["sym"])["blocked"]:
                 why = "strong news"
             else:
-                df = data(s["sym"], s["tf"], s["rule"])
+                df, m5 = data(s["sym"], 60) if s["tf"] == 60 else (data(s["sym"], s["tf"], s["rule"]), None)
                 bar = df.index[-1].isoformat() if len(df) else ""
                 if st["last"].get(k) == bar:
                     continue                        # this candle was already judged
@@ -217,11 +276,13 @@ def run_once(get=bars) -> list[str]:
                 else:
                     st["last"][k] = bar
                     p, why = find(s, df, sp, now)
+                    if p and m5 is not None:
+                        p = _enter_now(p, m5)
                     if p and s["status"] == "trade" and engine.repeats_idea(s["sym"], TF_NAME[s["tf"]], p["dir"]):
                         p, why = None, "same idea already open"
                     if p:
                         if s["status"] == "trade":
-                            _send(s, p)
+                            p["sid"] = _send(s, p)
                         st["open"].append(p)
         except Exception:
             log.warning("scalp setup failed %s", k, exc_info=True)
@@ -234,11 +295,25 @@ def run_once(get=bars) -> list[str]:
     return ev
 
 
+def _result(s: dict, st: dict) -> dict:
+    r = [p["r"] for p in st["closed"] if p["setup"] == sid(s)]
+    name = strategies.STRATEGIES[s["rule"]].name_ar if s["rule"] in strategies.STRATEGIES else s["rule"]
+    return {"name": f"{config.INSTRUMENT_MAP[s['sym']].name_ar} {TF_NAME[s['tf']]}: {name}", "trades_money": s["status"] == "trade", "closed": len(r),
+            "wins": sum(x > 0 for x in r), "sum_r": round(sum(r), 2), "open": any(p["setup"] == sid(s) for p in st["open"])}
+
+
+def lines() -> list[str]:
+    """One line per setup, counts and R only: shown on the public page and in Telegram."""
+    return [f"{'💰' if x['trades_money'] else '👁️'} {x['name']}{' (تتداول)' if x['trades_money'] else ' (مراقبة)'}: "
+            + (f"{x['closed']} صفقة، ربح منها {x['wins']}، المجموع {x['sum_r']:+.2f}R" if x["closed"] else "لا نتائج بعد") + (" · صفقة مفتوحة الآن" if x["open"] else "")
+            for x in summary()["setups"]]
+
+
 def summary() -> dict:
     st = state()
     r = [p["r"] for p in st["closed"]]
     return {"trade_setups": len(setups("trade")), "watch_setups": len(setups("watch")), "open": len(st["open"]), "closed": len(r), "wins": sum(x > 0 for x in r),
-            "sum_r": round(sum(r), 2), "checks_today": st["skips"].get(str(pd.Timestamp(clock.now(), unit="s", tz="UTC").date()), {})}
+            "sum_r": round(sum(r), 2), "setups": [_result(s, st) for s in setups()], "checks_today": st["skips"].get(str(pd.Timestamp(clock.now(), unit="s", tz="UTC").date()), {})}
 
 
 def command(text: str) -> str | None:
@@ -246,7 +321,4 @@ def command(text: str) -> str | None:
     t = text.strip()
     if "سكالبينج" not in t or len(t) > 25:
         return None
-    s = summary()
-    out = ["⚡ محرك السكالبينج", f"إعدادات نجحت في الاختبار ومسموح لها بالتداول: {s['trade_setups']}", f"إعدادات تحت المراقبة فقط (بلا أوامر): {s['watch_setups']}"]
-    out.append(f"نتائج المراقبة بعد السبريد: {s['closed']} صفقة، ربح منها {s['wins']}، المجموع {s['sum_r']:+.2f}R" if s["closed"] else "لا توجد صفقات مغلقة بعد.")
-    return "\n".join(out)
+    return "\n".join(["⚡ محرك السكالبينج", *lines()])

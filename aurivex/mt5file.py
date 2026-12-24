@@ -151,6 +151,7 @@ class FileBridgeConnector:
     MAX_SPREAD_OF_STOP = 0.25
     MAX_MIN_LOT_OVERRISK = 2.0
     TICK_WAITS = 8
+    MAX_SHIFT = 0.03        # futures feed vs broker price: more than this is not a normal futures premium
     MAX_PRICE_GAP = 0.015   # broker price vs signal price: a bigger gap means another contract/scale (e.g. SHIB x1000)
     STALE = 30          # seconds: an older status file means the terminal/EA is not running
     LOGIN_WAIT = 12 * 60  # a terminal that runs this long without logging in to its account: bad login data
@@ -263,6 +264,23 @@ class FileBridgeConnector:
             lots = vmin
         return {"lots": lots, "price": price, "spread": ask - bid, "step": step, "vmin": vmin, "risk": round(lots * loss_per_lot, 2)}
 
+    def _shift_to_broker(self, sym: str, sig: dict) -> dict:
+        """The free feed quotes gold and the indices as futures, which trade away from the broker's price. Signals that ask for
+        it (shift_to_broker) keep their distances to stop and target and are moved by the gap to the broker's price now."""
+        spec = self.b.call("SPEC", sym)
+        bid, ask = _f(spec.get("bid")), _f(spec.get("ask"))
+        ref = _f((sig.get("ts") or {}).get("price_now"))      # the feed's price now, so a market that already left the entry still shows
+        if not ref and sig.get("profile") not in ("scalp", "edge", "ts"):     # those enter at once, from their own feed's newest price
+            from .data.providers import last_price
+            ref = _f(last_price(config.INSTRUMENT_MAP[sig["symbol"]]))
+        ref = ref or _f(sig.get("entry"))
+        if bid <= 0 or ask <= 0 or ref <= 0:
+            return {"error": "لا يوجد سعر حي من الوسيط الآن (السوق مغلق؟). لا تنفيذ."}
+        gap = (bid + ask) / 2 - ref
+        if abs(gap) / ref > self.MAX_SHIFT:
+            return {"error": f"فرق السعر بين مصدر البيانات والوسيط كبير ({gap:+g}). لم يُرسل الأمر."}
+        return {**sig, **{k: float(sig[k]) + gap for k in ("entry", "stop", "target", "tp1", "tp2", "invalidation") if sig.get(k) is not None}}
+
     def place(self, sig: dict, size: dict, cid: str) -> dict:
         if self.live and not config.live_trading():
             return {"error": config.LIVE_LOCK_MSG}
@@ -282,6 +300,11 @@ class FileBridgeConnector:
             if not bm[sig["symbol"]].get("open"):
                 return {"error": "سوق هذا الرمز مغلق الآن عند الوسيط. لم يُرسل الأمر."}
         sym = self._sym(sig)
+        if sig.get("shift_to_broker"):
+            sig = self._shift_to_broker(sym, sig)
+            if "error" in sig:
+                return sig
+        levels = {"stop": float(sig["stop"]), "target": float(sig["target"])}      # what the broker really holds
         plan = self.size_for(sym, sig, size)
         if "error" in plan:
             return plan
@@ -292,7 +315,7 @@ class FileBridgeConnector:
             time.sleep(3)
             found = self._find(cid)    # the order may have reached the broker: never lose track of it
             if found:
-                return {"ok": True, "price": _f(found.get("open")), "qty": lots, "ref": found.get("pos"), "lots": lots, "risk": plan["risk"]}
+                return {"ok": True, "price": _f(found.get("open")), "qty": lots, "ref": found.get("pos"), "lots": lots, "risk": plan["risk"], **levels}
             return {"error": "حالة الأمر غير معروفة. راجع MT5 قبل أي إعادة."}
         if "_err" in r:
             return {"error": r["_err"]}
@@ -305,10 +328,10 @@ class FileBridgeConnector:
                 break
             time.sleep(1)
         return {"ok": True, "price": _f(found.get("open")) if found else (_f(r.get("price")) or sig["entry"]), "qty": lots,
-                "ref": (found or {}).get("pos") or r.get("ticket"), "lots": lots, "risk": plan["risk"]}
+                "ref": (found or {}).get("pos") or r.get("ticket"), "lots": lots, "risk": plan["risk"], **levels}
 
     def manage(self, positions: list[dict]) -> list[str]:
-        """At 2R (TP1) stop to entry + close half; then trail: every further R locks one R less."""
+        """At TP1 (2R, or the signal's own tp1_r) stop to entry + close half; then trail: every further R locks one R less."""
         st = self._status()
         if not st:
             return []
@@ -326,7 +349,7 @@ class FileBridgeConnector:
             sl = _f(mp.get("sl")) or None
             tp = _f(mp.get("tp"))
             behind = lambda level: sl is None or (sl - level) * d < -tol
-            if moved >= 2 and behind(entry):
+            if moved >= float(p.get("tp1_r") or 2) and behind(entry):
                 r = self.b.call("MODIFY", mp["pos"], f"{entry:.5f}", f"{tp:.5f}")
                 if r.get("ok") != "1":
                     log.warning("break-even move refused for %s: %s", p["symbol"], r.get("_err") or r.get("retcode"))
@@ -370,7 +393,7 @@ class FileBridgeConnector:
                 continue
             exit_ = self.b.call("DEAL", p["broker_ref"]) if p.get("broker_ref") else {}
             if exit_.get("ok") == "1" and _f(exit_.get("price")) > 0:
-                out.append({"id": p["id"], "price": _f(exit_.get("price"))})
+                out.append({"id": p["id"], "price": _f(exit_.get("price")), "profit": _f(exit_.get("profit")) if exit_.get("profit") else None})
             elif clock.now() - float(p.get("opened_at") or 0) > 1800 and self._missing_long(p):
                 out.append({"id": p["id"], "price": None, "external": True})
         return out

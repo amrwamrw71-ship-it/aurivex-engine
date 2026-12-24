@@ -92,6 +92,8 @@ def check_once() -> None:
             if prices[sym] is not None:
                 last_prices[sym] = {"price": prices[sym], "ts": clock.now()}
         px = prices[sym]
+        if sig.get("profile") == "scalp":
+            continue        # entered by the robot at once and managed by its own rules, on another price feed
         if px is None or not sig.get("entry_zone"):
             continue
         if (sig.get("rr") or 0) < MIN_RR and sig.get("profile") != "high_acc":

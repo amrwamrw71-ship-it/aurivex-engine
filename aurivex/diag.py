@@ -57,6 +57,22 @@ def main(hours: float = 48) -> int:
         lv = x.get("verified_at")
         print("     sizing base:", inf.get("sizing_base", "balance"), "· bonus credit present:", bool(inf.get("credit")),
               "· verified:", time.strftime("%m-%d %H:%M", time.gmtime(lv)) if lv else "?")
+    print("== hourly scalps: feed, cost and whether the smallest lot fits the risk cap")
+    from . import scalper
+    from .accounts import LIVE_MAX_RISK_PCT
+    bal = (db.q1("SELECT balance FROM broker_accounts WHERE mode='live' AND auto_on=1") or {}).get("balance") or 0
+    for x in scalper.setups("trade"):
+        if x["tf"] != 60:
+            continue
+        try:
+            df, m5 = scalper.candles24(x["sym"])
+            c = scalper.brokerscan.load_costs()[x["sym"]]
+            stop = x["sl"] * float(df["atr"].iloc[-1])
+            loss = stop / c["tick_size"] * c["tick_value"] * c["vmin"]
+            print("  ", x["sym"], "last hour", df.index[-1], "· last 5m", m5.index[-1], "· cost of stop", round(scalper.spread_of(x["sym"], float(df["close"].iloc[-1])) / stop, 3),
+                  "· smallest lot fits:", loss <= bal * LIVE_MAX_RISK_PCT / 100, "· can close half:", bal * 0.015 >= 2 * loss)
+        except Exception as e:
+            print("  ", x["sym"], "failed:", type(e).__name__, e)
     print("== exec log since", hours, "h")
     for r in db.q("SELECT ts, account_id, kind, ok, message FROM exec_log WHERE ts>=? AND kind!='verify' ORDER BY id", (since,)):
         print("  ", time.strftime("%m-%d %H:%M", time.gmtime(r["ts"])), r["account_id"], r["kind"], r["ok"], (r["message"] or "")[:90])

@@ -357,7 +357,7 @@ def publish(symbol, tf, strategy, cand, ev, bar_time, profile: str = "big_rr") -
         "news_ahead": [{k: e[k] for k in ("title_ar", "currency_ar", "impact_ar", "ts")} for e in ev["news"]["ahead"][:3]],
         "levels": None, "obstacle": None,
         "warning": "تحليل آلي وليس نصيحة استثمارية. الأداء السابق لا يضمن النتائج. التزم بإدارة المخاطر.",
-        "profile": profile,
+        "profile": profile, "shift_to_broker": inst.provider_symbol.endswith("=F"),      # futures feed (gold, silver, oil): not the broker's price
     }
     if profile == "high_acc":   # one target, reached more often: TP1 = TP2 = the target
         sig["strategy_ar"] += " · دقة عالية"
@@ -402,6 +402,8 @@ def _resolve(f: pd.DataFrame, bar_time: str, d: int, stop: float, target: float,
 def track_active(symbol: str, tf: str, f: pd.DataFrame) -> None:
     inst = INSTRUMENT_MAP[symbol]
     for s in db.q("SELECT * FROM signals WHERE status='ACTIVE' AND symbol=? AND timeframe=?", (symbol, tf)):
+        if s["strategy"].startswith("scalp_"):
+            continue                    # scalper.py follows its own signals on its own candles
         res = _resolve(f, s["bar_time"], s["direction"], s["stop"], s["target"], s["expires_bars"])
         if not res:
             continue
