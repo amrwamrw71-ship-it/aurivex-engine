@@ -65,8 +65,8 @@ Diagnosis without private data: run the workflow "Robot diagnosis" and read its 
 
 ## The two hourly setups that trade (owner's decision, 2026-12-24)
 
-- Gold 1h `rsi2_pullback` (half out at 0.7R, the stop then moves to the entry, the rest aims for 3R) and Nasdaq 1h `squeeze_breakout` (0.8R). Same account guards as every order: 1.5% risk (2% cap for the smallest lot), 3 open trades, 3% daily stop, 10% full stop.
-- Measured the way the robot trades (`research/gold_half_live.py`: entry 12 minutes late, a look every 5 minutes): Nasdaq 61% wins, +0.05R in 2012-2022 and +0.12R since 2023. Gold 59% wins, +0.07R since 2023, but 55% wins, -0.04R in 2012-2022: not proven.
+- Gold 1h `rsi2_pullback` (half out at 0.7R, the stop then moves to the entry, the rest aims for 3R) and Nasdaq 1h `squeeze_breakout` (stop x1.0, 0.8R). Same account guards as every order: 1.5% risk (2% cap for the smallest lot), 3 open trades, 3% daily stop, 10% full stop.
+- Measured the way the robot trades (`research/gold_half_live.py`: entry 12 minutes late, a look every 5 minutes): Nasdaq 62% wins, +0.06R in both 2012-2022 and since 2023 (x2.5 was as good, but its smallest lot broke the 2% cap). Gold 59% wins, +0.07R since 2023, but 55% wins, -0.04R in 2012-2022: not proven.
 - Candles: `scalper.candles24`, the 24-hour futures feed (NQ=F, GC=F), about 10 minutes late (`research/feed_delay.py`). An hour is judged only once all of it is known, at most 30 minutes after it closed.
 - Levels: `mt5file._shift_to_broker` moves entry, stop and target from the futures price to the broker's price. Every signal of the main engine on a futures feed (gold, silver, oil, gas) uses it too; before this the gold levels went to the broker unmoved.
 - `scalper.py` follows these signals itself on 5m candles and closes their records; the broker's own result (with the half, swap and commission) is what the account records. When the smallest lot cannot be halved, only the stop moves.

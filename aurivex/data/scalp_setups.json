@@ -1,21 +1,21 @@
 {
  "updated": "2026-12-24",
- "source": "research/market_study.py on branch research/ts-strategy: 9,880 configs, none passed. These were closest, so they are watched without orders. 2026-12-24, research/gold_highwr_study.py: 5,148 near-target configs on gold; the 4 that passed made nothing on 2012-2022 (highwr_confirm.py). Nasdaq 1h squeeze breakout at 0.8R held for 14 years (61.6% wins, +0.069R, nas_squeeze_check.py) but not on the S&P 500 or the DAX, so it is watched first. The best of the 4 gold ones (1h rsi2 pullback, half at 0.7R) is watched too, to see whether 2023-2026 continues. 2026-12-24, owner's decision: the two 1h setups trade real money at the account's risk. Measured the way the robot trades (entry 12 minutes late, a look every 5 minutes, research/gold_half_live.py): Nasdaq 61% wins, +0.06R over 2012-2026. Gold 59% wins, +0.07R in 2023-2026, but 55% wins, -0.04R in 2012-2022: not proven.",
+ "source": "research/market_study.py on branch research/ts-strategy: 9,880 configs, none passed. These were closest, so they are watched without orders. 2026-12-24, research/gold_highwr_study.py: 5,148 near-target configs on gold; the 4 that passed made nothing on 2012-2022 (highwr_confirm.py). Nasdaq 1h squeeze breakout at 0.8R held for 14 years (61.6% wins, +0.069R, nas_squeeze_check.py) but not on the S&P 500 or the DAX, so it is watched first. The best of the 4 gold ones (1h rsi2 pullback, half at 0.7R) is watched too, to see whether 2023-2026 continues. 2026-12-24, owner's decision: the two 1h setups trade real money at the account's risk. Measured the way the robot trades (entry 12 minutes late, a look every 5 minutes, research/gold_half_live.py): Nasdaq 62% wins, +0.06R over 2012-2026 (stop x1.0, because the smallest lot did not fit the 2% cap at x2.5; x1.0, x1.25, x1.5 and x2.5 gave +0.05 to +0.07R alike). Gold 59% wins, +0.07R in 2023-2026, but 55% wins, -0.04R in 2012-2022: not proven.",
  "setups": [
   {
    "sym": "NAS100",
    "tf": 60,
    "rule": "squeeze_breakout",
    "tp": 0.8,
-   "sl": 2.5,
+   "sl": 1.0,
    "volume": false,
    "status": "trade",
-   "wr": 0.614,
-   "exp": 0.064,
-   "n": 1328,
-   "pf": 1.16,
+   "wr": 0.616,
+   "exp": 0.059,
+   "n": 1549,
+   "pf": 1.15,
    "grade": "B",
-   "note": "اختراق بعد هدوء على ناسداك (ساعة). في اختبار 2012 إلى 2026: ربحت 61% من الصفقات، ومتوسط الربح صغير."
+   "note": "اختراق بعد هدوء على ناسداك (ساعة). في اختبار 2012 إلى 2026: ربحت 62% من الصفقات، ومتوسط الربح صغير."
   },
   {
    "sym": "XAUUSD",
