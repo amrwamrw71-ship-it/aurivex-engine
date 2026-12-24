@@ -63,7 +63,7 @@ def go(sym, name, sl, liquid, variants, delays=(1,)):
         i = np.searchsorted(t1, s.index.as_unit("ns").asi8 + (60 + dl) * 60 * 10**9)
         k = i < len(t1) - 1
         i, d, q = i[k], s["direction"].to_numpy(np.int64)[k], s["risk"].to_numpy(float)[k]
-        k = (t1[i] - (s.index.as_unit("ns").asi8[: len(k)][k] + 3600 * 10**9) <= 15 * 60 * 10**9) & (o[i] * cost / q <= 0.25)
+        k = (t1[i] - (s.index.as_unit("ns").asi8[: len(k)][k] + 3600 * 10**9) <= 40 * 60 * 10**9) & (o[i] * cost / q <= 0.25)
         i, d, q = i[k], d[k], q[k]
         for lab, hf, tp, frac, every in variants:
             r, x = walk(i, d, q, hf, tp, frac, every, 2880, o, h, l, c)
@@ -73,9 +73,9 @@ def go(sym, name, sl, liquid, variants, delays=(1,)):
             y = pd.to_datetime(t1[i[z]]).year
             for per, w in (("2012-2022", y <= 2022), ("2023-now", y >= 2023)):
                 v = ms.st(net[w])
-                print(f"| {lab}, entry +{dl} min | {per} | {v['n']} | {v['wr']} | {v['exp']:+.3f} | {v['pf']} | {v['t']} |", flush=True)
+                v['n'] and print(f"| {lab}, entry +{dl} min | {per} | {v['n']} | {v['wr']} | {v['exp']:+.3f} | {v['pf']} | {v['t']} |", flush=True)
 
 
 g.hd.START = dt.date(2012, 1, 1)
-go("XAUUSD", "rsi2_pullback", 1.5, True, [("touch, half", .7, 3., .5, 1), ("look 5m, half", .7, 3., .5, 5), ("look 5m, no half", .7, 3., 0., 5), ("single 0.7R", 9., .7, 0., 1), ("single 1R", 9., 1., 0., 1), ("single 3R", 9., 3., 0., 1)], (1, 3, 6))
-go("NAS100", "squeeze_breakout", 2.5, False, [("single 0.8R", 9., .8, 0., 1)], (1, 3, 6))
+go("XAUUSD", "rsi2_pullback", 1.5, True, [("touch, half", .7, 3., .5, 1), ("look 5m, half", .7, 3., .5, 5), ("look 5m, no half", .7, 3., 0., 5), ("single 0.7R", 9., .7, 0., 1), ("single 1R", 9., 1., 0., 1), ("single 3R", 9., 3., 0., 1)], (1, 6, 12, 20))
+go("NAS100", "squeeze_breakout", 2.5, False, [("single 0.8R", 9., .8, 0., 1)], (1, 6, 12, 20))
