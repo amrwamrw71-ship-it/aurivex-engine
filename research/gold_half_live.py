@@ -77,6 +77,6 @@ def go(sym, name, sl, liquid, variants, delays=(1,)):
 
 
 g.hd.START = dt.date(2012, 1, 1)
-for sl in (1.0, 1.25, 1.5, 2.5):        # a small account: the smallest lot only fits a nearer stop
+for sl in (0.75, 1.0, 1.5):        # a small account: the smallest lot only fits a nearer stop
     print(f"\nstop x{sl}")
-    go("NAS100", "squeeze_breakout", sl, False, [("single 0.8R", 9., .8, 0., 1)], (1, 12, 20))
+    go("XAUUSD", "rsi2_pullback", sl, True, [("look 5m, half", .7, 3., .5, 5), ("look 5m, no half", .7, 3., 0., 5), ("single 0.8R", 9., .8, 0., 1)], (1, 12))
