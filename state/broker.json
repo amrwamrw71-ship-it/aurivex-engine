@@ -13,7 +13,7 @@
    "symbols": 41
   },
   "Indexes": {
-   "open": 9,
+   "open": 7,
    "symbols": 32
   },
   "Local": {
@@ -25,7 +25,7 @@
    "symbols": 3
   },
   "Stocks": {
-   "open": 98,
+   "open": 0,
    "symbols": 199
   },
   "Synthetics": {
@@ -33,20 +33,10 @@
    "symbols": 13
   }
  },
- "open_now": 210,
+ "open_now": 110,
  "open_symbols": [
-  "AAPL",
   "AAVE",
-  "ABBV",
-  "ABT",
   "ADA",
-  "ADBE",
-  "ADP",
-  "AIG",
-  "AMD",
-  "AMGN",
-  "AMT",
-  "AMZN",
   "APT",
   "AR",
   "ATOM",
@@ -56,51 +46,25 @@
   "AUDNZD",
   "AUDSGD",
   "AUDUSD",
-  "AUS200",
   "AVAX",
-  "AVGO",
-  "AXP",
   "AXS",
-  "BA",
-  "BABA",
-  "BAC",
-  "BB",
   "BCH",
-  "BIDU",
-  "BIIB",
-  "BILI",
-  "BK",
-  "BMY",
   "BNB",
   "BOOM_100",
   "BOOM_200",
   "BTC",
   "BTCUSD",
-  "BYND",
-  "C",
   "CADCHF",
   "CADJPY",
   "CAKE",
   "CHFJPY",
-  "CHTR",
-  "CMCSA",
-  "CME",
   "COMP",
-  "COST",
   "CRASH_100",
   "CRASH_200",
-  "CSCO",
-  "CSX",
-  "CVS",
   "DASH",
   "DE30",
-  "DELL",
-  "DIS",
   "DJ30",
   "DOGE",
-  "EBAY",
-  "EDU",
-  "EQIX",
   "ETC",
   "ETH",
   "ETHUSD",
@@ -113,103 +77,47 @@
   "EURNZD",
   "EURSGD",
   "EURUSD",
-  "F",
-  "FB",
   "FET",
   "FIL",
   "FR40",
-  "FTNT",
   "FTT",
-  "FUTU",
   "GBPAUD",
   "GBPCAD",
   "GBPCHF",
   "GBPJPY",
   "GBPNZD",
   "GBPUSD",
-  "GE",
-  "GILD",
-  "GM",
-  "GOOGL",
-  "GS",
-  "HD",
-  "HK50",
-  "IBM",
   "ICP",
   "IMXM",
   "INJ",
-  "INTC",
-  "INTU",
-  "ISRG",
-  "JD",
-  "JNJ",
-  "JPM",
-  "KO",
-  "LI",
-  "LIN",
   "LINK",
-  "LLY",
-  "LMT",
   "LTC",
-  "MA",
-  "MCD",
-  "MDLZ",
-  "META",
-  "MMM",
-  "MO",
-  "MRK",
-  "MRNA",
-  "MS",
-  "MSFT",
   "MXNJPY",
   "NASDAQ-100",
   "NEAR",
   "NEO",
-  "NFLX",
-  "NIO",
-  "NKE",
   "NOKJPY",
-  "NTES",
-  "NVDA",
   "NZDCAD",
   "NZDCHF",
   "NZDJPY",
   "NZDSGD",
   "NZDUSD",
-  "ORCL",
   "PAXG",
-  "PDD",
-  "PEP",
-  "PFE",
-  "PG",
-  "PM",
   "POL",
-  "PYPL",
   "QNT",
-  "RACE",
-  "REGN",
   "RENDER",
-  "SBUX",
   "SGDJPY",
   "SOL",
-  "SPCX",
   "STORM_200",
   "STORM_500",
   "STXK",
   "SUI",
-  "T",
   "TAO",
-  "TMO",
-  "TMUS",
   "TON",
   "TRUMP",
   "TRX",
-  "TSLA",
-  "TSM",
   "UK100",
-  "UNH",
   "UNIS",
-  "UPS",
   "US500",
   "USDCAD",
   "USDCHF",
@@ -220,19 +128,13 @@
   "USDNOK",
   "USDSGD",
   "USDZAR",
-  "V",
-  "VIPS",
   "VOL_10",
   "VOL_100",
   "VOL_20",
   "VOL_75",
   "VOL_80",
   "VOL_88",
-  "VRTX",
-  "VZ",
-  "WFC",
   "WIF",
-  "WMT",
   "XAGUSD",
   "XAUAUD",
   "XAUT",
@@ -240,16 +142,14 @@
   "XBRUSD",
   "XLM",
   "XNGUSD",
-  "XOM",
   "XRP",
   "XTIUSD",
-  "YUMC",
   "ZEC"
  ],
  "ours": {
   "AAPL": {
    "broker": "AAPL",
-   "open": true
+   "open": false
   },
   "ADAUSD": {
    "broker": "ADA",
@@ -257,11 +157,11 @@
   },
   "AMD": {
    "broker": "AMD",
-   "open": true
+   "open": false
   },
   "AMZN": {
    "broker": "AMZN",
-   "open": true
+   "open": false
   },
   "AUDCAD": {
    "broker": "AUDCAD",
@@ -365,7 +265,7 @@
   },
   "GOOGL": {
    "broker": "GOOGL",
-   "open": true
+   "open": false
   },
   "LINKUSD": {
    "broker": "LINK",
@@ -373,11 +273,11 @@
   },
   "META": {
    "broker": "META",
-   "open": true
+   "open": false
   },
   "MSFT": {
    "broker": "MSFT",
-   "open": true
+   "open": false
   },
   "NAS100": {
    "broker": "NASDAQ-100",
@@ -385,7 +285,7 @@
   },
   "NVDA": {
    "broker": "NVDA",
-   "open": true
+   "open": false
   },
   "NZDJPY": {
    "broker": "NZDJPY",
@@ -413,7 +313,7 @@
   },
   "TSLA": {
    "broker": "TSLA",
-   "open": true
+   "open": false
   },
   "UK100": {
    "broker": "UK100",
@@ -469,6 +369,6 @@
   }
  },
  "total": 357,
- "updated": 1798145692,
+ "updated": 1798146293,
  "who": "803306d97c"
 }
