@@ -1192,6 +1192,19 @@
     v.querySelectorAll("[data-copy]").forEach((b) => b.onclick = () => { try { navigator.clipboard.writeText(b.dataset.copy); toast("نُسخ"); } catch (_) { toast(b.dataset.copy, 8000); } });
   }
 
+  const cur = (a) => (/^(USC|USX|CENT)$/i.test((a.info || {}).currency || "") ? (x) => fx(x) + " سنت" : (x) => "$" + fx(x));   // cent accounts are not dollars
+  function growthCard(g) {
+    if (!g) return "";
+    const s = g.stats, u = esc(g.unit), money = (x) => `<b class="num" dir="ltr">${fx(x)}</b> ${u}`, IC = { done: "✅", now: "🔵", next: "🟢", locked: "🔒" };
+    return `<section class="panel mt growth"><h2 style="margin:0">🌱 خطة نمو الحساب</h2>
+      <ol class="stages">${g.stages.map((x) => `<li class="${x.state}"><span class="st-ic">${IC[x.state]}</span><div><b>${esc(x.t)}</b><div class="small muted">${esc(x.d)}</div></div></li>`).join("")}</ol>
+      <div class="grid g3 mt small"><div>مخاطرة الصفقة القادمة<br>${money(g.risk_now)}</div><div>كانت في البداية<br>${money(g.risk_start)}</div>
+        <div>متوسط الربح اليومي<br><span class="${g.per_day >= 0 ? "up" : "down"}">${money(g.per_day)}</span></div></div>
+      <div class="small muted mt">الروبوت يحسب اللوت من رصيدك قبل كل صفقة (${fx(g.risk_pct, 1)}%)، فيكبر مع الربح ويصغر مع الخسارة.${g.goal_day ? ` هدفك ${fx(g.goal_day, 0)} سنت يومياً يساوي <span class="num" dir="ltr">${fx(g.goal_pct, 1)}%</span> من الحساب كل يوم، وهو هدف وليس ضماناً.` : ""}</div>
+      <h3 class="mt">شروط الانتقال إلى الحساب الممول</h3>
+      ${g.checks.map((c) => `<div class="rk"><span>${c.ok ? "✅" : "⏳"} ${esc(c.t)}</span><span class="small"><b class="num">${esc(c.now)}</b> <span class="muted">· المطلوب ${esc(c.need)}</span></span></div>${c.frac != null ? `<div class="meter"><i class="hi" style="width:${Math.round(c.frac * 100)}%"></i></div>` : ""}`).join("")}
+      <div class="small muted mt">${s.trades ? `منذ بدء الخطة: ${s.trades} صفقة حقيقية مغلقة، نسبة الفوز ${pct(s.win_rate)}، والمجموع <span class="num" dir="ltr">${sgn(s.sum_r)}R</span>.` : "لم تُغلق أي صفقة حقيقية منذ بدء الخطة."}</div></section>`;
+  }
   VIEWS.accounts = async (v, arg) => {
     if (arg) return accountDetail(v, parseInt(arg, 10));
     const [d, b] = await Promise.all([api("/api/accounts"), api("/api/brokers")]);
@@ -1199,8 +1212,8 @@
     const card = (a) => { const [st, cls] = ST_AR[a.status] || [a.status, ""]; return `<div class="card acc-card">
         <div class="row-between"><a href="#/accounts/${a.id}"><h2 style="margin:0">${esc(a.name)}</h2></a><span class="tag ${cls}">${st}</span></div>
         <div class="small muted">${esc(a.market_ar)} · ${esc(a.broker_info.name)} · <span class="tag ${a.mode === "live" ? "down" : "brand"}">${MODE_AR[a.mode] || a.mode}</span></div>
-        <div class="grid g3 mt small"><div>الرصيد<br><b class="num">${a.balance != null ? "$" + fx(a.balance) : "—"}</b></div>
-          <div>اليوم<br><b class="num ${a.day_pnl >= 0 ? "up" : "down"}">$${fx(a.day_pnl)}</b></div><div>مفتوحة<br><b class="num">${a.open_positions}</b></div></div>
+        <div class="grid g3 mt small"><div>الرصيد<br><b class="num">${a.balance != null ? cur(a)(a.balance) : "—"}</b></div>
+          <div>اليوم<br><b class="num ${a.day_pnl >= 0 ? "up" : "down"}">${cur(a)(a.day_pnl)}</b></div><div>مفتوحة<br><b class="num">${a.open_positions}</b></div></div>
         ${a.error && a.status === "error" ? `<div class="notice warn small mt">${esc(a.error)}</div>` : ""}
         ${a.status === "pending" ? '<div class="notice small mt">⏳ أُرسل للسحابة، يظهر الاتصال خلال دقائق. اسحب للتحديث.</div>' : ""}
         ${a.status === "linking" ? '<div class="notice small mt">⏳ السحابة تشغّل منصة MT5 خاصة بهذا الحساب. أول ربط يأخذ 5 إلى 15 دقيقة، والتطبيق يعيد المحاولة وحده ويرسل لك «متصل ✅»، ثم يبدأ التداول عليه إن طلبت ذلك.</div>' : ""}
@@ -1215,6 +1228,7 @@
           <div class="small">${robotOn ? "يمسح الأسواق كل 5 دقائق من السحابة ويدخل الصفقات على الحسابات التي فعّلت لها التنفيذ التلقائي." : "الإشارات تصلك، لكن الروبوت لا يفتح أي صفقة."}</div></div>
           ${window.AurivexPhone && !window.AurivexPhone.isOwner() ? '<span class="small muted">يشغّله ويوقفه صاحب التطبيق. أنت تتحكم بحساباتك من الأسفل.</span>' : `<button class="btn big ${robotOn ? "danger" : "primary"}" id="robotBtn">${ic(robotOn ? "power" : "bolt", 18)} ${robotOn ? "إيقاف الروبوت" : "تشغيل الروبوت"}</button>`}</div></section>
       <div class="small muted mt">🔔 مفاتيح الإشعارات في «الإعدادات».</div>
+      ${growthCard(d.growth)}
       <section class="panel mt ${real.enabled ? "real-on" : ""}">
         <div class="row-between"><div><h2 style="margin:0">${real.enabled ? "🔴 التداول الحقيقي مفعّل لك" : "⚪ التداول الحقيقي مطفأ (الوضع الآمن)"}</h2>
         <div class="small muted">خاص بك وحدك، ولا يؤثر على حساب صديقك. الحسابات التجريبية تعمل دائماً.</div></div>
@@ -1331,8 +1345,8 @@
     const d = await api(`/api/accounts/${id}/detail`); const a = d.account; const r = a.risk, p = a.prop;
     const info = a.info || {};
     v.innerHTML = `<a href="#/accounts" class="small">→ كل الحسابات</a>
-      <div class="grid g4 mt"><div class="card kpi"><div class="label">${esc(a.name)}</div><div class="value num">${a.balance != null ? "$" + fx(a.balance) : "—"}</div><div class="sub">${esc(a.broker_info.name)} · ${MODE_AR[a.mode]}</div></div>
-        <div class="card kpi"><div class="label">الربح اليوم</div><div class="value num">${"$" + fx(d.closed.filter((x) => x.closed_at && x.closed_at > Date.now() / 1000 - 86400).reduce((s, x) => s + (x.pnl || 0), 0))}</div></div>
+      <div class="grid g4 mt"><div class="card kpi"><div class="label">${esc(a.name)}</div><div class="value num">${a.balance != null ? cur(a)(a.balance) : "—"}</div><div class="sub">${esc(a.broker_info.name)} · ${MODE_AR[a.mode]}</div></div>
+        <div class="card kpi"><div class="label">الربح اليوم</div><div class="value num">${cur(a)(d.closed.filter((x) => x.closed_at && x.closed_at > Date.now() / 1000 - 86400).reduce((s, x) => s + (x.pnl || 0), 0))}</div></div>
         <div class="card kpi"><div class="label">صفقات مفتوحة</div><div class="value num">${d.open.length}</div></div>
         <div class="card kpi"><div class="label">آخر تحقق</div><div class="small">${a.verified_at ? new Date(a.verified_at * 1000).toLocaleString("ar-EG-u-nu-latn") : "—"}</div></div></div>
       ${info.balances ? `<div class="card mt"><h2>الأرصدة في المنصة</h2><div class="small">${Object.entries(info.balances).map(([k, x]) => `<span class="tag">${esc(k)}: <b class="num">${fx(x, 6)}</b></span>`).join(" ")}</div></div>` : ""}
