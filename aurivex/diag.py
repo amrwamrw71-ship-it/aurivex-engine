@@ -78,6 +78,19 @@ def main(hours: float = 48) -> int:
                   "· smallest lot fits:", loss <= bal * LIVE_MAX_RISK_PCT / 100, "· can close half:", bal * 0.015 >= 2 * loss)
         except Exception as e:
             print("  ", x["sym"], "failed:", type(e).__name__, e)
+    print("== three trades a day: would each account take them, and does the smallest lot fit the risk cap")
+    from . import accounts, daily3
+    for r in db.q("SELECT id FROM broker_accounts WHERE auto_on=1 AND signals_on=1"):
+        acc = accounts.get(r["id"])
+        for x in daily3.PLAN:
+            try:
+                c = scalper.brokerscan.load_costs()[x["sym"]]
+                stop = x["stop"] * c["price"]
+                sig = {"id": "diag", "symbol": x["sym"], "direction": 1, "timeframe": "5m", "grade": "C", "stats": {"win_rate": x["wr"]}, "strategy": "scalp_daily3_" + x["slot"], "plan": daily3.KEY}
+                print("  ", acc["id"], acc["mode"], x["slot"], "· owner's account:", acc["user_id"] == accounts.owner_id(), "· filters:", accounts.quality_check(acc["risk"], sig) or "pass",
+                      "· smallest lot:", f"{stop / c['tick_size'] * c['tick_value'] * c['vmin'] / (acc['balance'] or 1):.2%} of the balance", "· two trades on one market:", (acc.get("info") or {}).get("hedging"))
+            except Exception as e:
+                print("  ", acc["id"], x["slot"], "failed:", type(e).__name__, e)
     print("== exec log since", hours, "h")
     for r in db.q("SELECT ts, account_id, kind, ok, message FROM exec_log WHERE ts>=? AND kind!='verify' ORDER BY id", (since,)):
         print("  ", time.strftime("%m-%d %H:%M", time.gmtime(r["ts"])), r["account_id"], r["kind"], r["ok"], (r["message"] or "")[:90])

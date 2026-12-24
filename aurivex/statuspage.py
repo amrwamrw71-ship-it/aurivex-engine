@@ -104,7 +104,9 @@ def scorecard(db, now: float) -> list[str]:
 
 def by_strategy(db) -> list[str]:
     """All-time wins/losses per strategy (best first), so the owner sees which one is strongest. Counts and R only."""
+    from . import daily3
     from .strategies import STRATEGIES
+    plan = {"daily3_" + p["slot"]: f"الخطة اليومية: صفقة {p['ar']}" for p in daily3.PLAN}
     rows = db.q("SELECT strategy, outcome, r_result FROM signals WHERE status!='ACTIVE' AND r_result IS NOT NULL")
     if not rows:
         return []
@@ -117,7 +119,7 @@ def by_strategy(db) -> list[str]:
     out = ["### حسب الاستراتيجية (منذ البداية، الأقوى أولاً)", ""]
     for k, (w, n, tot) in sorted(agg.items(), key=lambda kv: kv[1][2], reverse=True):
         base = k.removeprefix("scalp_")
-        name = ("سكالبينج: " if base != k else "") + STRATEGIES[base].name_ar if base in STRATEGIES else k
+        name = ("سكالبينج: " if base != k else "") + STRATEGIES[base].name_ar if base in STRATEGIES else plan.get(base, k)
         out.append(f"- {name}: ✅ {w} · ❌ {n - w} · فوز {w / n:.0%} · {tot:+.1f}R")
     return out + [""]
 
@@ -150,7 +152,7 @@ def monitoring(db, now: float) -> list[str]:
     out.append(f"- محرك السكالبينج: إعدادات مسموح لها بالتداول {s['trade_setups']}، تحت المراقبة {s['watch_setups']}، نتائج مراقبة {s['closed']} "
                f"(ربح {s['wins']}، المجموع {s['sum_r']:+.2f}R)")
     out += ["  - " + x for x in scalper.lines()]
-    out.append("- خطة 3 صفقات في اليوم، صباح وظهر وعصر (تجربة بدون مال):")
+    out.append("- خطة 3 صفقات في اليوم، صباح وظهر وعصر (على الحقيقي، وتُفتح فوق حد الثلاث صفقات):")
     out += ["  - " + x for x in daily3.lines()]
     return out + [""]
 

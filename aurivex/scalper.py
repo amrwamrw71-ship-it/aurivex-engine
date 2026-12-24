@@ -233,14 +233,14 @@ def _send(s: dict, p: dict) -> str:
     from . import accounts, ledger, notify
     from .data.providers import last_price
     inst, k = config.INSTRUMENT_MAP[p["sym"]], hashlib.sha1(f"scalp|{p['setup']}|{p['bar']}".encode()).hexdigest()[:16]
-    half, name = p.get("half"), strategies.STRATEGIES[s["rule"]].name_ar if s["rule"] in strategies.STRATEGIES else s["rule"]
+    half, name = p.get("half"), s.get("name") or (strategies.STRATEGIES[s["rule"]].name_ar if s["rule"] in strategies.STRATEGIES else s["rule"])
     tp1 = p["entry"] + p["dir"] * half * abs(p["entry"] - p["stop"]) if half else p["target"]
     rr, st = round(abs(p["target"] - p["entry"]) / abs(p["entry"] - p["stop"]), 2), {"win_rate": s["wr"], "expectancy": s["exp"], "n": s["n"], "profit_factor": s["pf"], "wr_low": s["wr"], "wr_high": s["wr"], "max_dd": 0}
-    sig = {"id": k, "symbol": p["sym"], "name_ar": inst.name_ar, "timeframe": TF_NAME[p["tf"]], "strategy": "scalp_" + s["rule"], "strategy_ar": f"سكالبينج: {name}",
+    sig = {"id": k, "symbol": p["sym"], "name_ar": inst.name_ar, "timeframe": TF_NAME[p["tf"]], "strategy": "scalp_" + s["rule"], "strategy_ar": name if s.get("name") else f"سكالبينج: {name}",
            "direction": p["dir"], "entry": p["entry"], "stop": p["stop"], "target": p["target"], "tp1": tp1, "tp1_r": half, "tp2": p["target"], "rr": rr, "grade": s.get("grade", "B"), "score": 1.0,
            "stats": st, "bar_time": p["bar"], "published_at": clock.now(), "expires_bars": MAX_BARS, "entry_zone": [p["entry"], p["entry"]], "news_ahead": [],
            "valid_until": clock.now() + LATE_S, "invalidation": p["stop"], "agents": {}, "explanation": s.get("note") or "إعداد سكالبينج نجح في الاختبار بعد سبريد وسيطك.", "profile": "scalp",
-           "shift_to_broker": inst.provider != "binance"}
+           "shift_to_broker": inst.provider != "binance", **(s.get("sig") or {})}
     h = ledger.append("signal", k, {x: sig[x] for x in ("id", "symbol", "timeframe", "strategy", "direction", "entry", "stop", "target", "rr", "bar_time", "grade", "score")})
     with db.tx() as c:
         c.execute("INSERT OR IGNORE INTO signals(id,symbol,timeframe,strategy,direction,entry,stop,target,rr,score,grade,bar_time,published_at,expires_bars,status,data,ledger_hash) "

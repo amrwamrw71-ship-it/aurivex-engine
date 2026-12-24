@@ -91,14 +91,23 @@ unseen stretch): 1,794 trades of pairs that had passed: 32% wins, -0.048R after 
 higher PF) did not help. So the lab's methods (profiles big_rr / high_acc) are not proven to earn. `state/real-scope.txt` = `tested` in
 aurivex-engine limits real accounts to the profiles scalp and edge (`config.real_money_takes`); no file = every method.
 
-## Three trades a day (owner's ask of 2026-12-24, paper only)
+## Three trades a day (owner's ask of 2026-12-24, real money since that evening)
 - Asked: gold or Nasdaq, one trade in the morning, at noon and in the afternoon, stop 35-40 points, target 100-200. `research/daily3_study.py`
   on `research/ts-strategy` (`results/DAILY3_SUMMARY.md`): 7,200 configs, 1-minute prices 2019 to 2026-12, measured spread, chosen on 2019-2022, judged on 2023-2026.
 - With the asked stop the chosen plan lost on the unseen years: gold -0.077R, Nasdaq -0.087R a trade (18% and 10% wins). The average rule loses about
   the spread. Stops of 80-120 points: +0.04R for both, with falls of 103R and 51R on the way.
 - 21 configs passed both periods; the same test on random prices let 124 through, so these passes prove nothing.
-- `aurivex/daily3.py` follows three of them without money (stop 120, target 450): gold morning burst, Nasdaq at noon with the 1h trend, Nasdaq
-  afternoon buy (17:30 Aden). They were picked with both periods in view. Results: STATUS.md and «الخطة اليومية» in Telegram. It has no order code.
+- `aurivex/daily3.py` trades three of them (stop 120, target 450): gold morning burst, Nasdaq at noon with the 1h trend, Nasdaq afternoon buy
+  (17:30 Aden). They were picked with both periods in view, so the profit is not proven. Entered 6 minutes late, as the robot does
+  (`results/DAILY3_LATE.md`): +0.07R in 2019-2022, +0.05R since 2023, 33% wins, 62% of months in profit, but the worst fall was 58R. At 1.5% a
+  trade the account's 10% full stop will therefore be reached at some point even if the plan works.
+- The owner ordered real money and "even if three trades are open" in writing (2026-12-24 21:29 Aden). So a signal marked `plan` may use
+  `accounts.PLAN_PLACES` = 3 more places and 6% more open risk (11% in all). Unchanged: 1.5% a trade (2% cap for the smallest lot), 3% daily
+  stop, 10% full stop, pause after 4 losses, two trades on the same bet, spread check. Other signals still stop at 3 open trades. Only the
+  first user's accounts get the plan.
+- Two slots share the Nasdaq. The second opens beside the first only if the EA reports a hedging account (`hedging` in the status file).
+- Exits as tested: no half at 2R and no trailing (`exits`), noon moves the stop to the entry at +1R, all closed at 20:45 UTC (`close_by`).
+- A slot back to paper: `"real": False` in `daily3.PLAN`. Results: STATUS.md and «الخطة اليومية» in Telegram.
 
 ## Two hours without saving (2026-12-24 15:25 to 17:19 UTC)
 - GitHub's push protection took a piece of the encrypted database for a password ("VolcEngine Access Key ID"; the text is random, no secret was in it).
