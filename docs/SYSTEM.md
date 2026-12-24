@@ -90,3 +90,12 @@ Found and fixed, each with a test (`tests/test_feed_candles.py`, `tests/test_rec
 unseen stretch): 1,794 trades of pairs that had passed: 32% wins, -0.048R after costs (about 0 before costs). Stricter gates (more trades, lower p,
 higher PF) did not help. So the lab's methods (profiles big_rr / high_acc) are not proven to earn. `state/real-scope.txt` = `tested` in
 aurivex-engine limits real accounts to the profiles scalp and edge (`config.real_money_takes`); no file = every method.
+
+## Three trades a day (owner's ask of 2026-12-24, paper only)
+- Asked: gold or Nasdaq, one trade in the morning, at noon and in the afternoon, stop 35-40 points, target 100-200. `research/daily3_study.py`
+  on `research/ts-strategy` (`results/DAILY3_SUMMARY.md`): 7,200 configs, 1-minute prices 2019 to 2026-12, measured spread, chosen on 2019-2022, judged on 2023-2026.
+- With the asked stop the chosen plan lost on the unseen years: gold -0.077R, Nasdaq -0.087R a trade (18% and 10% wins). The average rule loses about
+  the spread. Stops of 80-120 points: +0.04R for both, with falls of 103R and 51R on the way.
+- 21 configs passed both periods; the same test on random prices let 124 through, so these passes prove nothing.
+- `aurivex/daily3.py` follows three of them without money (stop 120, target 450): gold morning burst, Nasdaq at noon with the 1h trend, Nasdaq
+  afternoon buy (17:30 Aden). They were picked with both periods in view. Results: STATUS.md and «الخطة اليومية» in Telegram. It has no order code.

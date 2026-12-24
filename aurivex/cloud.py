@@ -196,7 +196,7 @@ def _acc_digest() -> str:
 
 
 # what the side strategies remember between rounds (open trades, setups already used): losing it repeats or forgets a trade
-FOLLOWED = ("sidebot", "ts_strategy", "scalper", "edge_strategies", "gold_london_paper", "orb_paper", "crypto_trend",
+FOLLOWED = ("sidebot", "ts_strategy", "scalper", "edge_strategies", "gold_london_paper", "orb_paper", "crypto_trend", "daily3_paper",
             "health_alerted", "news_warned", "owner_notes_sent", "learn_paused", "agent_weights")
 
 
@@ -380,6 +380,12 @@ def _round(cloud_dir: str, faults: _Faults) -> int:
             print("SCALP:", ev)
     except Exception:
         log.warning("scalper failed", exc_info=True)
+    try:
+        from . import daily3   # morning, noon and afternoon trade on gold / Nasdaq, paper only (owner's ask 2026-12-24)
+        for ev in daily3.run_once():
+            print("DAILY3:", ev)
+    except Exception:
+        log.warning("daily3 failed", exc_info=True)
     try:
         from . import notify
         notify.wa_flush()   # WhatsApp messages refused earlier (rate limits) go out now

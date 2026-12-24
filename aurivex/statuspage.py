@@ -125,7 +125,7 @@ def by_strategy(db) -> list[str]:
 def monitoring(db, now: float) -> list[str]:
     """Last 24 h in counts: opportunities, rejections and why, executions, spread, slippage. No money (public page)."""
     from collections import Counter
-    from . import brokerscan, forensics, scalper
+    from . import brokerscan, daily3, forensics, scalper
     since = now - 86400
     pub = db.q("SELECT id, timeframe FROM signals WHERE published_at>=?", (since,))
     rej = db.q("SELECT data FROM no_trade WHERE created_at>=?", (since,))
@@ -150,6 +150,8 @@ def monitoring(db, now: float) -> list[str]:
     out.append(f"- محرك السكالبينج: إعدادات مسموح لها بالتداول {s['trade_setups']}، تحت المراقبة {s['watch_setups']}، نتائج مراقبة {s['closed']} "
                f"(ربح {s['wins']}، المجموع {s['sum_r']:+.2f}R)")
     out += ["  - " + x for x in scalper.lines()]
+    out.append("- خطة 3 صفقات في اليوم، صباح وظهر وعصر (تجربة بدون مال):")
+    out += ["  - " + x for x in daily3.lines()]
     return out + [""]
 
 
