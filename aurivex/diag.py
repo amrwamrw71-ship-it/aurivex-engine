@@ -60,6 +60,7 @@ def main(hours: float = 48) -> int:
     print("== hourly scalps: feed, cost and whether the smallest lot fits the risk cap")
     from . import scalper
     from .accounts import LIVE_MAX_RISK_PCT
+    print("   checks today:", scalper.summary()["checks_today"], "· last judged candles:", scalper.state()["last"])
     bal = (db.q1("SELECT balance FROM broker_accounts WHERE mode='live' AND auto_on=1") or {}).get("balance") or 0
     for x in scalper.setups("trade"):
         if x["tf"] != 60:
