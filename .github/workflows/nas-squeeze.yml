@@ -1,0 +1,28 @@
+name: Nasdaq squeeze check
+# Research only, no orders.
+on:
+  push:
+    branches: [research/ts-strategy]
+    paths: [.github/workflows/nas-squeeze.yml, research/nas_squeeze_check.py]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        sym: [NAS100, US500, GER40]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q numpy pandas numba httpx
+      - uses: actions/cache/restore@v4
+        with:
+          path: research/cache
+          key: hd-${{ github.run_id }}
+          restore-keys: hd-
+      - run: python research/nas_squeeze_check.py ${{ matrix.sym }}
