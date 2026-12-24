@@ -99,3 +99,10 @@ aurivex-engine limits real accounts to the profiles scalp and edge (`config.real
 - 21 configs passed both periods; the same test on random prices let 124 through, so these passes prove nothing.
 - `aurivex/daily3.py` follows three of them without money (stop 120, target 450): gold morning burst, Nasdaq at noon with the 1h trend, Nasdaq
   afternoon buy (17:30 Aden). They were picked with both periods in view. Results: STATUS.md and «الخطة اليومية» in Telegram. It has no order code.
+
+## Two hours without saving (2026-12-24 15:25 to 17:19 UTC)
+- GitHub's push protection took a piece of the encrypted database for a password ("VolcEngine Access Key ID"; the text is random, no secret was in it).
+  That commit stayed in the line, so all 69 later pushes were refused; the engine kept working, but its memory of those two hours ended with
+  its server. The next server started from 15:20; stops and targets were at the broker all along.
+- `deploy/cloud/save_state.sh` (engine-mt5.yml and scan.yml) now drops the refused commits and sends one new commit with the database encrypted
+  again; another refused file is left out. Switches changed meanwhile by others are not put back. Tests: `tests/test_save_state.py`.

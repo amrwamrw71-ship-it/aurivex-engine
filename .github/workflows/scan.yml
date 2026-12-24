@@ -68,10 +68,7 @@ jobs:
               if grep -q "changed=true" "$GITHUB_OUTPUT"; then
                 python -m aurivex.vault pack state work > /dev/null
                 git add -A state
-                if ! git diff --cached --quiet; then
-                  git commit -qm "scan"
-                  for i in 1 2 3; do git push -q && break; git pull -q --rebase -X theirs || true; done
-                fi
+                bash deploy/cloud/save_state.sh work || true
               fi
             fi
             [ -n "$AURIVEX_FORCE" ] && break
