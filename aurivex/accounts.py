@@ -531,7 +531,9 @@ def executing() -> list[dict]:
 def held_signals() -> set[str] | None:
     """Signals with a position open on an executing account, or an order whose fate at the broker is still unknown.
     None = no account executes, so the caller cannot tell what the person holds."""
-    ids = [a["id"] for a in executing()]
+    accs = executing()
+    # with real money at work, the demo copy's trades must not take the places of real ones
+    ids = [a["id"] for a in accs if a["mode"] == "live"] or [a["id"] for a in accs]
     if not ids:
         return None
     q = ",".join("?" * len(ids))
@@ -843,6 +845,33 @@ def _adopt_unknown(a: dict, conn) -> int:
     return n
 
 
+def _adopt_strays(a: dict, conn) -> int:
+    """A server that dies after an order and before the database is saved leaves a trade nobody manages or counts (EURUSD,
+    2026-12-18). Its mark at the broker says which signal it was. Also puts back a trade that was wrongly recorded as closed.
+    Never sends anything."""
+    known = {p["client_id"][:30] for p in db.q("SELECT client_id FROM account_positions WHERE account_id=? AND client_id IS NOT NULL "
+                                               "AND (status='OPEN' OR closed_at>?)", (a["id"], clock.now() - 300))}
+    n = 0
+    for t in conn.strays(known):
+        old = db.q1("SELECT id FROM account_positions WHERE account_id=? AND client_id=?", (a["id"], t["cid"]))
+        if old:
+            with db.tx() as c:
+                c.execute("UPDATE account_positions SET status='OPEN', closed_at=NULL, exit_price=NULL, pnl=NULL, r=NULL WHERE id=?", (old["id"],))
+        else:
+            sid = next((s["id"] for s in db.q("SELECT id FROM signals WHERE symbol=? ORDER BY published_at DESC LIMIT 300", (t["symbol"],))
+                        if client_id(a["id"], s["id"]) == t["cid"]), None)
+            risk_amt = t["risk"] if t["risk"] is not None else (a.get("balance") or 0) * LIVE_MAX_RISK_PCT / 100
+            with db.tx() as c:
+                c.execute("INSERT INTO account_positions(account_id,signal_id,client_id,symbol,direction,entry,stop,target,qty,lots,"
+                          "risk_amount,status,opened_at,broker_ref) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                          (a["id"], sid, t["cid"], t["symbol"], t["direction"], t["price"], t["stop"], t["target"], t["qty"], t["lots"],
+                           risk_amt, "OPEN", clock.now(), t["ref"]))
+            _log(a["id"], "order", sid, True, "✅ وُجدت الصفقة عند الوسيط، والروبوت يديرها الآن", cid=t["cid"])
+        notify_safe("✅ صفقة عادت إلى المتابعة", f"«{a['name']}» {t['symbol']}: الصفقة مفتوحة عند الوسيط، والروبوت يديرها الآن.")
+        n += 1
+    return n
+
+
 def _close_expired(a: dict, conn, opens: list[dict]) -> None:
     """The tests close a trade when its time is over (48 candles). A broker position has no such limit, so it stayed open
     for days (USDCAD 1h, Dec 16-21: 120 h, -0.69R instead of +0.09R). Close it here, the same way as the test.
@@ -851,7 +880,7 @@ def _close_expired(a: dict, conn, opens: list[dict]) -> None:
         return
     for p in opens:
         s = db.q1("SELECT status, strategy, closed_at FROM signals WHERE id=?", (p["signal_id"],))
-        over = s and (s["status"] == "EXPIRED" or (s["strategy"] or "").startswith("scalp_") and s["status"] == "COMPLETED"
+        over = s and (s["status"] == "EXPIRED" or s["status"] == "COMPLETED"
                       and clock.now() - (s["closed_at"] or 0) > 900)      # finished by the rule, missed by a hair at the broker: nobody follows it any more
         if not over:
             continue
@@ -879,6 +908,10 @@ def _sync_one(a: dict) -> int:
         conn = connector(a)
         if hasattr(conn, "_find"):
             _adopt_unknown(a, conn)
+    if a.get("broker") == "mt5_cloud" and a.get("status") == "ready":
+        conn = conn or connector(a)
+        if hasattr(conn, "strays"):
+            _adopt_strays(a, conn)
     opens = positions(a["id"])
     if not opens:
         return 0

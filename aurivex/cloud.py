@@ -195,6 +195,16 @@ def _acc_digest() -> str:
         return ""
 
 
+# what the side strategies remember between rounds (open trades, setups already used): losing it repeats or forgets a trade
+FOLLOWED = ("sidebot", "ts_strategy", "scalper", "edge_strategies", "gold_london_paper", "orb_paper", "crypto_trend",
+            "health_alerted", "news_warned", "owner_notes_sent", "learn_paused", "agent_weights")
+
+
+def _kept(v):
+    """Counters that move every round are not a reason to save a new copy of the database."""
+    return {k: x for k, x in v.items() if k not in ("skips", "last")} if isinstance(v, dict) else v
+
+
 def _digest() -> str:
     from . import db
     parts = [json.dumps(db.q("SELECT id, status, r_result FROM signals ORDER BY id")),
@@ -202,12 +212,69 @@ def _digest() -> str:
              json.dumps(db.kv_get("pricewatch_state", {}), sort_keys=True),
              json.dumps(db.kv_get("remote_patch", {}), sort_keys=True), json.dumps(db.kv_get("remote_applied", [])),
              json.dumps(db.kv_get("cloud_coins_ts", 0)), json.dumps(db.kv_get("dynamic_coins", []), sort_keys=True),
-             json.dumps(db.kv_get("whatsapp", {}), sort_keys=True), json.dumps(db.kv_get("wa_retry", []), sort_keys=True), json.dumps(db.kv_get("sidebot", {}), sort_keys=True, default=str), json.dumps(db.kv_get("ts_strategy", {}), sort_keys=True, default=str),
+             json.dumps(db.kv_get("whatsapp", {}), sort_keys=True), json.dumps(db.kv_get("wa_retry", []), sort_keys=True), *(json.dumps(_kept(db.kv_get(k, {})), sort_keys=True, default=str) for k in FOLLOWED),
              json.dumps(db.kv_get("cloud_tg_chats", []), sort_keys=True), _acc_digest(), json.dumps(db.kv_get("phone_tg_info", {}), sort_keys=True), json.dumps((db.kv_get("telegram", {}) or {}).get("offset", 0))]
     return hashlib.sha1("|".join(parts).encode()).hexdigest()
 
 
+class _Faults(logging.Handler):
+    """Every round's output is thrown away (the repository is public), so a part that fails each time went unnoticed. Keep where
+    and what kind, never the message: it may hold private numbers. Shown by diag.py."""
+
+    def __init__(self):
+        super().__init__(logging.WARNING)
+        self.seen: dict[str, int] = {}
+
+    def emit(self, rec):
+        kind = rec.exc_info[0].__name__ if rec.exc_info and rec.exc_info[0] else "-"
+        k = f"{rec.name}:{rec.lineno} {kind}"
+        self.seen[k] = self.seen.get(k, 0) + 1
+
+    def store(self) -> None:
+        from . import clock, db
+        day, kept = time.strftime("%m-%d", time.gmtime(clock.now())), db.kv_get("round_faults", {}) or {}
+        d = kept.setdefault(day, {"rounds": 0})
+        d["rounds"] += 1
+        for k, n in self.seen.items():
+            d[k] = d.get(k, 0) + n
+        db.kv_set("round_faults", dict(sorted(kept.items())[-3:]))
+
+
+ROUND_LIMIT_S = 12 * 60      # a normal round takes 1 to 3 minutes
+
+
 def run(cloud_dir: str) -> int:
+    """One round. Whatever happens in it (an error, a connection that never answers), the workflow is told to save the
+    database: orders may already have gone out, and a database without them would forget trades that are really open."""
+    import threading
+
+    def save() -> None:
+        if os.environ.get("GITHUB_OUTPUT"):
+            with open(os.environ["GITHUB_OUTPUT"], "a") as fh:
+                fh.write("changed=true\n")
+
+    def stuck() -> None:
+        save()
+        os._exit(3)
+    guard = threading.Timer(ROUND_LIMIT_S, stuck)
+    guard.daemon = True
+    guard.start()
+    faults = _Faults()
+    logging.getLogger("aurivex").addHandler(faults)
+    try:
+        return _round(cloud_dir, faults)
+    except Exception:
+        log.exception("round failed")
+        from . import db
+        if db.q1("SELECT 1 x FROM sqlite_master WHERE name='exec_log'"):
+            save()
+        return 1
+    finally:
+        logging.getLogger("aurivex").removeHandler(faults)
+        guard.cancel()
+
+
+def _round(cloud_dir: str, faults: _Faults) -> int:
     cdir = Path(cloud_dir)
     if _fresh_heartbeat(cdir) and not os.environ.get("AURIVEX_FORCE") and not os.environ.get("AURIVEX_CLOUD_PRIMARY"):
         print("laptop is running Aurivex (fresh heartbeat): nothing to do")
@@ -265,9 +332,9 @@ def run(cloud_dir: str) -> int:
     n_pub = 0
     for sym, tf in jobs:
         try:
-            n_pub += len(engine.scan_symbol(sym, tf))
+            n_pub += len(engine.scan_symbol(sym, tf, new=sym in wanted))
         except Exception as e:
-            print(f"scan failed {sym} {tf}: {type(e).__name__}")
+            log.warning("scan failed %s %s: %s", sym, tf, type(e).__name__, exc_info=True)
     pricewatch.check_once()
     _owner_note()
     try:
@@ -330,6 +397,7 @@ def run(cloud_dir: str) -> int:
         accounts.sync_all()   # testnet stops/targets that filled at the exchange, hourly re-verify
     except Exception:
         log.warning("accounts sync failed", exc_info=True)
+    faults.store()
     db.conn().execute("PRAGMA wal_checkpoint(TRUNCATE)")
     changed = _digest() != before or learned
     state_dir = os.environ.get("AURIVEX_STATE_DIR")

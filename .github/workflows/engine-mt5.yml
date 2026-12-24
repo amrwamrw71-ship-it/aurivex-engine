@@ -159,15 +159,28 @@ jobs:
           begin=$(date +%s)
           end=$(( begin + 325*60 ))
           handed=0
+          # Bring in what others pushed. Our own unsaved rounds win; a merge that stops half way is undone and our state put on top,
+          # so a round never runs in the middle of a broken merge and nothing the robot did is lost.
+          refresh() {
+            git reset -q --hard HEAD || true
+            git pull -q --rebase -X theirs && return 0
+            git rebase --abort 2>/dev/null || true
+            git fetch -q origin main || return 0            # GitHub not reachable: go on with what is here
+            git merge-base --is-ancestor HEAD origin/main && { git reset -q --hard origin/main; return 0; }
+            rm -rf "$RUNNER_TEMP/keep" && cp -r state "$RUNNER_TEMP/keep"
+            git checkout -q -B main origin/main -f
+            mkdir -p state; cp "$RUNNER_TEMP/keep"/cloud-db.enc state/ && git add state && { git diff --cached --quiet || git commit -qm "scan (state kept)"; }
+          }
           while [ "$(date +%s)" -lt "$end" ]; do
             start=$(date +%s)
-            git reset -q --hard HEAD
-            git pull -q --rebase -X theirs || true
+            refresh || true
             if [ "$(cat state/engine.txt 2>/dev/null | tr -d '[:space:]')" != "mt5" ]; then
               echo "engine switched back to Linux"; gh workflow run scan.yml -R "${{ github.repository }}" || true; handed=1; break
             fi
-            rm -rf work
-            python -m aurivex.vault unpack state work > /dev/null
+            rm -rf work || true
+            if ! python -m aurivex.vault unpack state work > /dev/null || [ ! -s work/aurivex-cloud.db ]; then
+              echo "state could not be opened; trying again"; sleep 60; continue      # never scan on an empty database
+            fi
             # one terminal per linked MT5 account: new accounts start now, silent ones restart, removed ones stop
             python -m aurivex.mt5fleet sync work/aurivex-cloud.db "$AURIVEX_MT5_BRIDGE" | grep -v ": ok$" || true
             # every ~10 minutes: what each account's broker offers and what is open now (symbol names only, public)
@@ -176,21 +189,29 @@ jobs:
             : > "$GITHUB_OUTPUT"
             python -m aurivex cloud-scan work > /dev/null 2>&1 || true
             if grep -q "changed=true" "$GITHUB_OUTPUT"; then
-              python -m aurivex.vault pack state work > /dev/null
+              python -m aurivex.vault pack state work > /dev/null || { sleep 5; python -m aurivex.vault pack state work > /dev/null || true; }
               git add -A state
             fi
             AURIVEX_DB=work/aurivex-cloud.db python -m aurivex.statuspage STATUS.md > /dev/null 2>&1 && git add STATUS.md
             if ! git diff --cached --quiet; then
               git commit -qm "scan"
-              for i in 1 2 3; do git push -q && break; git pull -q --rebase -X theirs || true; done
+              for i in 1 2 3; do git push -q && break; git pull -q --rebase -X theirs || { git rebase --abort 2>/dev/null || true; }; done
             fi
             if [ "$handed" = "0" ] && [ $(( $(date +%s) - begin )) -gt $(( 310*60 )) ]; then
               gh workflow run engine-mt5.yml -R "${{ github.repository }}" -f prev_run="${{ github.run_id }}" && handed=1
             fi
+            echo "handed=$handed" > "$RUNNER_TEMP/handed"
             left=$(( 300 - ($(date +%s) - start) ))
             [ "$left" -gt 0 ] && sleep "$left"
           done
-          if [ "$handed" = "0" ]; then gh workflow run engine-mt5.yml -R "${{ github.repository }}" -f prev_run="${{ github.run_id }}" || true; fi
+          if [ "$handed" = "0" ]; then gh workflow run engine-mt5.yml -R "${{ github.repository }}" -f prev_run="${{ github.run_id }}" && handed=1; fi
+          echo "handed=$handed" > "$RUNNER_TEMP/handed"
+      - name: Start the next engine if this one stopped on an error
+        if: ${{ !cancelled() && !inputs.test_only && github.ref_name == 'main' && steps.wait.outputs.skip != '1' }}
+        run: |
+          grep -q "handed=1" "$RUNNER_TEMP/handed" 2>/dev/null && exit 0
+          [ -f "$RUNNER_TEMP/handed" ] || sleep 120          # it never got going (a download failed?): do not hurry into the same wall
+          gh workflow run engine-mt5.yml -R "${{ github.repository }}" -f prev_run="${{ github.run_id }}"
       - name: Stop MT5
         if: always()
         shell: pwsh

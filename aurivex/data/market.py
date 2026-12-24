@@ -10,7 +10,7 @@ import pandas as pd
 
 from .. import clock
 from ..config import INSTRUMENT_MAP, Instrument
-from .providers import get_provider
+from .providers import STEP, get_provider
 
 # Cache TTL per timeframe (seconds) — the "quota guardian": never re-download within the TTL.
 TTL = {"1m": 30, "30m": 180, "1w": 6 * 3600, "5m": 60, "15m": 120, "1h": 300, "4h": 900, "1d": 3600}
@@ -59,3 +59,15 @@ def quality(df: pd.DataFrame, inst: Instrument, timeframe: str, now: float | Non
     if age > limit:
         return Quality(False, "البيانات قديمة، والسوق مغلق أو المصدر متوقف", age)
     return Quality(True, "", age)
+
+
+# A signal is worth taking only near the open of the next candle, as in the tests. Room for a scan round (~10 min) and a feed
+# that is ~10 min late.
+LATE = {"1m": 180, "5m": 15 * 60, "15m": 20 * 60, "30m": 30 * 60, "1h": 40 * 60, "4h": 75 * 60, "1d": 3 * 3600, "1w": 12 * 3600}
+
+
+def lateness(df: pd.DataFrame, timeframe: str, bar_time: pd.Timestamp, now: float | None = None) -> float:
+    """Seconds since the candle after bar_time began. Closed hours do not count: after a weekend or a night the next candle
+    begins when the market opens again. When the feed shows no later candle, the time since bar_time ended."""
+    end = bar_time.timestamp() + STEP[timeframe]
+    return (now or clock.now()) - max(end, df.attrs.get("next_since") or 0)
