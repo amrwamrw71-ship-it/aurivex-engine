@@ -72,11 +72,12 @@ void WriteStatus()
 {
    int h = FileOpen(F("aurivex_status.tmp"), FILE_WRITE | FILE_TXT | FILE_COMMON | FILE_ANSI);
    if(h == INVALID_HANDLE) return;
-   FileWriteString(h, StringFormat("login=%I64d;server=%s;connected=%d;trade_allowed=%d;balance=%.2f;equity=%.2f;margin_free=%.2f;currency=%s;leverage=%I64d;positions=%d;time=%s;local=%I64d;credit=%.2f\n",
+   FileWriteString(h, StringFormat("login=%I64d;server=%s;connected=%d;trade_allowed=%d;balance=%.2f;equity=%.2f;margin_free=%.2f;currency=%s;leverage=%I64d;positions=%d;time=%s;local=%I64d;credit=%.2f;hedging=%d\n",
       AccountInfoInteger(ACCOUNT_LOGIN), AccountInfoString(ACCOUNT_SERVER), (int)TerminalInfoInteger(TERMINAL_CONNECTED),
       (int)(TerminalInfoInteger(TERMINAL_TRADE_ALLOWED) && MQLInfoInteger(MQL_TRADE_ALLOWED)), AccountInfoDouble(ACCOUNT_BALANCE), AccountInfoDouble(ACCOUNT_EQUITY),
       AccountInfoDouble(ACCOUNT_MARGIN_FREE), AccountInfoString(ACCOUNT_CURRENCY), AccountInfoInteger(ACCOUNT_LEVERAGE),
-      PositionsTotal(), TimeToString(TimeCurrent(), TIME_DATE | TIME_SECONDS), (long)TimeLocal(), AccountInfoDouble(ACCOUNT_CREDIT)));
+      PositionsTotal(), TimeToString(TimeCurrent(), TIME_DATE | TIME_SECONDS), (long)TimeLocal(), AccountInfoDouble(ACCOUNT_CREDIT),
+      (int)(AccountInfoInteger(ACCOUNT_MARGIN_MODE) == ACCOUNT_MARGIN_MODE_RETAIL_HEDGING)));
    for(int i = 0; i < PositionsTotal(); i++)
    {
       ulong t = PositionGetTicket(i);

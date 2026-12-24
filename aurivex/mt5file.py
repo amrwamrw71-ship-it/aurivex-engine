@@ -256,7 +256,7 @@ class FileBridgeConnector:
         self.info.update(network="mt5", bridge="github", server=acc.get("server"), currency=acc.get("currency"),
                          equity=_f(acc.get("equity")), free_margin=_f(acc.get("margin_free")),
                          leverage=acc.get("leverage"), balances={acc.get("currency") or "USD": _f(acc.get("balance"))},
-                         trade_allowed=acc.get("trade_allowed") == "1")
+                         trade_allowed=acc.get("trade_allowed") == "1", hedging=acc.get("hedging") == "1")
         # owner's choice 2026-12-16: size trades on balance + broker bonus credit (the welcome bonus), not the deposit alone
         credit = max(0.0, _f(acc.get("credit")))
         self.info.update(credit=credit, sizing_base="balance+credit" if credit else "balance")
@@ -403,13 +403,20 @@ class FileBridgeConnector:
             if not mp:
                 continue
             d, entry, r1 = p["direction"], _f(mp.get("open")) or p["entry"], abs(p["entry"] - p["stop"])
-            if r1 <= 0:
+            if r1 <= 0 or p.get("exits") == "levels":        # tested with its stop and target only
                 continue
             tol = 0.02 * r1
             moved = (_f(mp.get("price")) - entry) * d / r1
             sl = _f(mp.get("sl")) or None
             tp = _f(mp.get("tp"))
             behind = lambda level: sl is None or (sl - level) * d < -tol
+            if p.get("exits") == "levels+be":                 # tested with one move: the stop to the entry at +1R
+                if moved >= 1 and behind(entry):
+                    if self.b.call("MODIFY", mp["pos"], _px(entry), _px(tp)).get("ok") == "1":
+                        notes.append(f"{p['symbol']}: وصل 1R، نقلت الوقف إلى الدخول (الباقي بلا خسارة).")
+                    else:
+                        log.warning("break-even move refused for %s", p["symbol"])
+                continue
             if moved >= float(p.get("tp1_r") or 2) and behind(entry):
                 r = self.b.call("MODIFY", mp["pos"], _px(entry), _px(tp))
                 if r.get("ok") != "1":

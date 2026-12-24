@@ -25,6 +25,7 @@ import math
 import os
 import sqlite3
 import time
+from dataclasses import replace
 
 from . import clock, config, db, risk, riskengine
 from .config import INSTRUMENT_MAP
@@ -102,6 +103,10 @@ DEFAULT_PROP = {"enabled": False, "daily_loss_pct": 5.0, "max_loss_pct": 10.0, "
 EXECUTABLE_MODES = {"paper", "testnet", "demo"}   # "live" executes ONLY if that person switched real trading on
 LIVE_CAPABLE = {"binance", "mt5_cloud"}                          # real connectors that can place real orders
 REAL_PHRASE = "أفعل التداول الحقيقي على مسؤوليتي"
+# the owner's plan of three trades a day (daily3.py) opens on top of the 3 (owner in writing, 2026-12-24: "even if three trades
+# are open"): one place per slot, each with room for the 2% cap of one trade. Everything else keeps the old limits.
+PLAN_PLACES = 3
+PLAN_MSG = "خطة الثلاث صفقات تعمل على حسابات صاحبها فقط."
 LIVE_MAX_RISK_PCT, LIVE_MAX_OPEN = 2.0, 3           # hard caps for real money (owner raised 1% -> 2% in writing, 2026-12-14)
 
 
@@ -494,7 +499,8 @@ def risk_check(a: dict, sig: dict) -> str | None:
         q = (risk.quality(sig) or {}).get("score", 0)
         if q < r["min_quality"]:
             return f"جودة الإشارة {q} أقل من حدك {int(r['min_quality'])}."
-    if db.q1("SELECT id FROM account_positions WHERE account_id=? AND status='OPEN' AND symbol=?", (a["id"], sig["symbol"])):
+    apart = sig.get("plan") and (a["broker"] == "paper" or (a.get("info") or {}).get("hedging"))     # the plan's slots are separate trades,
+    if not apart and db.q1("SELECT id FROM account_positions WHERE account_id=? AND status='OPEN' AND symbol=?", (a["id"], sig["symbol"])):      # if the account keeps them apart
         return "في الحساب صفقة مفتوحة على نفس الرمز."
     return quality_check(r, sig)
 
@@ -508,6 +514,8 @@ def engine_check(a: dict, sig: dict, new_risk: float) -> str | None:
         return "رمز غير معروف."
     cap = LIVE_MAX_OPEN if a["mode"] == "live" else 99
     lim = riskengine.Limits(max_open=int(min(r["max_open"], cap)), daily_loss_pct=float(r["daily_loss_pct"]))
+    if sig.get("plan"):
+        lim = replace(lim, max_open=lim.max_open + PLAN_PLACES, max_open_risk_pct=lim.max_open_risk_pct + PLAN_PLACES * LIVE_MAX_RISK_PCT)
     since = float((db.kv_get(f"risk_since:{a['id']}", 0)) or 0)      # results before the person's restart no longer count
     book = riskengine.Book(
         equity=a.get("balance"), halted=db.kv_get(key, "") or "",
@@ -520,6 +528,11 @@ def engine_check(a: dict, sig: dict, new_risk: float) -> str | None:
         _log(a["id"], "risk", sig.get("id"), False, why)
         notify_safe("🛑 توقف الحساب لحمايتك", f"«{a['name']}»: {why}")
     return why
+
+
+def owner_id() -> int | None:
+    """The first person of this app. His plan and its wider limits are his decision, not his friend's."""
+    return (db.q1("SELECT MIN(id) i FROM users") or {}).get("i")
 
 
 def executing() -> list[dict]:
@@ -635,6 +648,8 @@ def _execute(a: dict, sig: dict) -> dict:
     allowed = MARKET_CLASSES.get(a["market"], set()) & (BROKERS.get(a["broker"], {}).get("classes") or MARKET_CLASSES["all"])
     if not why and (not inst or inst.asset_class not in allowed):
         why = "الإشارة ليست من سوق هذا الحساب."
+    if not why and sig.get("plan") and a["user_id"] != owner_id():
+        why = PLAN_MSG
     if not why and a["mode"] == "live" and not config.real_money_takes(sig.get("profile")):
         why = config.SCOPE_MSG
     if not why:
@@ -722,7 +737,7 @@ def on_signal(sig: dict) -> list[dict]:
         init()
         for r in db.q("SELECT * FROM broker_accounts WHERE auto_on=1 AND signals_on=1"):
             out.append({"account": r["id"], "name": r["name"], **execute(_row(r), sig)})
-        routine = (config.LIVE_LOCK_MSG, config.SCOPE_MSG, "أُرسل هذا الأمر من قبل", "ليست من سوق هذا الحساب", "صفقة مفتوحة على نفس الرمز")
+        routine = (config.LIVE_LOCK_MSG, config.SCOPE_MSG, PLAN_MSG, "أُرسل هذا الأمر من قبل", "ليست من سوق هذا الحساب", "صفقة مفتوحة على نفس الرمز")
         skipped = [o for o in out if (o.get("skipped") or o.get("error")) and not any(x in str(o.get("skipped") or "") for x in routine)]
         key = f"skipnote:{sig['symbol']}"
         if skipped and clock.now() - (db.kv_get(key, 0) or 0) > 6 * 3600:
@@ -881,10 +896,11 @@ def _close_expired(a: dict, conn, opens: list[dict]) -> None:
     if a["mode"] == "live" and not config.live_trading():
         return
     for p in opens:
-        s = db.q1("SELECT status, strategy, closed_at FROM signals WHERE id=?", (p["signal_id"],))
+        s = db.q1("SELECT status, strategy, closed_at, data FROM signals WHERE id=?", (p["signal_id"],))
+        close_by = json.loads(s["data"] or "{}").get("close_by") if s else None
         over = s and (s["status"] == "EXPIRED" or s["status"] == "COMPLETED"
                       and clock.now() - (s["closed_at"] or 0) > 900)      # finished by the rule, missed by a hair at the broker: nobody follows it any more
-        if not over:
+        if not over and not (close_by and clock.now() >= close_by):       # a trade of one day ends that day, whatever the price feed does
             continue
         res = conn.close(p)
         _log(a["id"], "expire", p["signal_id"], bool(res.get("ok")),
@@ -920,7 +936,8 @@ def _sync_one(a: dict) -> int:
     conn = conn or connector(a)
     for p in opens:                       # a scalper signal may take half earlier than the usual 2R
         s = db.q1("SELECT data FROM signals WHERE id=?", (p["signal_id"],))
-        p["tp1_r"] = (json.loads(s["data"] or "{}") if s else {}).get("tp1_r")
+        d = json.loads(s["data"] or "{}") if s else {}
+        p.update(tp1_r=d.get("tp1_r"), exits=d.get("exits"))
     if hasattr(conn, "manage"):
         for note in conn.manage(opens):
             _log(a["id"], "manage", None, True, note)

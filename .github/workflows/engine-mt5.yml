@@ -107,7 +107,7 @@ jobs:
               v = c.verify()
               print(f"account {a['id']} ({a['market']}/{a['mode']}): connector={type(c).__name__} "
                     f"verify={'OK' if v.get('ok') else v.get('error')} currency={(v.get('info') or {}).get('currency')} "
-                    f"trade_allowed={(v.get('info') or {}).get('trade_allowed')} "
+                    f"trade_allowed={(v.get('info') or {}).get('trade_allowed')} hedging={(v.get('info') or {}).get('hedging')} "
                     f"symbols={'yes' if mt5file._broker_map(c.s.get('login')) else 'no'} "
                     f"gold_spec={'OK' if c.b.call('SPEC', c._sym({'symbol': 'XAUUSD'})).get('ok') == '1' else 'no'}")
           EOF
