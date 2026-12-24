@@ -1,0 +1,29 @@
+name: High win rate fresh-data check
+# Research only, no orders.
+on:
+  push:
+    branches: [research/ts-strategy]
+    paths: [.github/workflows/highwr-confirm.yml, research/highwr_confirm.py]
+permissions:
+  contents: write
+jobs:
+  study:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q numpy pandas numba httpx
+      - uses: actions/cache/restore@v4
+        with:
+          path: research/cache
+          key: hd-${{ github.run_id }}
+          restore-keys: hd-
+      - run: python research/highwr_confirm.py
+      - run: |
+          git config user.name "aurivex-research"
+          git config user.email "aurivex-research@users.noreply.github.com"
+          git add research/results/HIGHWR_CONFIRM.md research/results/highwr_confirm.json
+          git commit -qm "High win rate fresh-data results" && git pull -q --rebase -X theirs && git push -q
