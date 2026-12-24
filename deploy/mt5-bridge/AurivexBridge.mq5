@@ -13,6 +13,7 @@
 //|   BUY|SELL;symbol;volume;sl;tp;comment                            |
 //|   CLOSE;ticket   MODIFY;ticket;sl;tp   PARTIAL;ticket;volume      |
 //|   DEAL;positionTicket        -> exit price of a closed position  |
+//|   BARS;symbol;5|60;count     -> candles into aurivex_bars.txt    |
 //| replies appended to aurivex_out.txt as "rid;CMD;key=value;..."   |
 //+------------------------------------------------------------------+
 #define MAGIC 20261212
@@ -155,6 +156,24 @@ string Catalog(int offset)
    return out;
 }
 
+// the broker's own candles, oldest first, into aurivex_bars.txt; the last one is still forming (Python drops it by the clock)
+string Bars(string sym, int minutes, int count)
+{
+   if(!SymbolSelect(sym, true)) return "ok=0;msg=unknown symbol";
+   ENUM_TIMEFRAMES tf = minutes == 5 ? PERIOD_M5 : minutes == 60 ? PERIOD_H1 : PERIOD_CURRENT;
+   if(tf == PERIOD_CURRENT) return "ok=0;msg=bad timeframe";
+   MqlRates r[];
+   int n = CopyRates(sym, tf, 0, MathMin(count, 5000), r);      // the first call may only start the download
+   if(n <= 0) return StringFormat("ok=0;msg=no candles yet %d", GetLastError());
+   int h = FileOpen(F("aurivex_bars.tmp"), FILE_WRITE | FILE_TXT | FILE_COMMON | FILE_ANSI);
+   if(h == INVALID_HANDLE) return "ok=0;msg=no file";
+   for(int i = 0; i < n; i++)
+      FileWriteString(h, StringFormat("%I64d,%.5f,%.5f,%.5f,%.5f\n", (long)r[i].time, r[i].open, r[i].high, r[i].low, r[i].close));
+   FileClose(h);
+   if(!FileMove(F("aurivex_bars.tmp"), FILE_COMMON, F("aurivex_bars.txt"), FILE_COMMON | FILE_REWRITE)) return "ok=0;msg=not moved";
+   return StringFormat("ok=1;count=%d;server=%I64d;gmt=%I64d", n, (long)TimeTradeServer(), (long)TimeGMT());
+}
+
 string DealExit(ulong position)
 {
    if(!HistorySelectByPosition(position)) return "ok=0;msg=no history";
@@ -190,6 +209,7 @@ void RunCommands()
       else if(cmd == "SPEC" && k >= 3) res = Spec(p[2]);
       else if(cmd == "SYMBOLS" && k >= 3) res = Symbols(p[2]);
       else if(cmd == "CATALOG" && k >= 3) res = Catalog((int)StringToInteger(p[2]));
+      else if(cmd == "BARS" && k >= 5) res = Bars(p[2], (int)StringToInteger(p[3]), (int)StringToInteger(p[4]));
       else if(cmd == "DEAL" && k >= 3) res = DealExit((ulong)StringToInteger(p[2]));
       else if((cmd == "BUY" || cmd == "SELL") && k >= 7)
       {

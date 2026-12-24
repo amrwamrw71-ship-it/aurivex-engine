@@ -99,6 +99,7 @@ jobs:
           python -m aurivex.mt5fleet sync work/aurivex-cloud.db "$AURIVEX_MT5_BRIDGE"
           python - <<'EOF'
           import os
+          import time
           from aurivex import accounts, brokers, db, mt5file
           db.init(); accounts.init()
           for r in db.q("SELECT * FROM broker_accounts WHERE broker='mt5_cloud'"):
@@ -110,6 +111,13 @@ jobs:
                     f"trade_allowed={(v.get('info') or {}).get('trade_allowed')} "
                     f"symbols={'yes' if mt5file._broker_map(c.s.get('login')) else 'no'} "
                     f"gold_spec={'OK' if c.b.call('SPEC', c._sym({'symbol': 'XAUUSD'})).get('ok') == '1' else 'no'}")
+          from aurivex import scalper      # the broker's own candles for the hourly scalps
+          for i in range(3):
+              for s in scalper.FEED24:
+                  t0 = time.time()
+                  x = scalper._broker_candles(s)
+                  print(s, "broker candles:", None if x is None else [(len(d), str(d.index[0]), str(d.index[-1])) for d in x], f"{time.time() - t0:.1f}s", "clock", time.strftime("%H:%M:%S", time.gmtime()))
+              time.sleep(20)
           EOF
           ls state/broker*.json
           ls /c/MT5T 2>/dev/null && find "$(cygpath -u "$AURIVEX_MT5_BRIDGE")/aurivex" -name "aurivex_status.txt" | sed -E 's/[0-9]{5,}/#####/g'
