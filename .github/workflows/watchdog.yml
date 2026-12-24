@@ -1,0 +1,27 @@
+name: Aurivex watchdog
+# A runner can die without a word (three did, Dec 13 to 17: "lost communication"), and then nothing starts the next one. scan.yml's
+# cron does it, but GitHub runs that only every 40 to 60 minutes. This is a second, independent clock: one short look, then it ends.
+# Open trades always keep their stop loss and target at the broker meanwhile.
+on:
+  schedule:
+    - cron: "3-59/10 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: write
+concurrency:
+  group: aurivex-watchdog
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+    steps:
+      - run: |
+          engine=$(gh api "repos/$REPO/contents/state/engine.txt" -H "Accept: application/vnd.github.raw" | tr -d '[:space:]')
+          [ "$engine" = "mt5" ] || { echo "the Linux engine owns the scan"; exit 0; }
+          live=$(gh api "repos/$REPO/actions/workflows/engine-mt5.yml/runs?branch=main&per_page=10" --jq '[.workflow_runs[]|select(.status!="completed")]|length')
+          echo "engine runs alive: $live"
+          [ "$live" != "0" ] || gh workflow run engine-mt5.yml -R "$REPO"

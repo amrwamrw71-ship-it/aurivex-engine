@@ -61,6 +61,12 @@ def _f(x, default=0.0) -> float:
         return default
 
 
+def _px(v) -> str:
+    """A price for the EA. Five decimals cut a coin like SHIB (0.0000085) to 0.00001: another stop, another target."""
+    v = float(v)
+    return f"{v:.5f}" if abs(v) >= 0.1 or v == 0 else f"{v:.10f}"
+
+
 def _round_down(x: float, step: float) -> float:
     from .brokers import _round_down as rd
     return rd(x, step)
@@ -117,6 +123,7 @@ class FileBridge:
         deadline = time.time() + self.timeout
         while os.path.exists(self._p(CMD)):          # the EA has not picked up the previous command yet
             if time.time() > deadline:
+                self._withdraw()                     # its sender is gone: a terminal that wakes up later must not run it
                 return {"_err": "الجسر لا يستجيب (MT5 متوقف؟)"}
             self.sleep(0.2)
         tmp = self._p(CMD + "." + rid)
@@ -131,12 +138,26 @@ class FileBridge:
             try:
                 with open(self._p(OUT), encoding="latin-1") as fh:
                     for ln in fh:
-                        if ln.startswith(prefix):
+                        if ln.startswith(prefix) and ln.endswith("\n"):       # not a line the EA is still writing
                             return _kv(ln)
             except OSError:
                 pass
             self.sleep(0.3)
+        if self._withdraw(rid):
+            return {"_err": "الجسر لا يستجيب (MT5 متوقف؟)"}         # never read by the EA, so nothing was done
         return {"_err": "لا رد من الجسر خلال المهلة", "_unknown": True}
+
+    def _withdraw(self, rid: str = "") -> bool:
+        """Take back a command the EA never read. An order left there would be sent, at another price, whenever MT5 wakes up."""
+        try:
+            if rid:
+                with open(self._p(CMD), encoding="latin-1") as fh:
+                    if not fh.read().startswith(rid + ";"):
+                        return False
+            os.remove(self._p(CMD))
+            return True
+        except OSError:
+            return False
 
     def bars(self, symbol: str, minutes: int, count: int):
         """The broker's own closed candles (UTC, oldest first) with no delay, or None (old EA, no history yet, no answer)."""
@@ -190,6 +211,8 @@ class FileBridgeConnector:
             return None
         if str(self.s.get("login", "")).strip() and acc.get("login") != str(self.s.get("login")).strip():
             return None          # the terminal is logged in to another account: never trade on it
+        if acc.get("positions") and int(_f(acc["positions"])) != len(st["positions"]):
+            return None          # a trade is missing from the list: do not take it for closed
         return st
 
     @staticmethod
@@ -308,8 +331,9 @@ class FileBridgeConnector:
             return {"error": "MT5 السحابي غير متصل الآن. لم يُرسل الأمر."}
         if st["account"].get("trade_allowed") != "1":
             return {"error": "التداول الآلي غير مسموح في MT5 السحابي الآن. لم يُرسل الأمر."}
-        if self._find(cid, st):
-            return {"error": "هذه الصفقة مفتوحة من قبل (منع التكرار)."}
+        mine = self._find(cid, st)
+        if mine:      # sent before the server stopped, and the database was not saved: take it over, do not send again
+            return self.taken_over(mine, sig)
         bm = _broker_map(self.s.get("login"))
         if bm is not None and sig["symbol"] in bm:
             if not bm[sig["symbol"]].get("broker"):
@@ -326,8 +350,7 @@ class FileBridgeConnector:
         if "error" in plan:
             return plan
         lots = plan["lots"]
-        r = self.b.call("BUY" if sig["direction"] == 1 else "SELL", sym, f"{lots:g}", f"{float(sig['stop']):.5f}",
-                        f"{float(sig['target']):.5f}", self._cid(cid))
+        r = self.b.call("BUY" if sig["direction"] == 1 else "SELL", sym, f"{lots:g}", _px(sig["stop"]), _px(sig["target"]), self._cid(cid))
         if r.get("_unknown"):
             time.sleep(3)
             found = self._find(cid)    # the order may have reached the broker: never lose track of it
@@ -346,6 +369,27 @@ class FileBridgeConnector:
             time.sleep(1)
         return {"ok": True, "price": _f(found.get("open")) if found else (_f(r.get("price")) or sig["entry"]), "qty": lots,
                 "ref": (found or {}).get("pos") or r.get("ticket"), "lots": lots, "risk": plan["risk"], **levels}
+
+    def taken_over(self, mp: dict, sig: dict | None = None) -> dict:
+        """The numbers of a trade that is open at the broker but unknown here, as place() would have returned them."""
+        entry, lots, sig = _f(mp.get("open")), _f(mp.get("volume")), sig or {}
+        sl, tp = _f(mp.get("sl")) or _f(sig.get("stop")), _f(mp.get("tp")) or _f(sig.get("target"))
+        spec = self.b.call("SPEC", mp.get("symbol"))
+        tick, value = _f(spec.get("tick_size")), _f(spec.get("tick_value"))
+        risk = round(max(0.0, (entry - sl) * (1 if mp.get("type") == "0" else -1)) / tick * value * lots, 2) if sl and tick > 0 else None
+        return {"ok": True, "price": entry, "qty": lots, "lots": lots, "ref": mp.get("pos"), "stop": sl, "target": tp, "risk": risk, "taken_over": True}
+
+    def strays(self, known: set[str]) -> list[dict]:
+        """Trades with Aurivex's mark at the broker that the database does not hold as open."""
+        st = self._status()
+        names = {v["broker"]: k for k, v in (_broker_map(self.s.get("login")) or {}).items() if v.get("broker")}
+        out = []
+        for mp in (st or {}).get("positions", []):
+            if (mp.get("comment") or "").startswith("AVX") and mp["comment"] not in known:
+                sym = names.get(mp.get("symbol")) or (mp.get("symbol") if mp.get("symbol") in config.INSTRUMENT_MAP else None)
+                if sym:
+                    out.append({"cid": mp["comment"], "symbol": sym, "direction": 1 if mp.get("type") == "0" else -1, **self.taken_over(mp)})
+        return out
 
     def manage(self, positions: list[dict]) -> list[str]:
         """At TP1 (2R, or the signal's own tp1_r) stop to entry + close half; then trail: every further R locks one R less."""
@@ -367,7 +411,7 @@ class FileBridgeConnector:
             tp = _f(mp.get("tp"))
             behind = lambda level: sl is None or (sl - level) * d < -tol
             if moved >= float(p.get("tp1_r") or 2) and behind(entry):
-                r = self.b.call("MODIFY", mp["pos"], f"{entry:.5f}", f"{tp:.5f}")
+                r = self.b.call("MODIFY", mp["pos"], _px(entry), _px(tp))
                 if r.get("ok") != "1":
                     log.warning("break-even move refused for %s: %s", p["symbol"], r.get("_err") or r.get("retcode"))
                     continue
@@ -381,7 +425,7 @@ class FileBridgeConnector:
                 notes.append(f"{p['symbol']}: وصل TP1، {part}نقلت الوقف إلى الدخول (الباقي بلا خسارة).")
             n = int(moved)          # dynamic trailing: at 3R lock 2R, at 4R lock 3R, ... (stops only move forward)
             if n >= 3 and behind(entry + d * (n - 1) * r1):
-                r = self.b.call("MODIFY", mp["pos"], f"{entry + d * (n - 1) * r1:.5f}", f"{tp:.5f}")
+                r = self.b.call("MODIFY", mp["pos"], _px(entry + d * (n - 1) * r1), _px(tp))
                 if r.get("ok") == "1":
                     notes.append(f"{p['symbol']}: وصل {n}R، نقلت الوقف ليحفظ ربح {n - 1}R.")
                 else:
@@ -416,9 +460,13 @@ class FileBridgeConnector:
         return out
 
     def _missing_long(self, p: dict) -> bool:
-        seen = self.info.setdefault("missing", {})
-        first = seen.setdefault(str(p["id"]), clock.now())
-        return clock.now() - first > 1800
+        """No trace of it at the broker for half an hour. Remembered in the database: this object lives for one round only."""
+        from . import db
+        key = f"missing:{p['id']}"
+        first = db.kv_get(key, 0)
+        if not first:
+            db.kv_set(key, clock.now())
+        return bool(first) and clock.now() - first > 1800
 
 
 def selftest(folder: str) -> int:

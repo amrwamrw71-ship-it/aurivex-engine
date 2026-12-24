@@ -18,7 +18,7 @@ import pandas as pd
 
 from . import agents, brokerscan, calendar, clock, config, context, db, learning, ledger, notify, settings
 from .config import HIGHER_TF, INSTRUMENT_MAP, INSTRUMENTS
-from .data.market import get_bars, quality
+from .data.market import LATE, get_bars, lateness, quality
 from .quant.backtest import walk_forward
 from .quant import goldfilter, timemachine
 from .quant.features import build
@@ -253,12 +253,19 @@ def repeats_idea(symbol: str, tf: str, direction: int) -> bool:
         "SELECT id, timeframe FROM signals WHERE status='ACTIVE' AND symbol=? AND direction=?", (symbol, direction)))
 
 
-def scan_symbol(symbol: str, tf: str) -> list[dict]:
+def scan_symbol(symbol: str, tf: str, new: bool = True) -> list[dict]:
+    """new=False: only follow what is open (market switched off, or closed / not offered at the broker)."""
     f = features(symbol, tf)
     if len(f) < 300:
         return []
     track_active(symbol, tf, f)
+    if not new:
+        return []
     last_t = f.index[-1]
+    late = lateness(get_bars(symbol, tf), tf, last_t)
+    if late > LATE[tf]:      # the feed stopped, or the robot was down: the moment to enter has passed
+        log.info("no entry on %s %s: candle ended %.0f min ago", symbol, tf, late / 60)
+        return []
     published = []
     prefs = settings.get()
     for strategy in FUNCS:
@@ -521,7 +528,7 @@ def scan_all() -> None:
             if _stop.is_set():
                 break
             try:
-                scan_symbol(inst.symbol, tf)
+                scan_symbol(inst.symbol, tf, new=inst.symbol in wanted)
             except Exception as e:  # keep scanning other markets
                 errs.append(f"{inst.symbol} {tf}: {type(e).__name__}")
                 log.warning("scan failed %s %s\n%s", inst.symbol, tf, traceback.format_exc())

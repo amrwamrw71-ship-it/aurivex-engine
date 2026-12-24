@@ -81,7 +81,7 @@ void WriteStatus()
    {
       ulong t = PositionGetTicket(i);
       if(t == 0) continue;
-      FileWriteString(h, StringFormat("pos=%I64u;symbol=%s;type=%d;volume=%.2f;open=%.5f;sl=%.5f;tp=%.5f;price=%.5f;profit=%.2f;magic=%I64d;comment=%s\n",
+      FileWriteString(h, StringFormat("pos=%I64u;symbol=%s;type=%d;volume=%.2f;open=%.8f;sl=%.8f;tp=%.8f;price=%.8f;profit=%.2f;magic=%I64d;comment=%s\n",
          t, PositionGetString(POSITION_SYMBOL), (int)PositionGetInteger(POSITION_TYPE), PositionGetDouble(POSITION_VOLUME),
          PositionGetDouble(POSITION_PRICE_OPEN), PositionGetDouble(POSITION_SL), PositionGetDouble(POSITION_TP),
          PositionGetDouble(POSITION_PRICE_CURRENT), PositionGetDouble(POSITION_PROFIT), PositionGetInteger(POSITION_MAGIC),
@@ -103,7 +103,7 @@ void Reply(string line)
 string Spec(string sym)
 {
    if(!SymbolSelect(sym, true)) return "ok=0;msg=unknown symbol";
-   return StringFormat("ok=1;contract=%.8f;tick_size=%.10f;tick_value=%.10f;step=%.4f;vmin=%.4f;vmax=%.4f;bid=%.5f;ask=%.5f;digits=%d;stops_level=%d",
+   return StringFormat("ok=1;contract=%.8f;tick_size=%.10f;tick_value=%.10f;step=%.4f;vmin=%.4f;vmax=%.4f;bid=%.8f;ask=%.8f;digits=%d;stops_level=%d",
       SymbolInfoDouble(sym, SYMBOL_TRADE_CONTRACT_SIZE), SymbolInfoDouble(sym, SYMBOL_TRADE_TICK_SIZE),
       SymbolInfoDouble(sym, SYMBOL_TRADE_TICK_VALUE), SymbolInfoDouble(sym, SYMBOL_VOLUME_STEP),
       SymbolInfoDouble(sym, SYMBOL_VOLUME_MIN), SymbolInfoDouble(sym, SYMBOL_VOLUME_MAX),
@@ -168,7 +168,7 @@ string Bars(string sym, int minutes, int count)
    int h = FileOpen(F("aurivex_bars.tmp"), FILE_WRITE | FILE_TXT | FILE_COMMON | FILE_ANSI);
    if(h == INVALID_HANDLE) return "ok=0;msg=no file";
    for(int i = 0; i < n; i++)
-      FileWriteString(h, StringFormat("%I64d,%.5f,%.5f,%.5f,%.5f\n", (long)r[i].time, r[i].open, r[i].high, r[i].low, r[i].close));
+      FileWriteString(h, StringFormat("%I64d,%.8f,%.8f,%.8f,%.8f\n", (long)r[i].time, r[i].open, r[i].high, r[i].low, r[i].close));
    FileClose(h);
    if(!FileMove(F("aurivex_bars.tmp"), FILE_COMMON, F("aurivex_bars.txt"), FILE_COMMON | FILE_REWRITE)) return "ok=0;msg=not moved";
    return StringFormat("ok=1;count=%d;server=%I64d;gmt=%I64d", n, (long)TimeTradeServer(), (long)TimeGMT());
@@ -177,16 +177,18 @@ string Bars(string sym, int minutes, int count)
 string DealExit(ulong position)
 {
    if(!HistorySelectByPosition(position)) return "ok=0;msg=no history";
-   double price = 0; double profit = 0; int outs = 0;
+   double price = 0; double profit = 0; double left = 0; int outs = 0;
    for(int i = 0; i < HistoryDealsTotal(); i++)
    {
       ulong d = HistoryDealGetTicket(i);
       if(d == 0) continue;
       profit += HistoryDealGetDouble(d, DEAL_PROFIT) + HistoryDealGetDouble(d, DEAL_SWAP) + HistoryDealGetDouble(d, DEAL_COMMISSION);
       long e = HistoryDealGetInteger(d, DEAL_ENTRY);
-      if(e == DEAL_ENTRY_OUT || e == DEAL_ENTRY_OUT_BY) { price = HistoryDealGetDouble(d, DEAL_PRICE); outs++; }
+      double vol = HistoryDealGetDouble(d, DEAL_VOLUME);
+      if(e == DEAL_ENTRY_IN) left += vol;
+      if(e == DEAL_ENTRY_OUT || e == DEAL_ENTRY_OUT_BY) { price = HistoryDealGetDouble(d, DEAL_PRICE); outs++; left -= vol; }
    }
-   return StringFormat("ok=%d;price=%.5f;profit=%.2f", outs > 0 ? 1 : 0, price, profit);
+   return StringFormat("ok=%d;price=%.8f;profit=%.2f", outs > 0 && left < 0.000001 ? 1 : 0, price, profit);      // half closed at TP1 is not closed
 }
 
 void RunCommands()
@@ -216,14 +218,14 @@ void RunCommands()
          string sym = p[2];
          SymbolSelect(sym, true);
          ok = Market(cmd == "BUY", sym, StringToDouble(p[3]), StringToDouble(p[4]), StringToDouble(p[5]), p[6]);
-         res = StringFormat("ok=%d;retcode=%u;ticket=%I64u;price=%.5f", (int)ok, g_retcode, g_order, g_price);
+         res = StringFormat("ok=%d;retcode=%u;ticket=%I64u;price=%.8f", (int)ok, g_retcode, g_order, g_price);
       }
       else if(cmd == "CLOSE" && k >= 3)
-      { ok = ClosePos((ulong)StringToInteger(p[2]), 0); res = StringFormat("ok=%d;retcode=%u;price=%.5f", (int)ok, g_retcode, g_price); }
+      { ok = ClosePos((ulong)StringToInteger(p[2]), 0); res = StringFormat("ok=%d;retcode=%u;price=%.8f", (int)ok, g_retcode, g_price); }
       else if(cmd == "MODIFY" && k >= 5)
       { ok = ModifyPos((ulong)StringToInteger(p[2]), StringToDouble(p[3]), StringToDouble(p[4])); res = StringFormat("ok=%d;retcode=%u", (int)ok, g_retcode); }
       else if(cmd == "PARTIAL" && k >= 4)
-      { ok = ClosePos((ulong)StringToInteger(p[2]), StringToDouble(p[3])); res = StringFormat("ok=%d;retcode=%u;price=%.5f", (int)ok, g_retcode, g_price); }
+      { ok = ClosePos((ulong)StringToInteger(p[2]), StringToDouble(p[3])); res = StringFormat("ok=%d;retcode=%u;price=%.8f", (int)ok, g_retcode, g_price); }
       Reply(rid + ";" + cmd + ";" + res);
    }
 }

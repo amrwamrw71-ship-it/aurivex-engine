@@ -180,8 +180,8 @@ def _broker_candles(sym: str) -> tuple[pd.DataFrame, pd.DataFrame] | None:
 
 def candles24(sym: str) -> tuple[pd.DataFrame, pd.DataFrame]:
     """(1h features, 5m candles) from the 24-hour futures feed, as in the study; the plain feed of the Nasdaq is only open 6.5
-    hours a day. The feed is minutes late and ends with a price row at any second, so only 5m candles that ended before that row
-    are used, and the recent hours are rebuilt from them: an hour appears only when all of it is known. The account still
+    hours a day. The feed is minutes late (providers.closed_only gives the candles it knows in full), so the recent hours are
+    rebuilt from the 5m candles: an hour appears only when all of it is known. The account still
     trades the broker's price.
     Where the MT5 terminal runs, its own candles come first: no delay and the price that is really traded. On 2026-12-24
     (Christmas Eve) the free feed stopped giving candles at 04:59 UTC while its last price moved on."""
@@ -198,8 +198,7 @@ def candles24(sym: str) -> tuple[pd.DataFrame, pd.DataFrame]:
         return build(own[0].assign(volume=0.0), h4.assign(volume=0.0), "4h"), own[1]
     y, cols = get_provider("yahoo"), ["open", "high", "low", "close"]
     m5 = y.fetch_symbol(FEED24[sym], "5m")[cols]
-    known = m5.index[-1].floor("5min")
-    m5 = m5[m5.index < known]
+    known = m5.index[-1] + pd.Timedelta(minutes=5)
     h1 = y.fetch_symbol(FEED24[sym], "1h")[cols]
     new = m5.resample("1h").agg(agg).dropna().iloc[1:]           # the first hour of the 5m window may be cut
     h1 = pd.concat([h1[h1.index < new.index[0]], new])

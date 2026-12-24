@@ -57,6 +57,10 @@ def main(hours: float = 48) -> int:
         lv = x.get("verified_at")
         print("     sizing base:", inf.get("sizing_base", "balance"), "· bonus credit present:", bool(inf.get("credit")),
               "· verified:", time.strftime("%m-%d %H:%M", time.gmtime(lv)) if lv else "?")
+    print("== parts that failed, by day (place, kind of error, times)")
+    from . import db as _db
+    for day, d in (_db.kv_get("round_faults", {}) or {}).items():
+        print("  ", day, d)
     print("== hourly scalps: feed, cost and whether the smallest lot fits the risk cap")
     from . import scalper
     from .accounts import LIVE_MAX_RISK_PCT
