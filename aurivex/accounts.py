@@ -635,6 +635,8 @@ def _execute(a: dict, sig: dict) -> dict:
     allowed = MARKET_CLASSES.get(a["market"], set()) & (BROKERS.get(a["broker"], {}).get("classes") or MARKET_CLASSES["all"])
     if not why and (not inst or inst.asset_class not in allowed):
         why = "الإشارة ليست من سوق هذا الحساب."
+    if not why and a["mode"] == "live" and not config.real_money_takes(sig.get("profile")):
+        why = config.SCOPE_MSG
     if not why:
         why = risk_check(a, sig)
     size = None
@@ -720,7 +722,7 @@ def on_signal(sig: dict) -> list[dict]:
         init()
         for r in db.q("SELECT * FROM broker_accounts WHERE auto_on=1 AND signals_on=1"):
             out.append({"account": r["id"], "name": r["name"], **execute(_row(r), sig)})
-        routine = (config.LIVE_LOCK_MSG, "أُرسل هذا الأمر من قبل", "ليست من سوق هذا الحساب", "صفقة مفتوحة على نفس الرمز")
+        routine = (config.LIVE_LOCK_MSG, config.SCOPE_MSG, "أُرسل هذا الأمر من قبل", "ليست من سوق هذا الحساب", "صفقة مفتوحة على نفس الرمز")
         skipped = [o for o in out if (o.get("skipped") or o.get("error")) and not any(x in str(o.get("skipped") or "") for x in routine)]
         key = f"skipnote:{sig['symbol']}"
         if skipped and clock.now() - (db.kv_get(key, 0) or 0) > 6 * 3600:

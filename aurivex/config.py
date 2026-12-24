@@ -29,6 +29,20 @@ def live_trading() -> bool:
         return False
 
 
+TESTED_PROFILES = {"scalp", "edge"}      # data/scalp_setups.json and data/edge_pass.json: tested on many years, each market by hand
+SCOPE_MSG = "هذه الطريقة تعمل على الحساب التجريبي فقط الآن. مالك الحقيقي للطرق الأفضل اختباراً."
+
+
+def real_money_takes(profile: str | None) -> bool:
+    """state/real-scope.txt = "tested": real accounts take only the methods in TESTED_PROFILES, the lab's methods go to the demo
+    copy. Anything else, or no file: every method (as before 2026-12-24)."""
+    try:
+        only = (Path(os.environ.get("AURIVEX_STATE_DIR") or "state") / "real-scope.txt").read_text(encoding="utf-8").strip() == "tested"
+    except (OSError, UnicodeDecodeError):
+        only = False
+    return not only or profile in TESTED_PROFILES
+
+
 @dataclass(frozen=True)
 class Instrument:
     symbol: str          # internal id

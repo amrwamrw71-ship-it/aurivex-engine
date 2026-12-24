@@ -71,3 +71,22 @@ Diagnosis without private data: run the workflow "Robot diagnosis" and read its 
 - Levels: `mt5file._shift_to_broker` moves entry, stop and target from the futures price to the broker's price. Every signal of the main engine on a futures feed (gold, silver, oil, gas) uses it too; before this the gold levels went to the broker unmoved.
 - `scalper.py` follows these signals itself on 5m candles and closes their records; the broker's own result (with the half, swap and commission) is what the account records. When the smallest lot cannot be halved (this account now), only the stop moves. The broker's gold tokens PAXG and XAUT have the same 100-ounce contract, so they do not help a small account. `python -m aurivex.diag` says whether the smallest lot fits.
 - Results per setup: STATUS.md and «سكالبينج» in Telegram. To stop one: `"status": "watch"` in `data/scalp_setups.json`. To stop all real trading: `state/live-trading.txt` = 0.
+
+## Audit of 2026-12-24 (whole robot)
+Found and fixed, each with a test (`tests/test_feed_candles.py`, `tests/test_recovery.py`):
+- **Unfinished candles were judged.** Yahoo ends each series with a price row after the forming candle; only that row was dropped, so 1h signals
+  went out about 15 minutes before their candle closed. `providers.closed_only` keeps a candle only when the feed has traded past its end.
+- **No limit on late entries.** `market.lateness` / `LATE`: no new trade when the feed stopped or the robot was down past the next open.
+- **Orders lost when a server died** between the order and the save (EURUSD 12-18). `accounts._adopt_strays` finds them by their mark at the broker,
+  `place()` takes an already open one over, and a failed or stuck round (12 min limit) is saved.
+- An order the EA never read is taken back; half-written replies are not read; an incomplete position list closes nothing; a half closed at
+  2R is not taken for closed (EA); prices under 0.1 keep 10 decimals; a trade without a trace frees its place after 30 min; a trade whose signal
+  finished 15 min ago is closed; the demo copy's trades no longer take the exposure places of real ones; side strategies' state is always saved.
+- **Cloud:** the engine loop recovers from a broken merge and never scans an empty database; a run that stops on an error starts the next one;
+  `watchdog.yml` is a second clock next to scan.yml. The user's phone, PC and internet play no part in any of this.
+- `diag.yml` prints "parts that failed, by day" (place and kind of error only).
+
+**Does passing the lab predict anything?** (`research/meta-forward` branch, `research/meta_forward.py`; the gate applied at past moments, then the next
+unseen stretch): 1,794 trades of pairs that had passed: 32% wins, -0.048R after costs (about 0 before costs). Stricter gates (more trades, lower p,
+higher PF) did not help. So the lab's methods (profiles big_rr / high_acc) are not proven to earn. `state/real-scope.txt` = `tested` in
+aurivex-engine limits real accounts to the profiles scalp and edge (`config.real_money_takes`); no file = every method.
