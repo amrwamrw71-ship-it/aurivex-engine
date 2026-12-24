@@ -161,19 +161,46 @@ def resolve_5m(p: dict, df5: pd.DataFrame, now: float) -> dict | None:
     return None
 
 
+def _broker_candles(sym: str) -> tuple[pd.DataFrame, pd.DataFrame] | None:
+    """(1h, 5m) closed candles from the linked MT5 terminal, on the machine where it runs."""
+    from . import accounts, mt5file
+    if not mt5file.bridge_dir():
+        return None
+    for r in db.q("SELECT * FROM broker_accounts WHERE broker='mt5_cloud' AND status='ready' ORDER BY auto_on DESC, id"):
+        c = accounts.connector(accounts._row(r))
+        if not hasattr(c, "b"):
+            continue
+        name = c._sym({"symbol": sym})
+        h1 = c.b.bars(name, 60, 3000)
+        m5 = c.b.bars(name, 5, 1000) if h1 is not None and len(h1) >= 1000 else None
+        if m5 is not None and len(m5):
+            return h1, m5
+    return None
+
+
 def candles24(sym: str) -> tuple[pd.DataFrame, pd.DataFrame]:
     """(1h features, 5m candles) from the 24-hour futures feed, as in the study; the plain feed of the Nasdaq is only open 6.5
     hours a day. The feed is minutes late and ends with a price row at any second, so only 5m candles that ended before that row
     are used, and the recent hours are rebuilt from them: an hour appears only when all of it is known. The account still
-    trades the broker's price."""
+    trades the broker's price.
+    Where the MT5 terminal runs, its own candles come first: no delay and the price that is really traded. On 2026-12-24
+    (Christmas Eve) the free feed stopped giving candles at 04:59 UTC while its last price moved on."""
     from .data.providers import get_provider
     from .quant.features import build
+    agg = {"open": "first", "high": "max", "low": "min", "close": "last"}
+    try:
+        own = _broker_candles(sym)
+    except Exception:
+        log.warning("broker candles failed %s", sym, exc_info=True)
+        own = None
+    if own:
+        h4 = own[0].resample("4h").agg(agg).dropna()
+        return build(own[0].assign(volume=0.0), h4.assign(volume=0.0), "4h"), own[1]
     y, cols = get_provider("yahoo"), ["open", "high", "low", "close"]
     m5 = y.fetch_symbol(FEED24[sym], "5m")[cols]
     known = m5.index[-1].floor("5min")
     m5 = m5[m5.index < known]
     h1 = y.fetch_symbol(FEED24[sym], "1h")[cols]
-    agg = {"open": "first", "high": "max", "low": "min", "close": "last"}
     new = m5.resample("1h").agg(agg).dropna().iloc[1:]           # the first hour of the 5m window may be cut
     h1 = pd.concat([h1[h1.index < new.index[0]], new])
     h1 = h1[h1.index + pd.Timedelta(hours=1) <= known]

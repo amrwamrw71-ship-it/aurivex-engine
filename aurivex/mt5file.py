@@ -138,6 +138,23 @@ class FileBridge:
             self.sleep(0.3)
         return {"_err": "لا رد من الجسر خلال المهلة", "_unknown": True}
 
+    def bars(self, symbol: str, minutes: int, count: int):
+        """The broker's own closed candles (UTC, oldest first) with no delay, or None (old EA, no history yet, no answer)."""
+        import pandas as pd
+        r = self.call("BARS", symbol, minutes, count)
+        if r.get("ok") != "1":
+            return None
+        try:
+            df = pd.read_csv(self._p("aurivex_bars.txt"), header=None, names=["t", "open", "high", "low", "close"])
+        except (OSError, ValueError):
+            return None
+        if len(df) != int(_f(r.get("count"))) or df.isna().any().any():
+            return None
+        gmt = _f(r.get("gmt"))
+        shift = round((_f(r.get("server")) - gmt) / 1800) * 1800          # MT5 stamps candles in the server's time zone
+        df.index = pd.to_datetime(df.pop("t") - shift, unit="s", utc=True).rename("time")
+        return df[df.index + pd.Timedelta(minutes=minutes) <= pd.Timestamp(gmt, unit="s", tz="UTC")]
+
 
 def _broker_map(login=None) -> dict | None:
     """The last CATALOG scan of this account's broker (state/broker-<who>.json, or state/broker.json for the main
