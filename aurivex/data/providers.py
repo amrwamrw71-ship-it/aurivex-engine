@@ -134,8 +134,8 @@ def closed_only(df: pd.DataFrame, timeframe: str, traded_until: float, as_of: fl
     out = df.iloc[:n].copy()
     later = [t for t in ts[n:] if n and t >= ts[n - 1] + step]
     since = later[0] if later else None
-    if since and not intraday and ts[n - 1] + step <= session_start <= since:
-        since = session_start           # the day under way has only the price row, stamped now, not when the day began
+    if since and not intraday and 0 < session_start <= since:
+        since = max(session_start, ts[n - 1] + step)           # the day under way has only the price row, stamped now, not when the day began
     out.attrs["next_since"] = since
     return out
 

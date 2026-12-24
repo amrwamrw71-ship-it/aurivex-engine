@@ -4,12 +4,24 @@ on:
     inputs:
       hours:
         default: "24"
+permissions:
+  contents: write
 jobs:
   d:
     runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        tf: ["5m", "15m", "1h", "4h", "1d"]
+        shard: [0, 1, 2]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: "3.12", cache: pip, cache-dependency-path: requirements-cloud.txt}
       - run: pip install -q -r requirements-cloud.txt
-      - run: AURIVEX_LIGHT=1 AURIVEX_DB=/tmp/x.db python feedcheck.py
+      - run: PYTHONPATH=. AURIVEX_STATE_DIR=state AURIVEX_DB=/tmp/x.db python -c "from aurivex import db; db.init()" && PYTHONPATH=. AURIVEX_STATE_DIR=state AURIVEX_DB=/tmp/x.db python research/meta_forward.py ${{ matrix.tf }} ${{ matrix.shard }} 3
+      - run: |
+          git config user.name r; git config user.email r@users.noreply.github.com
+          mkdir -p research/results/meta; cp out/*.gz research/results/meta/; git add research/results/meta; git commit -qm "meta ${{ matrix.tf }} ${{ matrix.shard }}"
+          for i in $(seq 1 12); do git pull -q --rebase && git push -q && break; sleep $((RANDOM % 12 + 2)); done
