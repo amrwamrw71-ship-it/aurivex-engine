@@ -130,7 +130,7 @@ def monitoring(db, now: float) -> list[str]:
     pub = db.q("SELECT id, timeframe FROM signals WHERE published_at>=?", (since,))
     rej = db.q("SELECT data FROM no_trade WHERE created_at>=?", (since,))
     why = Counter(x for r in rej for x in forensics.reasons(forensics._j(r["data"])))
-    opened = db.q("SELECT p.symbol, p.direction, p.entry, p.stop, s.entry AS want, b.mode FROM account_positions p JOIN broker_accounts b ON b.id=p.account_id "
+    opened = db.q("SELECT p.symbol, p.direction, p.entry, p.stop, s.entry + p.stop - s.stop AS want, b.mode FROM account_positions p JOIN broker_accounts b ON b.id=p.account_id "
                   "LEFT JOIN signals s ON s.id=p.signal_id WHERE p.opened_at>=?", (since,))
     failed = db.q("SELECT message FROM exec_log WHERE ts>=? AND ok=0 AND kind IN ('order','skip')", (since,))
     demo = sum(o["mode"] == "paper" for o in opened)

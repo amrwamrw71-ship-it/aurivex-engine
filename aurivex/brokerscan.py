@@ -90,6 +90,7 @@ def summarize(items: list[dict]) -> dict:
 
 COST_SYMBOLS = ("XAUUSD", "XAGUSD", "EURUSD", "GBPUSD", "USDJPY", "AUDUSD", "USDCAD", "USDCHF", "NZDUSD", "EURJPY", "GBPJPY",
                 "BTCUSD", "ETHUSD", "SOLUSD", "XRPUSD", "BNBUSD", "DOGEUSD", "US500", "NAS100", "US30", "GER40")
+SMALL_GOLD = ("PAXG", "XAUT")      # gold tokens at the broker: one ounce, so their smallest lot may fit an account too small for XAUUSD
 COST_KEEP = 500
 COST_REST_EVERY = 6 * 3600        # the other markets we scan: a few samples a day are enough for lot sizes
 COSTS_FILE = "broker-costs.json"
@@ -131,8 +132,8 @@ def costs(bridge, ours: dict, path: str | Path) -> dict:
     except Exception:
         d = {}
     due = [s for s in ours if s not in COST_SYMBOLS and time.time() - ((d.get(s) or {}).get("samples") or [[0]])[-1][0] > COST_REST_EVERY]
-    for sym in [*COST_SYMBOLS, *due[:10]]:
-        o = ours.get(sym) or {}
+    for sym in [*COST_SYMBOLS, *due[:10], *SMALL_GOLD]:
+        o = ours.get(sym) or ({"broker": sym, "open": True} if sym in SMALL_GOLD else {})
         if not o.get("broker") or not o.get("open"):
             continue
         r = bridge.call("SPEC", o["broker"])
