@@ -4,7 +4,7 @@ import pandas as pd
 
 import daily3_study as D
 
-lines = ["# The three rules of daily3.py, stop 120 / target 450, by minutes late", "", "| slot | late | trades | wins | R 2019-22 | R 2023-26 | worst fall |", "|---|---|---|---|---|---|---|"]
+lines = ["# The three rules of daily3.py, stop 120 / target 450, by minutes late", "", "| slot | late | trades | wins | R 2019-22 | R 2023-26 | worst fall | R all | PF | worst trade |", "|---|---|---|---|---|---|---|---|---|---|"]
 total = {}
 for sym, picks in (("XAUUSD", [("burst 1.5", "morning", 0)]), ("NSXUSD", [("clock+60 trend", "noon", 1), ("clock+90 buy", "afternoon", 0)])):
     px, pt, sp = D.MK[sym]
@@ -21,7 +21,7 @@ for sym, picks in (("XAUUSD", [("burst 1.5", "morning", 0)]), ("NSXUSD", [("cloc
             s = pd.Series(r, index=T[e])
             total.setdefault(late, []).append(s)
             eq = s.cumsum()
-            lines.append(f"| {slot} | {late} | {len(s)} | {(s > 0).mean():.0%} | {s[s.index < D.SPLIT].mean():+.3f} | {s[s.index >= D.SPLIT].mean():+.3f} | {(eq.cummax() - eq).max():.0f}R |")
+            lines.append(f"| {slot} | {late} | {len(s)} | {(s > 0).mean():.0%} | {s[s.index < D.SPLIT].mean():+.3f} | {s[s.index >= D.SPLIT].mean():+.3f} | {(eq.cummax() - eq).max():.0f}R | {s.mean():+.3f} | {s[s > 0].sum() / -s[s < 0].sum():.2f} | {s.min():.1f}R on {s.idxmin():%Y-%m-%d %H:%M} |")
 for late, x in total.items():
     s = pd.concat(x).sort_index()
     eq, m = s.cumsum(), s.groupby(s.index.strftime("%Y-%m")).sum()
