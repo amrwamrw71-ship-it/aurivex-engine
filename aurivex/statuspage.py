@@ -204,6 +204,11 @@ def render() -> str:
                   f"{'شراء' if s['direction'] == 1 else 'بيع'} · {s['status']}" for s in sig]
         lines.append("")
     try:
+        from . import growth
+        lines += growth.status_lines()
+    except Exception as e:
+        lines += [f"تعذر حساب خطة النمو هذه المرة ({type(e).__name__}).", ""]
+    try:
         lines += monitoring(db, now)
     except Exception as e:
         lines += [f"تعذر حساب المراقبة هذه المرة ({type(e).__name__}).", ""]

@@ -1110,17 +1110,23 @@ def brokers_get(u=Depends(current_user)):
 
 @app.get("/api/accounts")
 def accounts_get(u=Depends(current_user)):
-    from . import accounts
+    from . import accounts, growth
     rows = accounts.list_for(u["id"])
     real = accounts.real_status(u["id"])
     cv = accounts.cloud_view()   # cloud first: the 24/7 cloud owns accounts, balances, positions and logs
     snap = cv.get(f"accounts:{u['id']}")
+    try:
+        plan = growth.plan(u["id"])
+    except Exception:            # the accounts screen must open even if the plan cannot be computed
+        log.warning("growth plan failed", exc_info=True)
+        plan = None
     if snap and isinstance(snap.get("accounts"), list):
+        plan = snap.get("growth")
         rows = [dict(a, from_cloud=True) for a in snap["accounts"]]
         real = snap.get("real") or real
     from . import settings as _st
     st = _st.get()
-    return clean({"accounts": rows, "real": real, "cloud_exec": not accounts.executes_here(),
+    return clean({"accounts": rows, "growth": plan, "real": real, "cloud_exec": not accounts.executes_here(),
                   "robot_on": st.get("robot_on", True), "ntfy_push": st.get("ntfy_push", False), "alerts": st.get("alerts", {}),
                   "alert_kinds": _st.ALERT_KINDS, "ntfy_topic": notify.ntfy_topic(),
                   "cloud_ts": cv.get("_ts") if cv else None})

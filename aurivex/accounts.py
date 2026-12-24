@@ -907,6 +907,11 @@ def _sync_one(a: dict) -> int:
                       (clock.now(), hit["price"], pnl, rr, p["id"]))
         _log(a["id"], "close", p["signal_id"], True, f"أُغلقت في المنصة: {rr:+.2f}R")
         n += 1
+    if n and a.get("broker") != "paper":     # the next lot is sized on the balance after this result, not on one up to an hour old
+        try:
+            verify(a["id"])
+        except Exception:
+            log.warning("balance refresh failed for %s", a["id"], exc_info=True)
     return n
 
 
