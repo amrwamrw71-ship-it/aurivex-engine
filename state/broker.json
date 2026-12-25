@@ -1,8 +1,12 @@
 {
  "groups": {
   "Crypto": {
-   "open": 26,
-   "symbols": 34
+   "open": 45,
+   "symbols": 55
+  },
+  "Energies": {
+   "open": 3,
+   "symbols": 3
   },
   "Forex": {
    "open": 40,
@@ -21,14 +25,23 @@
    "symbols": 3
   },
   "Stocks": {
-   "open": 0,
+   "open": 33,
    "symbols": 199
+  },
+  "Synthetics": {
+   "open": 12,
+   "symbols": 13
   }
  },
- "open_now": 78,
+ "open_now": 145,
  "open_symbols": [
+  "AAVE",
   "ADA",
+  "ADS.DE",
+  "ALV.DE",
   "APT",
+  "AR",
+  "ATOM",
   "AUDCAD",
   "AUDCHF",
   "AUDJPY",
@@ -37,16 +50,34 @@
   "AUDUSD",
   "AUS200",
   "AVAX",
+  "AXS",
+  "BAS.DE",
+  "BAYN.DE",
   "BCH",
+  "BMW.DE",
   "BNB",
+  "BOOM_100",
+  "BOOM_200",
   "BTC",
   "BTCUSD",
   "CADCHF",
   "CADJPY",
+  "CAKE",
+  "CBK.DE",
   "CHFJPY",
+  "COMP",
+  "CRASH_100",
+  "CRASH_200",
+  "DASH",
+  "DB1.DE",
+  "DBK.DE",
   "DE30",
+  "DHER.DE",
+  "DHL.DE",
   "DJ30",
   "DOGE",
+  "DTE.DE",
+  "EOAN.DE",
   "ETC",
   "ETH",
   "ETHUSD",
@@ -60,33 +91,61 @@
   "EURSGD",
   "EURUSD",
   "FET",
+  "FIL",
+  "FME.DE",
   "FR40",
+  "FRE.DE",
+  "FTT",
   "GBPAUD",
   "GBPCAD",
   "GBPCHF",
   "GBPJPY",
   "GBPNZD",
   "GBPUSD",
+  "HEI.DE",
+  "HEN3.DE",
   "HK50",
   "ICP",
+  "IFX.DE",
+  "IMXM",
+  "INJ",
+  "LHA.DE",
   "LINK",
   "LTC",
+  "MBG.DE",
+  "MRK.DE",
+  "MTX.DE",
+  "MUV2.DE",
   "MXNJPY",
   "NASDAQ-100",
   "NEAR",
+  "NEO",
   "NOKJPY",
   "NZDCAD",
   "NZDCHF",
   "NZDJPY",
   "NZDSGD",
   "NZDUSD",
+  "P911.DE",
+  "PAH3.DE",
+  "PAXG",
   "POL",
+  "PUM.DE",
+  "QNT",
   "RENDER",
+  "RWE.DE",
+  "SAP.DE",
   "SGDJPY",
+  "SHL.DE",
   "SOL",
+  "STORM_200",
+  "STORM_500",
+  "STXK",
   "SUI",
   "TAO",
+  "TMV.DE",
   "TON",
+  "TRUMP",
   "TRX",
   "UK100",
   "UNIS",
@@ -100,11 +159,27 @@
   "USDNOK",
   "USDSGD",
   "USDZAR",
+  "VNA.DE",
+  "VOL_10",
+  "VOL_100",
+  "VOL_20",
+  "VOL_75",
+  "VOL_80",
+  "VOL_88",
+  "VOW.DE",
+  "VOW3.DE",
+  "WIF",
   "XAGUSD",
   "XAUAUD",
+  "XAUT",
   "XAUUSD",
+  "XBRUSD",
   "XLM",
-  "XRP"
+  "XNGUSD",
+  "XRP",
+  "XTIUSD",
+  "ZAL.DE",
+  "ZEC"
  ],
  "ours": {
   "AAPL": {
@@ -300,12 +375,12 @@
    "open": true
   },
   "WIFUSD": {
-   "broker": null,
-   "open": false
+   "broker": "WIF",
+   "open": true
   },
   "WTI": {
-   "broker": null,
-   "open": false
+   "broker": "XTIUSD",
+   "open": true
   },
   "XAGUSD": {
    "broker": "XAGUSD",
@@ -316,19 +391,19 @@
    "open": true
   },
   "XBRUSD": {
-   "broker": null,
-   "open": false
+   "broker": "XBRUSD",
+   "open": true
   },
   "XNGUSD": {
-   "broker": null,
-   "open": false
+   "broker": "XNGUSD",
+   "open": true
   },
   "XRPUSD": {
    "broker": "XRP",
    "open": true
   }
  },
- "total": 320,
- "updated": 1798200091,
+ "total": 357,
+ "updated": 1798200666,
  "who": "803306d97c"
 }
