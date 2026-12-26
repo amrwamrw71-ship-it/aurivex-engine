@@ -1,12 +1,8 @@
 {
  "groups": {
   "Crypto": {
-   "open": 45,
-   "symbols": 55
-  },
-  "Energies": {
-   "open": 0,
-   "symbols": 3
+   "open": 2,
+   "symbols": 9
   },
   "Forex": {
    "open": 0,
@@ -26,72 +22,13 @@
   },
   "Stocks": {
    "open": 0,
-   "symbols": 199
-  },
-  "Synthetics": {
-   "open": 12,
-   "symbols": 13
+   "symbols": 144
   }
  },
- "open_now": 57,
+ "open_now": 2,
  "open_symbols": [
-  "AAVE",
-  "ADA",
-  "APT",
-  "AR",
-  "ATOM",
-  "AVAX",
-  "AXS",
-  "BCH",
-  "BNB",
-  "BOOM_100",
-  "BOOM_200",
-  "BTC",
   "BTCUSD",
-  "CAKE",
-  "COMP",
-  "CRASH_100",
-  "CRASH_200",
-  "DASH",
-  "DOGE",
-  "ETC",
-  "ETH",
-  "ETHUSD",
-  "FET",
-  "FIL",
-  "FTT",
-  "ICP",
-  "IMXM",
-  "INJ",
-  "LINK",
-  "LTC",
-  "NEAR",
-  "NEO",
-  "PAXG",
-  "POL",
-  "QNT",
-  "RENDER",
-  "SOL",
-  "STORM_200",
-  "STORM_500",
-  "STXK",
-  "SUI",
-  "TAO",
-  "TON",
-  "TRUMP",
-  "TRX",
-  "UNIS",
-  "VOL_10",
-  "VOL_100",
-  "VOL_20",
-  "VOL_75",
-  "VOL_80",
-  "VOL_88",
-  "WIF",
-  "XAUT",
-  "XLM",
-  "XRP",
-  "ZEC"
+  "ETHUSD"
  ],
  "ours": {
   "AAPL": {
@@ -99,8 +36,8 @@
    "open": false
   },
   "ADAUSD": {
-   "broker": "ADA",
-   "open": true
+   "broker": "ADAUSD",
+   "open": false
   },
   "AMD": {
    "broker": "AMD",
@@ -127,12 +64,12 @@
    "open": false
   },
   "AVAXUSD": {
-   "broker": "AVAX",
-   "open": true
+   "broker": null,
+   "open": false
   },
   "BNBUSD": {
-   "broker": "BNB",
-   "open": true
+   "broker": "BNBUSD",
+   "open": false
   },
   "BONKUSD": {
    "broker": null,
@@ -151,8 +88,8 @@
    "open": false
   },
   "DOGEUSD": {
-   "broker": "DOGE",
-   "open": true
+   "broker": null,
+   "open": false
   },
   "ETHUSD": {
    "broker": "ETHUSD",
@@ -215,8 +152,8 @@
    "open": false
   },
   "LINKUSD": {
-   "broker": "LINK",
-   "open": true
+   "broker": null,
+   "open": false
   },
   "META": {
    "broker": "META",
@@ -247,12 +184,12 @@
    "open": false
   },
   "SHIBUSD": {
-   "broker": "SHIB",
+   "broker": null,
    "open": false
   },
   "SOLUSD": {
-   "broker": "SOL",
-   "open": true
+   "broker": "SOLUSD",
+   "open": false
   },
   "SPY": {
    "broker": null,
@@ -287,11 +224,11 @@
    "open": false
   },
   "WIFUSD": {
-   "broker": "WIF",
-   "open": true
+   "broker": null,
+   "open": false
   },
   "WTI": {
-   "broker": "XTIUSD",
+   "broker": null,
    "open": false
   },
   "XAGUSD": {
@@ -303,19 +240,19 @@
    "open": false
   },
   "XBRUSD": {
-   "broker": "XBRUSD",
+   "broker": null,
    "open": false
   },
   "XNGUSD": {
-   "broker": "XNGUSD",
+   "broker": null,
    "open": false
   },
   "XRPUSD": {
-   "broker": "XRP",
-   "open": true
+   "broker": null,
+   "open": false
   }
  },
- "total": 357,
- "updated": 1798306110,
+ "total": 240,
+ "updated": 1798306733,
  "who": "803306d97c"
 }
