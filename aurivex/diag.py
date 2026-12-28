@@ -91,6 +91,17 @@ def main(hours: float = 48) -> int:
                       "· smallest lot:", f"{stop / c['tick_size'] * c['tick_value'] * c['vmin'] / (acc['balance'] or 1):.2%} of the balance", "· two trades on one market:", (acc.get("info") or {}).get("hedging"))
             except Exception as e:
                 print("  ", acc["id"], x["slot"], "failed:", type(e).__name__, e)
+    try:
+        import pandas as pd
+        m5 = scalper.candles24("XAUUSD")[1]
+        body = (m5["close"] - m5["open"]) / (m5["high"] - m5["low"]).rolling(24).mean()
+        for day in sorted(set(m5.index.normalize()))[-4:]:
+            w = body[(m5.index >= day + pd.Timedelta(hours=4, minutes=55)) & (m5.index < day + pd.Timedelta(hours=8, minutes=55))]
+            hit = w[w.abs() > 1.5]
+            print("   gold morning", day.date(), "candles", len(w), "· strongest body", round(float(w.abs().max()), 2) if len(w) else "-", "(needs 1.5) · first signal", hit.index[0].strftime("%H:%M") if len(hit) else "none")
+    except Exception as e:
+        print("   gold morning failed:", type(e).__name__, e)
+    print("   plan trades:", [{k: p.get(k) for k in ("id", "dir", "status", "r", "t", "from", "sid")} for p in daily3.state()["trades"][-6:]])
     print("== exec log since", hours, "h")
     for r in db.q("SELECT ts, account_id, kind, ok, message FROM exec_log WHERE ts>=? AND kind!='verify' ORDER BY id", (since,)):
         print("  ", time.strftime("%m-%d %H:%M", time.gmtime(r["ts"])), r["account_id"], r["kind"], r["ok"], (r["message"] or "")[:90])
