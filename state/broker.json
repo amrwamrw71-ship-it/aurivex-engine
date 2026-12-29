@@ -1,53 +1,331 @@
 {
  "groups": {
+  "Crypto": {
+   "open": 45,
+   "symbols": 55
+  },
+  "Energies": {
+   "open": 3,
+   "symbols": 3
+  },
   "Forex": {
-   "open": 20,
-   "symbols": 20
+   "open": 40,
+   "symbols": 41
   },
   "Indexes": {
+   "open": 9,
+   "symbols": 32
+  },
+  "Local": {
    "open": 0,
-   "symbols": 20
+   "symbols": 11
+  },
+  "Metals": {
+   "open": 3,
+   "symbols": 3
+  },
+  "Stocks": {
+   "open": 162,
+   "symbols": 199
+  },
+  "Synthetics": {
+   "open": 12,
+   "symbols": 13
   }
  },
- "open_now": 20,
+ "open_now": 274,
  "open_symbols": [
+  "AAPL",
+  "AAVE",
+  "ABBV",
+  "ABEV3.SA",
+  "ABT",
+  "ADA",
+  "ADBE",
+  "ADP",
+  "AIG",
+  "ALOS3.SA",
+  "ALPA4.SA",
+  "AMD",
+  "AMGN",
+  "AMT",
+  "AMZN",
+  "APT",
+  "AR",
+  "ASAI3.SA",
+  "ATOM",
   "AUDCAD",
   "AUDCHF",
   "AUDJPY",
   "AUDNZD",
+  "AUDSGD",
   "AUDUSD",
+  "AUS200",
+  "AVAX",
+  "AVGO",
+  "AXP",
+  "AXS",
+  "B3SA3.SA",
+  "BA",
+  "BABA",
+  "BAC",
+  "BB",
+  "BBAS3.SA",
+  "BBDC3.SA",
+  "BBDC4.SA",
+  "BBSE3.SA",
+  "BCH",
+  "BEEF3.SA",
+  "BIDU",
+  "BIIB",
+  "BILI",
+  "BK",
+  "BMY",
+  "BNB",
+  "BOOM_100",
+  "BOOM_200",
+  "BPAC11.SA",
+  "BRAP4.SA",
+  "BRKM5.SA",
+  "BTC",
+  "BTCUSD",
+  "BYND",
+  "C",
   "CADCHF",
+  "CADJPY",
+  "CAKE",
   "CHFJPY",
+  "CHTR",
+  "CMCSA",
+  "CME",
+  "CMIG4.SA",
+  "CMIN3.SA",
+  "COGN3.SA",
+  "COMP",
+  "COST",
+  "CPFE3.SA",
+  "CRASH_100",
+  "CRASH_200",
+  "CSAN3.SA",
+  "CSCO",
+  "CSNA3.SA",
+  "CSX",
+  "CVCB3.SA",
+  "CVS",
+  "CYRE3.SA",
+  "DASH",
+  "DE30",
+  "DELL",
+  "DIS",
+  "DJ30",
+  "DOGE",
+  "DXCO3.SA",
+  "EBAY",
+  "EDU",
+  "ENEV3.SA",
+  "ENGI11.SA",
+  "EQIX",
+  "EQTL3.SA",
+  "ETC",
+  "ETH",
+  "ETHUSD",
+  "EU50",
   "EURAUD",
   "EURCAD",
   "EURCHF",
   "EURGBP",
   "EURJPY",
   "EURNZD",
+  "EURSGD",
   "EURUSD",
+  "EZTC3.SA",
+  "F",
+  "FB",
+  "FET",
+  "FIL",
+  "FLRY3.SA",
+  "FR40",
+  "FTNT",
+  "FTT",
+  "FUTU",
+  "GBPAUD",
+  "GBPCAD",
   "GBPCHF",
   "GBPJPY",
+  "GBPNZD",
   "GBPUSD",
+  "GE",
+  "GGBR4.SA",
+  "GILD",
+  "GM",
+  "GOAU4.SA",
+  "GOOGL",
+  "GS",
+  "HAPV3.SA",
+  "HD",
+  "HK50",
+  "HYPE3.SA",
+  "IBM",
+  "ICP",
+  "IGTI11.SA",
+  "IMXM",
+  "INJ",
+  "INTC",
+  "INTU",
+  "ISRG",
+  "ITSA4.SA",
+  "ITUB4.SA",
+  "JD",
+  "JNJ",
+  "JPM",
+  "KLBN11.SA",
+  "KO",
+  "LI",
+  "LIN",
+  "LINK",
+  "LLY",
+  "LMT",
+  "LREN3.SA",
+  "LTC",
+  "LWSA3.SA",
+  "MA",
+  "MCD",
+  "MDLZ",
+  "META",
+  "MGLU3.SA",
+  "MMM",
+  "MO",
+  "MRK",
+  "MRNA",
+  "MRVE3.SA",
+  "MS",
+  "MSFT",
+  "MULT3.SA",
+  "MXNJPY",
+  "NASDAQ-100",
+  "NEAR",
+  "NEO",
+  "NFLX",
+  "NIO",
+  "NKE",
+  "NOKJPY",
+  "NTES",
+  "NVDA",
+  "NZDCAD",
+  "NZDCHF",
+  "NZDJPY",
+  "NZDSGD",
+  "NZDUSD",
+  "ORCL",
+  "PAXG",
+  "PDD",
+  "PEP",
+  "PETR3.SA",
+  "PETR4.SA",
+  "PFE",
+  "PG",
+  "PM",
+  "POL",
+  "PRIO3.SA",
+  "PYPL",
+  "QNT",
+  "RACE",
+  "RADL3.SA",
+  "RAIL3.SA",
+  "RDOR3.SA",
+  "RECV3.SA",
+  "REGN",
+  "RENDER",
+  "RENT3.SA",
+  "SANB11.SA",
+  "SBSP3.SA",
+  "SBUX",
+  "SGDJPY",
+  "SLCE3.SA",
+  "SMTO3.SA",
+  "SOL",
+  "SPCX",
+  "STORM_200",
+  "STORM_500",
+  "STXK",
+  "SUI",
+  "SUZB3.SA",
+  "T",
+  "TAEE11.SA",
+  "TAO",
+  "TIMS3.SA",
+  "TMO",
+  "TMUS",
+  "TON",
+  "TOTS3.SA",
+  "TRUMP",
+  "TRX",
+  "TSLA",
+  "TSM",
+  "UGPA3.SA",
+  "UK100",
+  "UNH",
+  "UNIS",
+  "UPS",
+  "US500",
   "USDCAD",
   "USDCHF",
-  "USDJPY"
+  "USDCNH",
+  "USDHKD",
+  "USDJPY",
+  "USDMXN",
+  "USDNOK",
+  "USDSGD",
+  "USDZAR",
+  "USIM5.SA",
+  "V",
+  "VALE3.SA",
+  "VAMO3.SA",
+  "VBBR3.SA",
+  "VIPS",
+  "VIVT3.SA",
+  "VOL_10",
+  "VOL_100",
+  "VOL_20",
+  "VOL_75",
+  "VOL_80",
+  "VOL_88",
+  "VRTX",
+  "VZ",
+  "WEGE3.SA",
+  "WFC",
+  "WIF",
+  "WMT",
+  "XAGUSD",
+  "XAUAUD",
+  "XAUT",
+  "XAUUSD",
+  "XBRUSD",
+  "XLM",
+  "XNGUSD",
+  "XOM",
+  "XRP",
+  "XTIUSD",
+  "YDUQ3.SA",
+  "YUMC",
+  "ZEC"
  ],
  "ours": {
   "AAPL": {
-   "broker": null,
-   "open": false
+   "broker": "AAPL",
+   "open": true
   },
   "ADAUSD": {
-   "broker": null,
-   "open": false
+   "broker": "ADA",
+   "open": true
   },
   "AMD": {
-   "broker": null,
-   "open": false
+   "broker": "AMD",
+   "open": true
   },
   "AMZN": {
-   "broker": null,
-   "open": false
+   "broker": "AMZN",
+   "open": true
   },
   "AUDCAD": {
    "broker": "AUDCAD",
@@ -66,36 +344,36 @@
    "open": true
   },
   "AVAXUSD": {
-   "broker": null,
-   "open": false
+   "broker": "AVAX",
+   "open": true
   },
   "BNBUSD": {
-   "broker": null,
-   "open": false
+   "broker": "BNB",
+   "open": true
   },
   "BONKUSD": {
    "broker": null,
    "open": false
   },
   "BTCUSD": {
-   "broker": null,
-   "open": false
+   "broker": "BTCUSD",
+   "open": true
   },
   "CADJPY": {
-   "broker": null,
-   "open": false
+   "broker": "CADJPY",
+   "open": true
   },
   "CHFJPY": {
    "broker": "CHFJPY",
    "open": true
   },
   "DOGEUSD": {
-   "broker": null,
-   "open": false
+   "broker": "DOGE",
+   "open": true
   },
   "ETHUSD": {
-   "broker": null,
-   "open": false
+   "broker": "ETHUSD",
+   "open": true
   },
   "EURAUD": {
    "broker": "EURAUD",
@@ -126,12 +404,12 @@
    "open": false
   },
   "GBPAUD": {
-   "broker": null,
-   "open": false
+   "broker": "GBPAUD",
+   "open": true
   },
   "GBPCAD": {
-   "broker": null,
-   "open": false
+   "broker": "GBPCAD",
+   "open": true
   },
   "GBPCHF": {
    "broker": "GBPCHF",
@@ -146,72 +424,72 @@
    "open": true
   },
   "GER40": {
-   "broker": null,
-   "open": false
+   "broker": "DE30",
+   "open": true
   },
   "GOOGL": {
-   "broker": null,
-   "open": false
+   "broker": "GOOGL",
+   "open": true
   },
   "LINKUSD": {
-   "broker": null,
-   "open": false
+   "broker": "LINK",
+   "open": true
   },
   "META": {
-   "broker": null,
-   "open": false
+   "broker": "META",
+   "open": true
   },
   "MSFT": {
-   "broker": null,
-   "open": false
+   "broker": "MSFT",
+   "open": true
   },
   "NAS100": {
-   "broker": null,
-   "open": false
+   "broker": "NASDAQ-100",
+   "open": true
   },
   "NVDA": {
-   "broker": null,
-   "open": false
+   "broker": "NVDA",
+   "open": true
   },
   "NZDJPY": {
-   "broker": null,
-   "open": false
+   "broker": "NZDJPY",
+   "open": true
   },
   "NZDUSD": {
-   "broker": null,
-   "open": false
+   "broker": "NZDUSD",
+   "open": true
   },
   "PEPEUSD": {
    "broker": null,
    "open": false
   },
   "SHIBUSD": {
-   "broker": null,
+   "broker": "SHIB",
    "open": false
   },
   "SOLUSD": {
-   "broker": null,
-   "open": false
+   "broker": "SOL",
+   "open": true
   },
   "SPY": {
    "broker": null,
    "open": false
   },
   "TSLA": {
-   "broker": null,
-   "open": false
+   "broker": "TSLA",
+   "open": true
   },
   "UK100": {
-   "broker": null,
-   "open": false
+   "broker": "UK100",
+   "open": true
   },
   "US30": {
-   "broker": null,
-   "open": false
+   "broker": "DJ30",
+   "open": true
   },
   "US500": {
-   "broker": null,
-   "open": false
+   "broker": "US500",
+   "open": true
   },
   "USDCAD": {
    "broker": "USDCAD",
@@ -226,35 +504,35 @@
    "open": true
   },
   "WIFUSD": {
-   "broker": null,
-   "open": false
+   "broker": "WIF",
+   "open": true
   },
   "WTI": {
-   "broker": null,
-   "open": false
+   "broker": "XTIUSD",
+   "open": true
   },
   "XAGUSD": {
-   "broker": null,
-   "open": false
+   "broker": "XAGUSD",
+   "open": true
   },
   "XAUUSD": {
-   "broker": null,
-   "open": false
+   "broker": "XAUUSD",
+   "open": true
   },
   "XBRUSD": {
-   "broker": null,
-   "open": false
+   "broker": "XBRUSD",
+   "open": true
   },
   "XNGUSD": {
-   "broker": null,
-   "open": false
+   "broker": "XNGUSD",
+   "open": true
   },
   "XRPUSD": {
-   "broker": null,
-   "open": false
+   "broker": "XRP",
+   "open": true
   }
  },
- "total": 40,
- "updated": 1798561181,
+ "total": 357,
+ "updated": 1798561761,
  "who": "803306d97c"
 }
