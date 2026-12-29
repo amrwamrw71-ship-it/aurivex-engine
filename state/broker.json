@@ -5,7 +5,7 @@
    "symbols": 55
   },
   "Energies": {
-   "open": 0,
+   "open": 2,
    "symbols": 3
   },
   "Forex": {
@@ -13,7 +13,7 @@
    "symbols": 41
   },
   "Indexes": {
-   "open": 2,
+   "open": 4,
    "symbols": 32
   },
   "Local": {
@@ -33,7 +33,7 @@
    "symbols": 13
   }
  },
- "open_now": 64,
+ "open_now": 68,
  "open_symbols": [
   "AAVE",
   "ADA",
@@ -55,6 +55,7 @@
   "CRASH_100",
   "CRASH_200",
   "DASH",
+  "DJ30",
   "DOGE",
   "ETC",
   "ETH",
@@ -70,6 +71,7 @@
   "INJ",
   "LINK",
   "LTC",
+  "NASDAQ-100",
   "NEAR",
   "NEO",
   "PAXG",
@@ -97,7 +99,9 @@
   "WIF",
   "XAUT",
   "XLM",
+  "XNGUSD",
   "XRP",
+  "XTIUSD",
   "ZEC"
  ],
  "ours": {
@@ -235,7 +239,7 @@
   },
   "NAS100": {
    "broker": "NASDAQ-100",
-   "open": false
+   "open": true
   },
   "NVDA": {
    "broker": "NVDA",
@@ -275,7 +279,7 @@
   },
   "US30": {
    "broker": "DJ30",
-   "open": false
+   "open": true
   },
   "US500": {
    "broker": "US500",
@@ -299,7 +303,7 @@
   },
   "WTI": {
    "broker": "XTIUSD",
-   "open": false
+   "open": true
   },
   "XAGUSD": {
    "broker": "XAGUSD",
@@ -315,7 +319,7 @@
   },
   "XNGUSD": {
    "broker": "XNGUSD",
-   "open": false
+   "open": true
   },
   "XRPUSD": {
    "broker": "XRP",
@@ -323,6 +327,6 @@
   }
  },
  "total": 357,
- "updated": 1798584603,
+ "updated": 1798585202,
  "who": "803306d97c"
 }
