@@ -1,1 +1,1 @@
-{"seq": 839, "ts": 1798748077.1069472, "kinds": ["system", "cancel", "outcome", "new_signal", "trade"], "active": 10}
+{"seq": 840, "ts": 1798748680.0514905, "kinds": ["trade", "trade", "trade", "skip", "approach"], "active": 11}
