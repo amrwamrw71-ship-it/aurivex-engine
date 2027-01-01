@@ -1,8 +1,8 @@
 {
  "groups": {
   "Crypto": {
-   "open": 45,
-   "symbols": 55
+   "open": 2,
+   "symbols": 9
   },
   "Energies": {
    "open": 3,
@@ -18,29 +18,23 @@
   },
   "Local": {
    "open": 0,
-   "symbols": 11
+   "symbols": 7
   },
   "Metals": {
    "open": 3,
    "symbols": 3
   },
   "Stocks": {
-   "open": 162,
-   "symbols": 199
-  },
-  "Synthetics": {
-   "open": 12,
-   "symbols": 13
+   "open": 148,
+   "symbols": 185
   }
  },
- "open_now": 274,
+ "open_now": 205,
  "open_symbols": [
   "AAPL",
-  "AAVE",
   "ABBV",
   "ABEV3.SA",
   "ABT",
-  "ADA",
   "ADBE",
   "ADP",
   "AIG",
@@ -50,10 +44,7 @@
   "AMGN",
   "AMT",
   "AMZN",
-  "APT",
-  "AR",
   "ASAI3.SA",
-  "ATOM",
   "AUDCAD",
   "AUDCHF",
   "AUDJPY",
@@ -61,10 +52,8 @@
   "AUDSGD",
   "AUDUSD",
   "AUS200",
-  "AVAX",
   "AVGO",
   "AXP",
-  "AXS",
   "B3SA3.SA",
   "BA",
   "BABA",
@@ -74,26 +63,20 @@
   "BBDC3.SA",
   "BBDC4.SA",
   "BBSE3.SA",
-  "BCH",
   "BEEF3.SA",
   "BIDU",
   "BIIB",
   "BILI",
   "BK",
   "BMY",
-  "BNB",
-  "BOOM_100",
-  "BOOM_200",
   "BPAC11.SA",
   "BRAP4.SA",
   "BRKM5.SA",
-  "BTC",
   "BTCUSD",
   "BYND",
   "C",
   "CADCHF",
   "CADJPY",
-  "CAKE",
   "CHFJPY",
   "CHTR",
   "CMCSA",
@@ -101,11 +84,8 @@
   "CMIG4.SA",
   "CMIN3.SA",
   "COGN3.SA",
-  "COMP",
   "COST",
   "CPFE3.SA",
-  "CRASH_100",
-  "CRASH_200",
   "CSAN3.SA",
   "CSCO",
   "CSNA3.SA",
@@ -113,12 +93,10 @@
   "CVCB3.SA",
   "CVS",
   "CYRE3.SA",
-  "DASH",
   "DE30",
   "DELL",
   "DIS",
   "DJ30",
-  "DOGE",
   "DXCO3.SA",
   "EBAY",
   "EDU",
@@ -126,8 +104,6 @@
   "ENGI11.SA",
   "EQIX",
   "EQTL3.SA",
-  "ETC",
-  "ETH",
   "ETHUSD",
   "EU50",
   "EURAUD",
@@ -141,12 +117,9 @@
   "EZTC3.SA",
   "F",
   "FB",
-  "FET",
-  "FIL",
   "FLRY3.SA",
   "FR40",
   "FTNT",
-  "FTT",
   "FUTU",
   "GBPAUD",
   "GBPCAD",
@@ -166,10 +139,7 @@
   "HK50",
   "HYPE3.SA",
   "IBM",
-  "ICP",
   "IGTI11.SA",
-  "IMXM",
-  "INJ",
   "INTC",
   "INTU",
   "ISRG",
@@ -182,11 +152,9 @@
   "KO",
   "LI",
   "LIN",
-  "LINK",
   "LLY",
   "LMT",
   "LREN3.SA",
-  "LTC",
   "LWSA3.SA",
   "MA",
   "MCD",
@@ -203,8 +171,6 @@
   "MULT3.SA",
   "MXNJPY",
   "NASDAQ-100",
-  "NEAR",
-  "NEO",
   "NFLX",
   "NIO",
   "NKE",
@@ -217,7 +183,6 @@
   "NZDSGD",
   "NZDUSD",
   "ORCL",
-  "PAXG",
   "PDD",
   "PEP",
   "PETR3.SA",
@@ -225,47 +190,27 @@
   "PFE",
   "PG",
   "PM",
-  "POL",
   "PRIO3.SA",
   "PYPL",
-  "QNT",
   "RACE",
   "RADL3.SA",
   "RAIL3.SA",
   "RDOR3.SA",
   "RECV3.SA",
   "REGN",
-  "RENDER",
   "RENT3.SA",
   "SANB11.SA",
   "SBSP3.SA",
   "SBUX",
   "SGDJPY",
   "SLCE3.SA",
-  "SMTO3.SA",
-  "SOL",
-  "SPCX",
-  "STORM_200",
-  "STORM_500",
-  "STXK",
-  "SUI",
-  "SUZB3.SA",
   "T",
-  "TAEE11.SA",
-  "TAO",
-  "TIMS3.SA",
   "TMO",
   "TMUS",
-  "TON",
-  "TOTS3.SA",
-  "TRUMP",
-  "TRX",
   "TSLA",
   "TSM",
-  "UGPA3.SA",
   "UK100",
   "UNH",
-  "UNIS",
   "UPS",
   "US500",
   "USDCAD",
@@ -277,38 +222,20 @@
   "USDNOK",
   "USDSGD",
   "USDZAR",
-  "USIM5.SA",
   "V",
-  "VALE3.SA",
-  "VAMO3.SA",
-  "VBBR3.SA",
   "VIPS",
-  "VIVT3.SA",
-  "VOL_10",
-  "VOL_100",
-  "VOL_20",
-  "VOL_75",
-  "VOL_80",
-  "VOL_88",
   "VRTX",
   "VZ",
-  "WEGE3.SA",
   "WFC",
-  "WIF",
   "WMT",
   "XAGUSD",
   "XAUAUD",
-  "XAUT",
   "XAUUSD",
   "XBRUSD",
-  "XLM",
   "XNGUSD",
   "XOM",
-  "XRP",
   "XTIUSD",
-  "YDUQ3.SA",
-  "YUMC",
-  "ZEC"
+  "YUMC"
  ],
  "ours": {
   "AAPL": {
@@ -316,8 +243,8 @@
    "open": true
   },
   "ADAUSD": {
-   "broker": "ADA",
-   "open": true
+   "broker": "ADAUSD",
+   "open": false
   },
   "AMD": {
    "broker": "AMD",
@@ -344,12 +271,12 @@
    "open": true
   },
   "AVAXUSD": {
-   "broker": "AVAX",
-   "open": true
+   "broker": null,
+   "open": false
   },
   "BNBUSD": {
-   "broker": "BNB",
-   "open": true
+   "broker": "BNBUSD",
+   "open": false
   },
   "BONKUSD": {
    "broker": null,
@@ -368,8 +295,8 @@
    "open": true
   },
   "DOGEUSD": {
-   "broker": "DOGE",
-   "open": true
+   "broker": null,
+   "open": false
   },
   "ETHUSD": {
    "broker": "ETHUSD",
@@ -432,8 +359,8 @@
    "open": true
   },
   "LINKUSD": {
-   "broker": "LINK",
-   "open": true
+   "broker": null,
+   "open": false
   },
   "META": {
    "broker": "META",
@@ -464,12 +391,12 @@
    "open": false
   },
   "SHIBUSD": {
-   "broker": "SHIB",
+   "broker": null,
    "open": false
   },
   "SOLUSD": {
-   "broker": "SOL",
-   "open": true
+   "broker": "SOLUSD",
+   "open": false
   },
   "SPY": {
    "broker": null,
@@ -504,8 +431,8 @@
    "open": true
   },
   "WIFUSD": {
-   "broker": "WIF",
-   "open": true
+   "broker": null,
+   "open": false
   },
   "WTI": {
    "broker": "XTIUSD",
@@ -528,11 +455,11 @@
    "open": true
   },
   "XRPUSD": {
-   "broker": "XRP",
-   "open": true
+   "broker": null,
+   "open": false
   }
  },
- "total": 357,
- "updated": 1798828259,
+ "total": 280,
+ "updated": 1798828884,
  "who": "803306d97c"
 }
