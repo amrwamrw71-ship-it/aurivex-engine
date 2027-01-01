@@ -25,7 +25,7 @@
    "symbols": 3
   },
   "Stocks": {
-   "open": 97,
+   "open": 98,
    "symbols": 199
   },
   "Synthetics": {
@@ -33,7 +33,7 @@
    "symbols": 13
   }
  },
- "open_now": 209,
+ "open_now": 210,
  "open_symbols": [
   "AAVE",
   "ABEV3.SA",
@@ -190,6 +190,7 @@
   "SLCE3.SA",
   "SMTO3.SA",
   "SOL",
+  "SPCX",
   "STORM_200",
   "STORM_500",
   "STXK",
@@ -468,6 +469,6 @@
   }
  },
  "total": 357,
- "updated": 1798813260,
+ "updated": 1798813860,
  "who": "803306d97c"
 }
